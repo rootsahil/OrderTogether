@@ -5,5 +5,5 @@ from django.http import HttpResponse
 
 
 def items(request):
-    return HttpResponse("Hello world!")
+    return HttpResponse("Items")
 
