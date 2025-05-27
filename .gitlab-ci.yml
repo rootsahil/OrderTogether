@@ -1,9 +1,12 @@
+default:
+  image: python:3.10
+  services:
+    - postgres:latest
+
 stages:
+  - build
   - test
   - deploy
-
-services:
-  - postgres:13
 
 variables:
   POSTGRES_DB: mydb
@@ -17,9 +20,10 @@ variables:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
-default:
-  image: python:3.10
-  before_script:
+app-build:
+  extends: .default-rules
+  stage: build
+  script:
     - apt-get update && apt-get install -y libpq-dev gcc
     - python -m venv .venv
     - source .venv/bin/activate
