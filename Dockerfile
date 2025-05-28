@@ -11,14 +11,14 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy the rest of the application code into the container
-COPY . /app/
+COPY . /app
 
-# Set environment variables
-ENV PORT=8000
+# # Set environment variables
+# ENV PORT=8000
 
-# Expose the port the app runs on
-EXPOSE 8000
+# # Expose the port the app runs on
+# EXPOSE 8000
 
-# Command to run the application
-RUN python manage.py runserver 0.0.0.0:8000
+# # Command to run the application
+# RUN python ./backend/manage.py runserver 0.0.0.0:8000
 

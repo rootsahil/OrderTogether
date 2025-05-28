@@ -1,17 +1,9 @@
 default:
-  image: python:3.10
   services:
     - postgres:latest
-  before_script:
-    - apt-get update && apt-get install -y libpq-dev gcc
-    - python -m venv .venv
-    - source .venv/bin/activate
-    - pip install --upgrade pip
-    - pip install -r requirements.txt
 
 stages:
   - test
-  # - docker-build
   - deploy
 
 variables:
@@ -21,28 +13,33 @@ variables:
   DJANGO_SETTINGS_MODULE: drp.settings
   PYTHONPATH: "${CI_PROJECT_DIR}"
 
-.default-rules:
+# ----------------------------------------------------------------------
+app-test:
+  stage: test
+  image: python:3.10
+  before_script:
+    - apt-get update && apt-get install -y libpq-dev gcc
+    - python -m venv .venv
+    - source .venv/bin/activate
+    - pip install --upgrade pip
+    - pip install -r requirements.txt
+  script:
+    - python ./backend/manage.py test
   rules:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
-
-# ----------------------------------------------------------------------
-
-app-test:
-  extends: .default-rules
-  stage: test
-  script:
-    - python manage.py test
-
 app-deploy:
-  extends: .default-rules
   stage: deploy
+  image: docker:latest
+  services:
+    - docker:dind
   script:
-    - export PORT=10000
-    - PID=$(lsof -i:$PORT || true)
-    - if [ -n "$PID" ]; then kill -9 $PID; fi
-    - python manage.py runserver $PORT > server.log 2>&1 < /dev/null &
+    - docker login $DOCKER_USERNAME/drp -u $DOCKER_USERNAME -p $DOCKER_PAT
+    - docker build -t docker.io/$DOCKER_USERNAME/drp .
+    - docker push docker.io/$DOCKER_USERNAME/drp
   dependencies:
     - app-test
   timeout: 5 minutes
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
