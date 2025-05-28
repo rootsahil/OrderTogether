@@ -35,7 +35,7 @@ app-deploy:
   services:
     - docker:dind
   script:
-    - docker login $DOCKER_USERNAME/drp -u $DOCKER_USERNAME -p $DOCKER_PAT
+    - docker login docker.io/$DOCKER_USERNAME/drp -u $DOCKER_USERNAME -p $DOCKER_PAT
     - docker build -t docker.io/$DOCKER_USERNAME/drp .
     - docker push docker.io/$DOCKER_USERNAME/drp
   dependencies:
