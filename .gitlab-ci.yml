@@ -2,16 +2,20 @@ default:
   services:
     - postgres:latest
 
-stages:
-  - test
-  - deploy
 
+# ----------------------------------------------------------------------
 variables:
   # POSTGRES_DB: mydb
   # POSTGRES_USER: myuser
   # POSTGRES_PASSWORD: mypassword
+
   DJANGO_SETTINGS_MODULE: drp.settings
   PYTHONPATH: "${CI_PROJECT_DIR}"
+
+# ----------------------------------------------------------------------
+stages:
+  - test
+  - deploy
 
 # ----------------------------------------------------------------------
 app-test:
@@ -38,6 +42,7 @@ app-deploy:
     - docker login docker.io/$DOCKER_USERNAME/drp -u $DOCKER_USERNAME -p $DOCKER_PAT
     - docker build -t $DOCKER_USERNAME/drp .
     - docker push $DOCKER_USERNAME/drp
+    - docker logout
   dependencies:
     - app-test
   timeout: 5 minutes
