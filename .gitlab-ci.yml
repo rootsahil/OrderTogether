@@ -36,8 +36,8 @@ app-deploy:
     - docker:dind
   script:
     - docker login docker.io/$DOCKER_USERNAME/drp -u $DOCKER_USERNAME -p $DOCKER_PAT
-    - docker build -t docker.io/$DOCKER_USERNAME/drp .
-    - docker push docker.io/$DOCKER_USERNAME/drp
+    - docker build -t $DOCKER_USERNAME/drp .
+    - docker push $DOCKER_USERNAME/drp
   dependencies:
     - app-test
   timeout: 5 minutes
