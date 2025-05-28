@@ -4,15 +4,14 @@ default:
     - postgres:latest
 
 stages:
-  - build
   - test
   - deploy
 
 variables:
-  POSTGRES_DB: mydb
-  POSTGRES_USER: myuser
-  POSTGRES_PASSWORD: mypassword
-  DJANGO_SETTINGS_MODULE: myproject.settings
+  # POSTGRES_DB: mydb
+  # POSTGRES_USER: myuser
+  # POSTGRES_PASSWORD: mypassword
+  DJANGO_SETTINGS_MODULE: drp.settings
   PYTHONPATH: "${CI_PROJECT_DIR}"
 
 .default-rules:
@@ -20,20 +19,15 @@ variables:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
-app-build:
+app-test:
   extends: .default-rules
-  stage: build
+  stage: test
   script:
     - apt-get update && apt-get install -y libpq-dev gcc
     - python -m venv .venv
     - source .venv/bin/activate
     - pip install --upgrade pip
     - pip install -r requirements.txt
-
-app-test:
-  extends: .default-rules
-  stage: test
-  script:
     - python manage.py test
 
 app-deploy:
