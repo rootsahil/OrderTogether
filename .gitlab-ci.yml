@@ -44,6 +44,7 @@ app-deploy:
   image: docker:latest
   services:
     - name: docker:dind
+      alias: docker
       command: ["--host=tcp://0.0.0.0:2375"]
   before_script:
     # log in to the registry (registry, not registry/image!)
