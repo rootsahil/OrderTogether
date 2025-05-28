@@ -2,6 +2,12 @@ default:
   image: python:3.10
   services:
     - postgres:latest
+  before_script:
+    - apt-get update && apt-get install -y libpq-dev gcc
+    - python -m venv .venv
+    - source .venv/bin/activate
+    - pip install --upgrade pip
+    - pip install -r requirements.txt
 
 stages:
   - test
@@ -23,20 +29,16 @@ app-test:
   extends: .default-rules
   stage: test
   script:
-    - apt-get update && apt-get install -y libpq-dev gcc
-    - python -m venv .venv
-    - source .venv/bin/activate
-    - pip install --upgrade pip
-    - pip install -r requirements.txt
     - python manage.py test
 
 app-deploy:
+  extends: .default-rules
   stage: deploy
   script:
-    - echo "deploy" # Placeholder for actual deployment commands
+    - export PORT=10000
+    - PID=$(lsof -i:$PORT || true)
+    - if [ -n "$PID" ]; then kill -9 $PID; fi
+    - python manage.py runserver $PORT > server.log 2>&1 < /dev/null &
   dependencies:
     - app-test
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-
-
+  timeout: 5 minutes
