@@ -8,4 +8,6 @@ def root_view(request):
 urlpatterns = [
     path('', root_view),
     path('items/', views.items, name='items'),
+    path('fetch-data/', views.fetch_data_view, name='fetch_data'),
+    path('insert-data/', views.insert_data_view, name='insert_data'),
 ]
