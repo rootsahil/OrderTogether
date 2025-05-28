@@ -13,6 +13,8 @@ variables:
   PYTHONPATH: "${CI_PROJECT_DIR}"
 
   DOCKER_REGISTRY: docker.io
+  DOCKER_TLS_CERTDIR: ""
+  DOCKER_HOST: tcp://docker:2375
   IMAGE_NAME: $DOCKER_USERNAME/drp
 
 # ----------------------------------------------------------------------
@@ -32,6 +34,7 @@ app-test:
     - pip install -r requirements.txt
   script:
     - python ./backend/manage.py test
+  timeout: 10 minutes
   rules:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
@@ -40,11 +43,14 @@ app-deploy:
   stage: deploy
   image: docker:latest
   services:
-    - docker:dind
+    - name: docker:dind
+      command: ["--host=tcp://0.0.0.0:2375"]
+  before_script:
+    # log in to the registry (registry, not registry/image!)
+    - echo "$DOCKER_PAT" | docker login $DOCKER_REGISTRY -u "$DOCKER_USERNAME" --password-stdin
   script:
-    - docker login $DOCKER_REGISTRY/$IMAGE_NAME -u $DOCKER_USERNAME -p $DOCKER_PAT
-    - docker build -t $DOCKER_REGISTRY/$IMAGE_NAME .
-    - docker push $DOCKER_REGISTRY/$IMAGE_NAME
+    - docker build -t $DOCKER_REGISTRY/$IMAGE_NAME:$CI_COMMIT_SHORT_SHA .
+    - docker push $DOCKER_REGISTRY/$IMAGE_NAME:$CI_COMMIT_SHORT_SHA
     - docker logout
   dependencies:
     - app-test
