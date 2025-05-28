@@ -12,6 +12,9 @@ variables:
   DJANGO_SETTINGS_MODULE: drp.settings
   PYTHONPATH: "${CI_PROJECT_DIR}"
 
+  DOCKER_REGISTRY: docker.io
+  IMAGE_NAME: $DOCKER_USERNAME/drp
+
 # ----------------------------------------------------------------------
 stages:
   - test
@@ -39,9 +42,9 @@ app-deploy:
   services:
     - docker:dind
   script:
-    - docker login docker.io/$DOCKER_USERNAME/drp -u $DOCKER_USERNAME -p $DOCKER_PAT
-    - docker build -t $DOCKER_USERNAME/drp .
-    - docker push $DOCKER_USERNAME/drp
+    - docker login $DOCKER_REGISTRY/$IMAGE_NAME -u $DOCKER_USERNAME -p $DOCKER_PAT
+    - docker build -t $IMAGE_NAME .
+    - docker push $IMAGE_NAME
     - docker logout
   dependencies:
     - app-test
