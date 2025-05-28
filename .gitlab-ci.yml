@@ -43,8 +43,8 @@ app-deploy:
     - docker:dind
   script:
     - docker login $DOCKER_REGISTRY/$IMAGE_NAME -u $DOCKER_USERNAME -p $DOCKER_PAT
-    - docker build -t $IMAGE_NAME .
-    - docker push $IMAGE_NAME
+    - docker build -t $DOCKER_REGISTRY/$IMAGE_NAME .
+    - docker push $DOCKER_REGISTRY/$IMAGE_NAME
     - docker logout
   dependencies:
     - app-test
