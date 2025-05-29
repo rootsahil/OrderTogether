@@ -30,13 +30,13 @@ backend-test:
     - pip install -r requirements.txt
   script:
     # Test for backend logic
-    - python ./backend/manage.py test
+    - python ${CI_PROJECT_DIR}/backend/manage.py test
 
     # Check that server is running
     - export PORT=8000
     - PID=$(lsof -i:$PORT || true)
     - if [ -n "$PID" ]; then kill -9 $PID; fi
-    - python ./backend/manage.py runserver $PORT > server.log 2>&1 < /dev/null &
+    - python ${CI_PROJECT_DIR}/backend/manage.py runserver $PORT > server.log 2>&1 < /dev/null &
   timeout: 10 minutes
   rules:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
