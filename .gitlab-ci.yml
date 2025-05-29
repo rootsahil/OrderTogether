@@ -78,9 +78,9 @@ vercel-deploy:
   before_script:
     - npm install -g vercel
   script:
-    - vercel pull --yes --environment=production --token=$VERCEL_TOKEN
-    - vercel build --prod --token=$VERCEL_TOKEN
-    - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
+    - vercel frontend pull --yes --environment=production --token=$VERCEL_TOKEN
+    - vercel frontend build --prod --token=$VERCEL_TOKEN
+    - vercel frontend deploy --prebuilt --prod --token=$VERCEL_TOKEN
   timeout: 10 minutes
   rules:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
