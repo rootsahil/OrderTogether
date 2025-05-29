@@ -71,6 +71,7 @@ heroku-deploy:
 
 # ----------------------------------------------------------------------
 # Deploy Frontend to Vercel
+# This job deploys the frontend application to Vercel when the main branch is updated.
 vercel-deploy:
   stage: frontend-deploy
   image: node:16.16.0
