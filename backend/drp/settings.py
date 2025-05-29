@@ -32,10 +32,11 @@ ALLOWED_HOSTS = ['127.0.0.1', 'two425-drp-54.onrender.com']
 # ENVIRONMENT VARIABLES
 env = environ.Env()
 environ.Env.read_env(env_file=os.path.join(BASE_DIR, ".env"))
-
 SUPABASE_URL = env('SUPABASE_URL')
 SUPABASE_KEY = env('SUPABASE_KEY')
 
+STATIC_URL = '/static/'
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
 # Application definition
 
