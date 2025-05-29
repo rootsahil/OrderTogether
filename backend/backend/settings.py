@@ -13,6 +13,7 @@ import os
 import environ
 from pathlib import Path
 
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -26,11 +27,18 @@ SECRET_KEY = 'django-insecure-i$ab9&-ghoxndah=ef=407vj_t795!y&61tu^mx5k#xiti6ur*
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = [
-    '127.0.0.1', 
-    'two425-drp-54.onrender.com', 
-    'drp54-f80fd876ffe7.herokuapp.com'
-]
+IS_HEROKU_APP = "DYNO" in os.environ and "CI" not in os.environ
+
+if IS_HEROKU_APP:
+    ALLOWED_HOSTS = ["*"]
+    SECURE_SSL_REDIRECT = True # Redirect all HTTP requests to HTTPS
+else:
+    ALLOWED_HOSTS = [
+        ".localhost", 
+        "127.0.0.1", "[::1]", 
+        "0.0.0.0", "[::]", 
+        "two425-drp-54.onrender.com"
+    ]
 
 
 # ENVIRONMENT VARIABLES
@@ -135,4 +143,7 @@ STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+import django_heroku
+django_heroku.settings(locals())
 
