@@ -21,7 +21,7 @@ stages:
 # Backend tests
 backend-test:
   stage: test
-  image: python:3.10
+  image: python:3.13
   before_script:
     - apt-get update && apt-get install -y libpq-dev gcc
     - python -m venv .venv
@@ -42,7 +42,7 @@ backend-test:
 # Frontend tests
 frontend-test:
   stage: test
-  image: node:16.16.0
+  image: node:22.16.0
   before_script:
     - npm --prefix ./frontend install
   script:
@@ -74,7 +74,7 @@ heroku-deploy:
 # This job deploys the frontend application to Vercel when the main branch is updated.
 vercel-deploy:
   stage: frontend-deploy
-  image: node:16.16.0
+  image: node:22.16.0
   before_script:
     - npm install -g vercel
   script:
