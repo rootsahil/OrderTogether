@@ -1,1 +1,1 @@
-web: gunicorn backend.drp.wsgi --log-file -
+web: gunicorn backend.wsgi --log-file -
