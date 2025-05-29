@@ -1,5 +1,4 @@
 default:
-  image: node:16.16.0
   services:
     - postgres:latest
 
@@ -15,7 +14,8 @@ variables:
 # ----------------------------------------------------------------------
 stages:
   - test
-  - deploy
+  - backend-deploy
+  - frontend-deploy
 
 # ----------------------------------------------------------------------
 # Backend tests
@@ -31,29 +31,57 @@ backend-test:
   script:
     # Test for backend logic
     - python ${CI_PROJECT_DIR}/backend/manage.py test
-
     # Check that server is running
     - export PORT=8000
     - PID=$(lsof -i:$PORT || true)
     - if [ -n "$PID" ]; then kill -9 $PID; fi
     - python ${CI_PROJECT_DIR}/backend/manage.py runserver $PORT > server.log 2>&1 < /dev/null &
   timeout: 10 minutes
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 # ----------------------------------------------------------------------
-# Deploy to Heroku
+# Frontend tests
+frontend-test:
+  stage: test
+  image: node:16.16.0
+  before_script:
+    - npm --prefix ./frontend install
+  script:
+    # Test for frontend logic
+    # - npm --prefix ./frontend run test
+    # Build the frontend application
+    - npm --prefix ./frontend run build
+  timeout: 10 minutes
+  
+# ----------------------------------------------------------------------
+# Deploy Backend to Heroku
 # This job deploys the application to Heroku when the main branch is updated.
-heroku_deploy:
-  stage: deploy
+heroku-deploy:
+  stage: backend-deploy
   image: ruby:3.4.4
   before_script:
     - apt-get update -yq && apt-get install -y ruby-dev
-  script:
     - gem install dpl
+  script:
     - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY
+  timeout: 10 minutes
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  environment: staging
+
+# ----------------------------------------------------------------------
+# Deploy Frontend to Vercel
+vercel-deploy:
+  stage: frontend-deploy
+  image: node:16.16.0
+  before_script:
+    - npm install -g vercel
+  script:
+    - vercel pull --yes --environment=production --token=$VERCEL_TOKEN
+    - vercel build --prod --token=$VERCEL_TOKEN
+    - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
+  timeout: 10 minutes
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   environment: staging
