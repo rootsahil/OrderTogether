@@ -77,6 +77,8 @@ vercel-deploy:
   image: node:22.16.0
   before_script:
     - npm install -g vercel
+    - npm --prefix ./frontend install
+    - npm --prefix ./frontend run build
   script:
     - vercel pull --yes --environment=production --token=$VERCEL_TOKEN
     - vercel build frontend --prod --token=$VERCEL_TOKEN
