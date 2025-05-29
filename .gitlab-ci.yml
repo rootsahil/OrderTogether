@@ -29,31 +29,31 @@ backend-test:
     - pip install --upgrade pip
     - pip install -r requirements.txt
   script:
+    # Test for backend logic
     - python ./backend/manage.py test
+
+    # Check that server is running
+    - export PORT=8000
+    - PID=$(lsof -i:$PORT || true)
+    - if [ -n "$PID" ]; then kill -9 $PID; fi
+    - python ./backend/manage.py runserver $PORT > server.log 2>&1 < /dev/null &
   timeout: 10 minutes
   rules:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
-# Deploy preview (for non-main branches)
-deploy_preview:
+# ----------------------------------------------------------------------
+# Deploy to Heroku
+# This job deploys the application to Heroku when the main branch is updated.
+heroku_deploy:
   stage: deploy
+  image: ruby:3.4.4
+  before_script:
+    - apt-get update -yq && apt-get install -y ruby-dev
   script:
-    - npm install --location=global vercel
-    - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN
-    - vercel build --token=$VERCEL_TOKEN
-    - vercel deploy --prebuilt --token=$VERCEL_TOKEN
-  rules:
-    - if: $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
-
-# Deploy to production (for main branch or merge requests)
-deploy_production:
-  stage: deploy
-  script:
-    - npm install --location=global vercel
-    - vercel pull --yes --environment=production --token=$VERCEL_TOKEN
-    - vercel build --prod --token=$VERCEL_TOKEN
-    - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
+    - gem install dpl
+    - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+  environment: staging
