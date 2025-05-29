@@ -42,7 +42,7 @@ backend-test:
 # Frontend tests
 frontend-test:
   stage: test
-  image: node:22.16.0
+  image: node:18.18.0
   before_script:
     - npm --prefix ./frontend install
   script:
@@ -74,9 +74,12 @@ heroku-deploy:
 # This job deploys the frontend application to Vercel when the main branch is updated.
 vercel-deploy:
   stage: frontend-deploy
-  image: node:22.16.0
+  image: node:18.18.0
   before_script:
     - npm install -g vercel
+    - cd ${CI_PROJECT_DIR}/frontend
+    - npm install
+    - npm run build
   script:
     - vercel pull --yes --environment=production --token=$VERCEL_TOKEN
     - vercel build --prod --token=$VERCEL_TOKEN
