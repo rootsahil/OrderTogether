@@ -9,7 +9,7 @@ variables:
   # POSTGRES_USER: myuser
   # POSTGRES_PASSWORD: mypassword
 
-  DJANGO_SETTINGS_MODULE: backend.drp.settings
+  DJANGO_SETTINGS_MODULE: backend.settings
   PYTHONPATH: "${CI_PROJECT_DIR}"
 
 # ----------------------------------------------------------------------
