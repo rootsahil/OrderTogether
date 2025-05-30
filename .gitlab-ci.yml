@@ -30,6 +30,7 @@ backend-test:
   before_script:
     - cd ${CI_PROJECT_DIR}/backend
     - apt-get update -y && apt-get install -y libpq-dev gcc
+
     - python -m venv .venv
     - source .venv/bin/activate
     - pip install --upgrade pip
@@ -72,6 +73,7 @@ heroku-deploy:
     - cd ${CI_PROJECT_DIR}/backend
     - apt-get update -y && apt-get install -y ruby-full build-essential
     - gem install dpl
+
     - python -m venv .venv
     - source .venv/bin/activate
     - pip install --upgrade pip
@@ -93,10 +95,9 @@ vercel-deploy:
     - frontend-test
   before_script:
     - cd ${CI_PROJECT_DIR}/frontend
-    - npm install -g vercel
     - npm install
-    - npm run build
   script:
+    - npm install -g vercel
     - vercel pull --yes --environment=production --token=$VERCEL_TOKEN
     - vercel build --prod --token=$VERCEL_TOKEN
     - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
