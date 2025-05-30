@@ -1,5 +1,4 @@
 default:
-  image: node:18.18.0
   services:
     - postgres:latest
 
@@ -30,7 +29,7 @@ backend-test:
   image: python:3.13
   before_script:
     - cd ${CI_PROJECT_DIR}/backend
-    - apt-get update && apt-get install -y libpq-dev gcc
+    - apt-get update -y && apt-get install -y libpq-dev gcc
     - python -m venv .venv
     - source .venv/bin/activate
     - pip install --upgrade pip
@@ -49,6 +48,7 @@ backend-test:
 # Frontend tests
 frontend-test:
   stage: test
+  image: node:18.18.0
   before_script:
     - cd ${CI_PROJECT_DIR}/frontend
     - npm install
@@ -58,7 +58,7 @@ frontend-test:
     # Build the frontend application
     - npm run build
   timeout: 10 minutes
-  
+
 # ----------------------------------------------------------------------
 # Deploy Backend to Heroku
 # This job deploys the application to Heroku when the main branch is updated.
@@ -66,10 +66,11 @@ heroku-deploy:
   stage: backend-deploy
   image: python:3.13
   extends: .default-rules
+  dependencies:
+    - backend-test
   before_script:
     - cd ${CI_PROJECT_DIR}/backend
-    - apt-get update -y
-    - apt-get install -y ruby-full build-essential
+    - apt-get update -y && apt-get install -y ruby-full build-essential
     - gem install dpl
     - python -m venv .venv
     - source .venv/bin/activate
@@ -81,13 +82,15 @@ heroku-deploy:
   timeout: 10 minutes
   environment: staging
 
-
 # ----------------------------------------------------------------------
 # Deploy Frontend to Vercel
 # This job deploys the frontend application to Vercel when the main branch is updated.
 vercel-deploy:
   stage: frontend-deploy
+  image: node:18.18.0
   extends: .default-rules
+  dependencies:
+    - frontend-test
   before_script:
     - cd ${CI_PROJECT_DIR}/frontend
     - npm install -g vercel
