@@ -1,5 +1,4 @@
 default:
-  image: node:18.18.0
   services:
     - postgres:latest
 
@@ -12,6 +11,7 @@ variables:
   DJANGO_SETTINGS_MODULE: backend.settings
   PYTHONPATH: "${CI_PROJECT_DIR}"
 
+# ----------------------------------------------------------------------
 .default-rules:
   rules:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
@@ -49,6 +49,7 @@ backend-test:
 # Frontend tests
 frontend-test:
   stage: test
+  image: node:18.18.0
   before_script:
     - cd ${CI_PROJECT_DIR}/frontend
     - npm install
@@ -81,16 +82,15 @@ heroku-deploy:
   timeout: 10 minutes
   environment: staging
 
-
 # ----------------------------------------------------------------------
 # Deploy Frontend to Vercel
 # This job deploys the frontend application to Vercel when the main branch is updated.
 vercel-deploy:
   stage: frontend-deploy
+  image: node:18.18.0
   extends: .default-rules
   before_script:
     - cd ${CI_PROJECT_DIR}/frontend
-    - npm install -g vercel
     - npm install
     - npm run build
   script:
