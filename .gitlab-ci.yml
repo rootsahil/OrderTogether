@@ -67,7 +67,6 @@ heroku-deploy:
   image: ruby:3.4.4
   extends: .default-rules
   before_script:
-    before_script:
     - apt-get update -y # Removed -q for verbosity
     - apt-get install -y ruby-dev python3 python3-pip # Removed -q for verbosity
     - which python3
