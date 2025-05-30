@@ -174,7 +174,7 @@
           class="bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200"
           on:click={handleCreateNewCart}
         >
-          Create New Cart BOB
+          Create New Cart
         </button>
       </div>
     {/if}
