@@ -84,7 +84,6 @@ vercel-deploy:
   stage: frontend-deploy
   extends: .default-rules
   before_script:
-    - cd ${CI_PROJECT_DIR}/frontend
     - npm install -g vercel
     - npm install
     - npm run build
