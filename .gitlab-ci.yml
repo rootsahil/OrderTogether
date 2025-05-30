@@ -29,8 +29,8 @@ backend-test:
   stage: test
   image: python:3.13
   before_script:
-    - apt-get update && apt-get install -y libpq-dev gcc
     - cd ${CI_PROJECT_DIR}/backend
+    - apt-get update && apt-get install -y libpq-dev gcc
     - python -m venv .venv
     - source .venv/bin/activate
     - pip install --upgrade pip
@@ -64,15 +64,20 @@ frontend-test:
 # This job deploys the application to Heroku when the main branch is updated.
 heroku-deploy:
   stage: backend-deploy
-  image: ruby:3.4.4
+  image: python:3.13
   extends: .default-rules
   before_script:
-    - apt-get update -y
-    - apt-get install -y ruby-dev
-    - gem install dpl
     - cd ${CI_PROJECT_DIR}/backend
+    - apt-get update -y
+    - apt-get install -y ruby-full build-essential
+    - gem install dpl
+    - python -m venv .venv
+    - source .venv/bin/activate
+    - pip install --upgrade pip
+    - pip install -r requirements.txt
   script:
-    - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY --run="python manage.py migrate"
+    - python manage.py migrate
+    - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY
   timeout: 10 minutes
   environment: staging
 
@@ -84,12 +89,13 @@ vercel-deploy:
   stage: frontend-deploy
   extends: .default-rules
   before_script:
+    - cd ${CI_PROJECT_DIR}/frontend
     - npm install -g vercel
     - npm install
     - npm run build
   script:
     - vercel pull --yes --environment=production --token=$VERCEL_TOKEN
-    - vercel build frontend --prod --token=$VERCEL_TOKEN
-    - vercel deploy frontend --prebuilt --prod --token=$VERCEL_TOKEN
+    - vercel build --prod --token=$VERCEL_TOKEN
+    - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
   timeout: 10 minutes
   environment: staging
