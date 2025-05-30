@@ -69,22 +69,14 @@ heroku-deploy:
   before_script:
     - apt-get update -y # Removed -q for verbosity
     - apt-get install -y ruby-dev python3 python3-pip # Removed -q for verbosity
-    - which python3
-    - python3 --version
-    - python3 -m pip --version
+    # Install Heroku CLI
+    - curl https://cli-assets.heroku.com/install.sh | sh
     - gem install dpl
-    - python3 -m pip install heroku3
     - cd ${CI_PROJECT_DIR}/backend
   script:
     - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY
-    - |
-      cat <<EOF > migrate.py
-      import heroku3
-      heroku_conn = heroku3.from_key('$HEROKU_PRODUCTION_KEY')
-      app = heroku_conn.apps()['$HEROKU_APP_NAME']
-      app.run_command('python manage.py migrate')
-      EOF
-    - python3 migrate.py
+    - heroku run python manage.py migrate --app $HEROKU_APP_NAME
+
   timeout: 10 minutes
   environment: staging
 
