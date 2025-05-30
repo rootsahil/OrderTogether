@@ -1,3 +1,36 @@
+# group_carts/admin.py
 from django.contrib import admin
+from .models import (
+    Product, IndividualBasket, BasketItem, SharedCart
+)
 
-# Register your models here.
+@admin.register(Product)
+class ProductAdmin(admin.ModelAdmin):
+    list_display = ('title', 'base_price', 'unit_label', 'can_share', 'is_active')
+    list_filter = ('can_share', 'is_active', 'created_at')
+    search_fields = ('title',)
+    list_editable = ('can_share', 'is_active')
+
+class BasketItemInline(admin.TabularInline):
+    model = BasketItem
+    extra = 0
+    readonly_fields = ('total_price',)
+
+@admin.register(IndividualBasket)
+class IndividualBasketAdmin(admin.ModelAdmin):
+    list_display = ('name', 'total_amount', 'item_count', 'is_active')
+    list_filter = ('is_active', 'created_at')
+    search_fields = ('name', )
+    inlines = [BasketItemInline]
+
+@admin.register(BasketItem)
+class BasketItemAdmin(admin.ModelAdmin):
+    list_display = ('product', 'basket', 'quantity', 'unit_price', 'total_price')
+    list_filter = ('added_at',)
+    search_fields = ('product__title',)
+
+@admin.register(SharedCart)
+class SharedCartAdmin(admin.ModelAdmin):
+    list_display = ('name', 'order_date', 'total_amount', 'has_free_delivery')
+    list_filter = ('order_date', 'is_active',)
+    search_fields = ('name', )

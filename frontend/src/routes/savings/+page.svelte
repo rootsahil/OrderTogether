@@ -1,4 +1,6 @@
 <script>
+    import { goto } from "$app/navigation";
+
     // Mocked shared-purchase groups
     let shareGroups = [
       {
@@ -44,8 +46,7 @@
     }
   
     function confirmAdd() {
-      // dispatch add-to-cart with bulk items instead of singles
-      alert(`Added bulk packs – total saved £${totalSavings.toFixed(2)}!`);
+      goto("/sharing-cart")
     }
   </script>
   

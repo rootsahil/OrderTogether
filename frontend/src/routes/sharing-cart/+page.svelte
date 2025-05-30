@@ -1,4 +1,6 @@
 <script>
+    import { goto } from "$app/navigation";
+
     // Mocked cart data
     let cart = {
       id: 1,
@@ -60,7 +62,7 @@
       window.history.back();
     }
     function openGuide() {
-      alert("Open Sharing Guide…");
+      goto("/sharing-guide")
     }
   </script>
   

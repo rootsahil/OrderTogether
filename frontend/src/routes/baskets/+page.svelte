@@ -1,5 +1,6 @@
 <script>
   import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
 
   // Sample cart data - replace with actual API call to your Django backend
   let cartItems = [
@@ -37,10 +38,7 @@
   $: totalCost = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
   function handleCheckout() {
-    // Placeholder for checkout functionality
-    alert('Checkout functionality to be implemented');
-    // Navigate to checkout page
-    // window.location.href = '/checkout';
+    goto("/sharing-confirmation")
   }
 
   function updateQuantity(itemId, newQuantity) {
