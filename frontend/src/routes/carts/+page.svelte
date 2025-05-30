@@ -1,11 +1,11 @@
 <script>
     import { goto } from '$app/navigation';
-  import { onMount } from 'svelte';
-
+    import { onMount } from 'svelte';
+    const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
     let shoppingCarts = [];
     onMount(async () => {
         try {
-        const response = await fetch('http://127.0.0.1:8000/sharedcarts/');
+        const response = await fetch(`${baseURL}/sharedcarts/`);
         console.log(response)
         if (!response.ok) throw new Error('Failed to fetch carts');
 
@@ -17,7 +17,7 @@
     });
   async function updateCartField(cartId, fieldName, value) {
     try {
-      const response = await fetch(`http://127.0.0.1:8000/sharedcarts/${cartId}/`, {
+      const response = await fetch(`${baseURL}/sharedcarts/${cartId}/`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json'
