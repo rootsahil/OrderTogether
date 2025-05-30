@@ -30,18 +30,19 @@ backend-test:
   image: python:3.13
   before_script:
     - apt-get update && apt-get install -y libpq-dev gcc
+    - cd ${CI_PROJECT_DIR}/backend
     - python -m venv .venv
     - source .venv/bin/activate
     - pip install --upgrade pip
     - pip install -r requirements.txt
   script:
     # Test for backend logic
-    - python ${CI_PROJECT_DIR}/backend/manage.py test
-    # Check that server is running
+    - python manage.py test
+    # Check that the server is running
     - export PORT=8000
     - PID=$(lsof -i:$PORT || true)
     - if [ -n "$PID" ]; then kill -9 $PID; fi
-    - python ${CI_PROJECT_DIR}/backend/manage.py runserver $PORT > server.log 2>&1 < /dev/null &
+    - python manage.py runserver $PORT > server.log 2>&1 < /dev/null &
   timeout: 10 minutes
 
 # ----------------------------------------------------------------------
@@ -66,6 +67,7 @@ heroku-deploy:
   image: ruby:3.4.4
   extends: .default-rules
   before_script:
+    - cd ${CI_PROJECT_DIR}/backend
     - apt-get update -yq && apt-get install -y ruby-dev
     - gem install dpl
   script:
@@ -80,8 +82,8 @@ vercel-deploy:
   stage: frontend-deploy
   extends: .default-rules
   before_script:
-    - npm install -g vercel
     - cd ${CI_PROJECT_DIR}/frontend
+    - npm install -g vercel
     - npm install
     - npm run build
   script:
