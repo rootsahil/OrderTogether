@@ -1,4 +1,5 @@
 <script>
+    import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
 
   // Sample cart data - replace with actual API call to your Django backend
@@ -49,11 +50,7 @@
     }
 
   function handleContinue() {
-    // Process sharing preferences and continue
-    console.log('Sharing preferences:', cartItems.map(item => ({ id: item.id, canShare: item.canShare })));
-    alert('Sharing preferences saved! Continuing to next step...');
-    // Navigate to next page
-    // window.location.href = '/next-page';
+    goto("/carts")
   }
 </script>
 

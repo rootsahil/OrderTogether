@@ -1,50 +1,41 @@
 <script>
+    import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
 
-  // Sample shopping carts data - replace with actual API call to your Django backend
-  let shoppingCarts = [
-    {
-      id: 1,
-      name: "Cart 1",
-      orderDate: "2025-05-30",
-      currentTotal: 47.23,
-      hasFreeDelivery: true,
-      potentialSavings: 8.50
-    },
-    {
-      id: 2,
-      name: "Cart 2",
-      orderDate: "2025-05-31",
-      currentTotal: 23.89,
-      hasFreeDelivery: false,
-      potentialSavings: 15.25
-    },
-    {
-      id: 3,
-      name: "Cart 3",
-      orderDate: "2025-06-01",
-      currentTotal: 65.41,
-      hasFreeDelivery: true,
-      potentialSavings: 12.30
-    },
-    {
-      id: 4,
-      name: "Cart 4",
-      orderDate: "2025-06-02",
-      currentTotal: 31.76,
-      hasFreeDelivery: false,
-      potentialSavings: 22.10
-    },
-    {
-      id: 5,
-      name: "Cart 5",
-      orderDate: "2025-06-03",
-      currentTotal: 89.15,
-      hasFreeDelivery: true,
-      potentialSavings: 5.75
-    }
-  ];
+    let shoppingCarts = [];
+    onMount(async () => {
+        try {
+        const response = await fetch('http://127.0.0.1:8000/sharedcarts/');
+        console.log(response)
+        if (!response.ok) throw new Error('Failed to fetch carts');
 
+        const data = await response.json();
+        shoppingCarts = data;
+        } catch (error) {
+        console.error('Error fetching carts:', error);
+        }
+    });
+  async function updateCartField(cartId, fieldName, value) {
+    try {
+      const response = await fetch(`http://127.0.0.1:8000/sharedcarts/${cartId}/`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ [fieldName]: value })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update cart');
+      }
+
+      const data = await response.json();
+      console.log('Cart updated:', data);
+      return data;
+    } catch (error) {
+      console.error('Error updating cart:', error);
+    }
+  }
   function formatDate(dateString) {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', { 
@@ -54,11 +45,9 @@
     });
   }
 
-  function handleAddToCart(cartId) {
-    console.log('Adding to cart:', cartId);
-    alert(`Joining shopping cart ${cartId}! Redirecting to add your items...`);
-    // Navigate to add items page
-    // window.location.href = `/add-to-cart/${cartId}`;
+  async function handleAddToCart(cartId) {
+    await updateCartField(cartId, "is_added", true)
+    goto("/savings")
   }
 
   function handleCreateNewCart() {
@@ -112,7 +101,7 @@
           </div>
           <div class="text-right">
             <p class="text-sm text-gray-500">Order by</p>
-            <p class="text-sm font-medium text-gray-900">{formatDate(cart.orderDate)}</p>
+            <p class="text-sm font-medium text-gray-900">{formatDate(cart.order_date)}</p>
           </div>
         </div>
 
@@ -121,14 +110,14 @@
           <!-- Current Total -->
           <div class="text-center">
             <p class="text-xs text-gray-500 mb-1">Current Total</p>
-            <p class="text-lg font-semibold text-gray-900">${cart.currentTotal.toFixed(2)}</p>
+            <p class="text-lg font-semibold text-gray-900">${cart.total_amount.toFixed(2)}</p>
           </div>
 
           <!-- Free Delivery -->
           <div class="text-center">
             <p class="text-xs text-gray-500 mb-1">Free Delivery</p>
             <div class="flex items-center justify-center">
-              {#if cart.hasFreeDelivery}
+              {#if cart.has_free_delivery}
                 <div class="flex items-center space-x-1 text-green-600">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
@@ -149,17 +138,26 @@
           <!-- Potential Savings -->
           <div class="text-center">
             <p class="text-xs text-gray-500 mb-1">Potential Savings</p>
-            <p class="text-lg font-semibold text-green-600">${cart.potentialSavings.toFixed(2)}</p>
+            <p class="text-lg font-semibold text-green-600">${cart.potential_savings.toFixed(2)}</p>
           </div>
         </div>
 
         <!-- Action Button -->
+         {#if cart.is_added}
+            <button 
+            class="w-full bg-pink-600 hover:bg-pink-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors duration-200 shadow-sm"
+            on:click={() => alert("Already added! Temp")}
+          >
+            Already Added
+        </button>
+         {:else}
         <button 
           class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors duration-200 shadow-sm"
           on:click={() => handleAddToCart(cart.id)}
         >
           Add to This Cart
         </button>
+        {/if}
       </div>
     {/each}
 

@@ -14,11 +14,11 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
-from django.contrib import admin
-from django.urls import include, path
+# urls.py
+from django.urls import path
+from group_carts.views import SharedCartListAPI, SharedCartDetailAPI
 
 urlpatterns = [
-    path('', include('items.urls')),
-    path('admin/', admin.site.urls),
+    path('sharedcarts/', SharedCartListAPI.as_view(), name='sharedcart-list'),
+    path('sharedcarts/<uuid:pk>/', SharedCartDetailAPI.as_view(), name='sharedcart-detail'),
 ]
-

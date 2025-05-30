@@ -51,16 +51,19 @@ SUPABASE_KEY = env('SUPABASE_KEY')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
+    "corsheaders",  
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'items',
-    'group_carts'
+    'group_carts',
+    'rest_framework',
+
 ]
 
 MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware", 
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -94,14 +97,25 @@ WSGI_APPLICATION = 'backend.wsgi.application'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 
+# DATABASES = {
+#     "default": env.db_url(
+#         "SUPABASE_URL",
+#         default="sqlite:///" + str(BASE_DIR / "db.sqlite3"), # fallback option
+#         engine="django.db.backends.postgresql"
+#     )
+# }
 DATABASES = {
-    "default": env.db_url(
-        "SUPABASE_URL",
-        default="sqlite:///" + str(BASE_DIR / "db.sqlite3"), # fallback option
-        engine="django.db.backends.postgresql"
-    )
-}
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173",  # or whatever port your frontend is on
+]
 
+
+CORS_ALLOW_ALL_ORIGINS = True  # 🔥 Development only! Not for production
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
