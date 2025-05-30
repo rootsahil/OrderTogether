@@ -63,6 +63,14 @@ heroku-deploy:
     - gem install dpl
   script:
     - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY
+    - |
+      cat <<EOF > migrate.py
+      import heroku3
+      heroku_conn = heroku3.from_key('$HEROKU_PRODUCTION_KEY')
+      app = heroku_conn.apps()['$HEROKU_APP_NAME']
+      app.run_command('python manage.py migrate')
+      EOF
+    - python3 migrate.py
   timeout: 10 minutes
   rules:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
