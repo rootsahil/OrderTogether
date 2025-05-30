@@ -67,18 +67,15 @@ heroku-deploy:
   image: ruby:3.4.4
   extends: .default-rules
   before_script:
-    - apt-get update -y # Removed -q for verbosity
-    - apt-get install -y ruby-dev python3 python3-pip # Removed -q for verbosity
-    # Install Heroku CLI
-    - curl https://cli-assets.heroku.com/install.sh | sh
+    - apt-get update -y
+    - apt-get install -y ruby-dev
     - gem install dpl
     - cd ${CI_PROJECT_DIR}/backend
   script:
-    - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY
-    - heroku run python manage.py migrate --app $HEROKU_APP_NAME
-
+    - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY --run="python manage.py migrate"
   timeout: 10 minutes
   environment: staging
+
 
 # ----------------------------------------------------------------------
 # Deploy Frontend to Vercel
