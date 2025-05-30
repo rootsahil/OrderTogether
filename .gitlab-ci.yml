@@ -1,4 +1,5 @@
 default:
+  image: node:18.18.0
   services:
     - postgres:latest
 
@@ -10,6 +11,11 @@ variables:
 
   DJANGO_SETTINGS_MODULE: backend.settings
   PYTHONPATH: "${CI_PROJECT_DIR}"
+
+.default-rules:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 # ----------------------------------------------------------------------
 stages:
@@ -24,32 +30,33 @@ backend-test:
   image: python:3.13
   before_script:
     - apt-get update && apt-get install -y libpq-dev gcc
+    - cd ${CI_PROJECT_DIR}/backend
     - python -m venv .venv
     - source .venv/bin/activate
     - pip install --upgrade pip
     - pip install -r requirements.txt
   script:
     # Test for backend logic
-    - python ${CI_PROJECT_DIR}/backend/manage.py test
-    # Check that server is running
+    - python manage.py test
+    # Check that the server is running
     - export PORT=8000
     - PID=$(lsof -i:$PORT || true)
     - if [ -n "$PID" ]; then kill -9 $PID; fi
-    - python ${CI_PROJECT_DIR}/backend/manage.py runserver $PORT > server.log 2>&1 < /dev/null &
+    - python manage.py runserver $PORT > server.log 2>&1 < /dev/null &
   timeout: 10 minutes
 
 # ----------------------------------------------------------------------
 # Frontend tests
 frontend-test:
   stage: test
-  image: node:22.16.0
   before_script:
-    - npm --prefix ./frontend install
+    - cd ${CI_PROJECT_DIR}/frontend
+    - npm install
   script:
     # Test for frontend logic
-    # - npm --prefix ./frontend run test
+    # - npm run test
     # Build the frontend application
-    - npm --prefix ./frontend run build
+    - npm run build
   timeout: 10 minutes
   
 # ----------------------------------------------------------------------
@@ -58,7 +65,9 @@ frontend-test:
 heroku-deploy:
   stage: backend-deploy
   image: ruby:3.4.4
+  extends: .default-rules
   before_script:
+    - cd ${CI_PROJECT_DIR}/backend
     - apt-get update -yq && apt-get install -y ruby-dev
     - gem install dpl
   script:
@@ -72,9 +81,6 @@ heroku-deploy:
       EOF
     - python3 migrate.py
   timeout: 10 minutes
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   environment: staging
 
 # ----------------------------------------------------------------------
@@ -82,17 +88,15 @@ heroku-deploy:
 # This job deploys the frontend application to Vercel when the main branch is updated.
 vercel-deploy:
   stage: frontend-deploy
-  image: node:22.16.0
+  extends: .default-rules
   before_script:
+    - cd ${CI_PROJECT_DIR}/frontend
     - npm install -g vercel
-    - npm --prefix ./frontend install
-    - npm --prefix ./frontend run build
+    - npm install
+    - npm run build
   script:
     - vercel pull --yes --environment=production --token=$VERCEL_TOKEN
     - vercel build frontend --prod --token=$VERCEL_TOKEN
     - vercel deploy frontend --prebuilt --prod --token=$VERCEL_TOKEN
   timeout: 10 minutes
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   environment: staging
