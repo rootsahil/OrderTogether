@@ -70,6 +70,8 @@ heroku-deploy:
     - cd ${CI_PROJECT_DIR}/backend
     - apt-get update -yq && apt-get install -y ruby-dev
     - gem install dpl
+    - pip3 install heroku3 # Install heroku3
+    - cd ${CI_PROJECT_DIR}/backend
   script:
     - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY
     - |
