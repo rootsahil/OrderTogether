@@ -68,28 +68,14 @@ heroku-deploy:
   extends: .default-rules
   before_script:
     before_script:
-    - echo "--- Starting package installation ---"
     - apt-get update -y # Removed -q for verbosity
-    - if [ $? -ne 0 ]; then echo "APT UPDATE FAILED!"; exit 1; fi
-    - echo "--- Installing python3, python3-pip, and ruby-dev ---"
     - apt-get install -y ruby-dev python3 python3-pip # Removed -q for verbosity
-    - if [ $? -ne 0 ]; then echo "APT INSTALL FAILED!"; exit 1; fi
-    - echo "--- Verifying Python installation ---"
     - which python3
     - python3 --version
-    - if [ $? -ne 0 ]; then echo "PYTHON3 NOT FOUND after install!"; exit 1; fi
-    - echo "--- Verifying pip installation (via python3 -m pip) ---"
     - python3 -m pip --version
-    - if [ $? -ne 0 ]; then echo "PIP (via python3 -m pip) NOT FOUND after install!"; exit 1; fi
-    - echo "--- Installing dpl ---"
     - gem install dpl
-    - if [ $? -ne 0 ]; then echo "GEM INSTALL DPL FAILED!"; exit 1; fi
-    - echo "--- Installing heroku3 Python package ---"
     - python3 -m pip install heroku3
-    - if [ $? -ne 0 ]; then echo "PIP INSTALL HEROKU3 FAILED!"; exit 1; fi
-    - echo "--- Changing directory to backend ---"
     - cd ${CI_PROJECT_DIR}/backend
-    - echo "--- Finished before_script ---"
   script:
     - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY
     - |
