@@ -17,8 +17,10 @@ Including another URLconf
 # urls.py
 from django.urls import path
 from group_carts.views import SharedCartListAPI, SharedCartDetailAPI
+from django.contrib import admin
 
 urlpatterns = [
+    path('admin/', admin.site.urls),
     path('sharedcarts/', SharedCartListAPI.as_view(), name='sharedcart-list'),
     path('sharedcarts/<uuid:pk>/', SharedCartDetailAPI.as_view(), name='sharedcart-detail'),
 ]
