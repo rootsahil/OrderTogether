@@ -1,4 +1,5 @@
 default:
+  image: node:18.18.0
   services:
     - postgres:latest
 
@@ -10,6 +11,11 @@ variables:
 
   DJANGO_SETTINGS_MODULE: backend.settings
   PYTHONPATH: "${CI_PROJECT_DIR}"
+
+.default-rules:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 # ----------------------------------------------------------------------
 stages:
@@ -42,7 +48,6 @@ backend-test:
 # Frontend tests
 frontend-test:
   stage: test
-  image: node:18.18.0
   before_script:
     - npm --prefix ./frontend install
   script:
@@ -58,15 +63,13 @@ frontend-test:
 heroku-deploy:
   stage: backend-deploy
   image: ruby:3.4.4
+  extends: .default-rules
   before_script:
     - apt-get update -yq && apt-get install -y ruby-dev
     - gem install dpl
   script:
     - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY
   timeout: 10 minutes
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   environment: staging
 
 # ----------------------------------------------------------------------
@@ -74,7 +77,7 @@ heroku-deploy:
 # This job deploys the frontend application to Vercel when the main branch is updated.
 vercel-deploy:
   stage: frontend-deploy
-  image: node:18.18.0
+  extends: .default-rules
   before_script:
     - npm install -g vercel
     - cd ${CI_PROJECT_DIR}/frontend
@@ -85,7 +88,4 @@ vercel-deploy:
     - vercel build --prod --token=$VERCEL_TOKEN
     - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
   timeout: 10 minutes
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   environment: staging
