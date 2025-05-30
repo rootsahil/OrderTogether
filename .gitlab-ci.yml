@@ -49,12 +49,13 @@ backend-test:
 frontend-test:
   stage: test
   before_script:
-    - npm --prefix ./frontend install
+    - cd ${CI_PROJECT_DIR}/frontend
+    - npm install
   script:
     # Test for frontend logic
-    # - npm --prefix ./frontend run test
+    # - npm run test
     # Build the frontend application
-    - npm --prefix ./frontend run build
+    - npm run build
   timeout: 10 minutes
   
 # ----------------------------------------------------------------------
