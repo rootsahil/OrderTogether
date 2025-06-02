@@ -1,6 +1,7 @@
 default:
   services:
     - postgres:latest
+  timeout: 10 minutes
 
 # ----------------------------------------------------------------------
 variables:
@@ -43,7 +44,6 @@ backend-test:
     - PID=$(lsof -i:$PORT || true)
     - if [ -n "$PID" ]; then kill -9 $PID; fi
     - python manage.py runserver $PORT > server.log 2>&1 < /dev/null &
-  timeout: 10 minutes
 
 # ----------------------------------------------------------------------
 # Frontend tests
@@ -58,7 +58,6 @@ frontend-test:
     # - npm run test
     # Build the frontend application
     - npm run build
-  timeout: 10 minutes
 
 # ----------------------------------------------------------------------
 # Deploy Backend to Heroku
@@ -81,7 +80,6 @@ heroku-deploy:
   script:
     - python manage.py migrate
     - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY
-  timeout: 10 minutes
   environment: staging
 
 # ----------------------------------------------------------------------
@@ -101,5 +99,4 @@ vercel-deploy:
     - vercel pull --yes --environment=production --token=$VERCEL_TOKEN
     - vercel build --prod --token=$VERCEL_TOKEN
     - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
-  timeout: 10 minutes
   environment: staging
