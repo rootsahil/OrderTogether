@@ -9,7 +9,7 @@
     onMount(
       async () => {
         try {
-          const response = await fetch(`${baseURL}/sharedcarts/`);
+          const response = await fetch(`${baseURL}/shared-carts/`);
           console.log(response)
           if (!response.ok) throw new Error('Failed to fetch carts');
 
@@ -22,7 +22,7 @@
 
   async function updateCartField(cartId, fieldName, value) {
     try {
-      const response = await fetch(`${baseURL}/sharedcarts/${cartId}/`, {
+      const response = await fetch(`${baseURL}/shared-carts/${cartId}/`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json'

@@ -56,7 +56,7 @@
         return;
       }
       try {
-        const response = await fetch(`${baseURL}/sharedcarts/${cartId}/`, {
+        const response = await fetch(`${baseURL}/shared-carts/${cartId}/`, {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json'
