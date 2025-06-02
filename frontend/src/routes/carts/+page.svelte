@@ -1,9 +1,12 @@
 <script>
     import { goto } from '$app/navigation';
     import { onMount } from 'svelte';
+
     // const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
     const baseURL = "http://localhost:8000"
+
     let shoppingCarts = [];
+
     onMount(
       async () => {
         try {
@@ -17,6 +20,7 @@
           console.error('Error fetching carts:', error);
         }
     });
+
   async function updateCartField(cartId, fieldName, value) {
     try {
       const response = await fetch(`${baseURL}/sharedcarts/${cartId}/`, {
@@ -38,6 +42,7 @@
       console.error('Error updating cart:', error);
     }
   }
+
   function formatDate(dateString) {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', { 
