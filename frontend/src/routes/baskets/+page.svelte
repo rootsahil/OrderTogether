@@ -1,8 +1,10 @@
 <script>
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
+  const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
 
   // Sample cart data - replace with actual API call to your Django backend
+
   let cartItems = [
     {
       id: 1,
@@ -33,6 +35,19 @@
       quantity: 3
     }
   ];
+  // onMount(
+  //   async () => {
+  //     try {
+  //       const response = await fetch(`${baseURL}/baskets/`);
+  //       if (!response.ok) throw new Error('Failed to fetch baskets');
+
+  //       const data = await response.json();
+  //       cartItems = data; // Assuming the API returns an array of cart items
+  //     } catch (error) {
+  //       console.error('Error fetching baskets:', error);
+  //     }
+  //   }
+  // )
 
   // Calculate total
   $: totalCost = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
