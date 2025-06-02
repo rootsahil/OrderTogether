@@ -1,5 +1,10 @@
 <script>
     import { goto } from "$app/navigation";
+    import { page } from '$app/state';
+
+    const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com";
+
+    $: cartId = page.url.searchParams.get('cartId');
 
     // Mocked shared-purchase groups
     let shareGroups = [
@@ -45,8 +50,26 @@
       window.history.back();
     }
   
-    function confirmAdd() {
-      goto("/sharing-cart")
+    async function confirmAdd() {
+      if (!cartId) {
+        alert("No cart selected.");
+        return;
+      }
+      try {
+        const response = await fetch(`${baseURL}/sharedcarts/${cartId}/`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ is_added: true })
+        });
+        if (!response.ok) throw new Error('Failed to confirm joining cart');
+        // Optionally: show success, then navigate
+        goto("/sharing-cart");
+      } catch (error) {
+        alert("Failed to confirm joining cart.");
+        console.error(error);
+      }
     }
   </script>
   

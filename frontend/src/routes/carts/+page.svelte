@@ -1,20 +1,24 @@
 <script>
     import { goto } from '$app/navigation';
     import { onMount } from 'svelte';
-    const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
-    let shoppingCarts = [];
-    onMount(async () => {
-        try {
-        const response = await fetch(`${baseURL}/sharedcarts/`);
-        console.log(response)
-        if (!response.ok) throw new Error('Failed to fetch carts');
 
-        const data = await response.json();
-        shoppingCarts = data;
+    const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
+
+    let shoppingCarts = [];
+    onMount(
+      async () => {
+        try {
+          const response = await fetch(`${baseURL}/sharedcarts/`);
+          console.log(response)
+          if (!response.ok) throw new Error('Failed to fetch carts');
+
+          const data = await response.json();
+          shoppingCarts = data;
         } catch (error) {
-        console.error('Error fetching carts:', error);
+          console.error('Error fetching carts:', error);
         }
     });
+
   async function updateCartField(cartId, fieldName, value) {
     try {
       const response = await fetch(`${baseURL}/sharedcarts/${cartId}/`, {
@@ -36,6 +40,7 @@
       console.error('Error updating cart:', error);
     }
   }
+
   function formatDate(dateString) {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', { 
@@ -47,7 +52,7 @@
 
   async function handleAddToCart(cartId) {
     await updateCartField(cartId, "is_added", true)
-    goto("/savings")
+    goto(`"/savings?cartId=${cartId}"`)
   }
 
   function handleCreateNewCart() {
