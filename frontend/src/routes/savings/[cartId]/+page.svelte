@@ -1,12 +1,12 @@
 <script>
-  import { page } from '$app/stores';
+  import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
 
   const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
   
   // Get cart ID from URL parameters with fallback
-  $: cartId = $page?.params?.cartId 
+  $: cartId = page?.params?.cartId 
   
   // Fallback function for extracting ID from URL
   function getCartIdFromUrl() {
@@ -19,8 +19,8 @@
   }
   
   // Debug logging
-  $: console.log('Page object:', $page);
-  $: console.log('Page params:', $page?.params);
+  $: console.log('Page object:', page);
+  $: console.log('Page params:', page?.params);
   $: console.log('Cart ID:', cartId);
   
   let suggestions = [];
