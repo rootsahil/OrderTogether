@@ -63,7 +63,9 @@
           },
           body: JSON.stringify({ is_added: true })
         });
+
         if (!response.ok) throw new Error('Failed to confirm joining cart');
+
         // Optionally: show success, then navigate
         goto("/sharing-cart");
       } catch (error) {

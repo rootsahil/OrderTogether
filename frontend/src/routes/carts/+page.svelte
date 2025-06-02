@@ -2,8 +2,7 @@
     import { goto } from '$app/navigation';
     import { onMount } from 'svelte';
 
-    // const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
-    const baseURL = "http://localhost:8000"
+    const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
 
     let shoppingCarts = [];
 
@@ -54,7 +53,6 @@
 
   // In your cart listing page, modify the handleAddToCart function:
   async function handleAddToCart(cartId) {
-    await updateCartField(cartId, "is_added", true)
     // Pass the cart ID as a URL parameter
     goto(`/savings/${cartId}`)
   }
