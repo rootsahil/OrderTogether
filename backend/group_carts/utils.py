@@ -1,0 +1,238 @@
+from decimal import Decimal
+from django.db import transaction
+from group_carts.models import Product, BasketItem, SharedCartItem
+
+
+def rebuild_shared_items_for_base(shared_cart, base_name):
+    """
+    Recompute exactly which SharedCartItem(s) are needed for `base_name`
+    in `shared_cart`. This function:
+      1. Aggregates all BasketItem rows for that base_name → total_grams.
+      2. Finds all SKUs in Product for base_name (with can_share=True), sorted largest→smallest.
+      3. Decomposes total_grams into a combination of those SKUs (greedy).
+      4. Deletes old SharedCartItem rows for base_name and recreates new ones in a single transaction.
+    """
+    # 1) Collect all BasketItems for this shared_cart & base_name that are shareable
+    all_bis = BasketItem.objects.filter(
+        basket__shared_cart=shared_cart,
+        product__base_name=base_name,
+        product__can_share=True
+    )
+
+    # 2) Sum up total grams
+    total_grams = Decimal('0')
+    for bi in all_bis:
+        prod = bi.product
+        qty = Decimal(bi.quantity)
+        if prod.unit_label == 'g':
+            total_grams += prod.unit_quantity * qty
+        elif prod.unit_label == 'kg':
+            total_grams += (prod.unit_quantity * Decimal('1000')) * qty
+        else:
+            # Skip non‐weight units
+            continue
+
+    # If nothing shareable remains, simply delete any old SharedCartItem rows and return
+    if total_grams == 0:
+        SharedCartItem.objects.filter(
+            shared_cart=shared_cart,
+            product__base_name=base_name
+        ).delete()
+        return
+
+    # 3) Find all active SKUs for this base_name, convert to grams_per_unit, and sort descending
+    skus = Product.objects.filter(
+        base_name=base_name,
+        can_share=True,
+        is_active=True
+    )
+    sku_list = []
+    for sku in skus:
+        if sku.unit_label == 'kg':
+            grams_per_unit = sku.unit_quantity * Decimal('1000')
+        elif sku.unit_label == 'g':
+            grams_per_unit = sku.unit_quantity
+        else:
+            # Skip any non‐weight SKU in this decomposition
+            continue
+        sku_list.append((grams_per_unit, sku))
+
+    # Sort by grams_per_unit, largest first
+    sku_list.sort(key=lambda x: x[0], reverse=True)
+
+    # 4) Greedy decomposition of total_grams into (sku, count)
+    remainder = total_grams
+    decomposition = []  # List[ (Product sku, int count) ]
+    for grams_per_unit, sku in sku_list:
+        if remainder < grams_per_unit:
+            continue
+        count = int(remainder // grams_per_unit)
+        if count > 0:
+            decomposition.append((sku, count))
+            remainder -= grams_per_unit * count
+        if remainder == 0:
+            break
+
+    # If there is any leftover < smallest SKU, force one more of the smallest SKU
+    if remainder > 0 and sku_list:
+        smallest_sku = sku_list[-1][1]
+        decomposition.append((smallest_sku, 1))
+
+    # 5) In one transaction, delete old and create new SharedCartItem rows
+    with transaction.atomic():
+        SharedCartItem.objects.filter(
+            shared_cart=shared_cart,
+            product__base_name=base_name
+        ).delete()
+
+        for sku, cnt in decomposition:
+            SharedCartItem.objects.create(
+                shared_cart=shared_cart,
+                product=sku,
+                quantity=Decimal(cnt),
+                unit_price=sku.base_price
+            )
+
+
+def get_checkout_lines_for_shared_cart(shared_cart):
+    """
+    Returns two querysets:
+      1) shared_qs   → all SharedCartItem for this cart (these are the bulk lines to order)
+      2) leftover_bis → all BasketItem whose product.base_name is NOT covered by any SharedCartItem
+
+    Use this at checkout so that you only send the “combined” lines plus any unaggregated items.
+    """
+    # 1) Which base_names have SharedCartItem rows?
+    covered_base_names = SharedCartItem.objects.filter(
+        shared_cart=shared_cart
+    ).values_list('product__base_name', flat=True)
+
+    # 2) All SharedCartItem rows (must send these to fulfillment):
+    shared_qs = SharedCartItem.objects.filter(shared_cart=shared_cart)
+
+    # 3) All BasketItem rows in this cart whose product.base_name is not in covered_base_names
+    leftover_bis = BasketItem.objects.filter(
+        basket__sharedCart=shared_cart
+    ).exclude(
+        product__base_name__in=covered_base_names
+    )
+
+    return shared_qs, leftover_bis
+
+
+# group_carts/utils.py
+
+from decimal import Decimal
+from django.db.models import Sum, F, DecimalField
+from .models import Product, BasketItem
+
+def get_grouped_buy_suggestions(shared_cart):
+    """
+    Simplified group‐buy suggestions, accounting for SKU.unit_quantity × BasketItem.quantity:
+      1. Consider only BasketItems with can_share=True.
+      2. Group by (base_name, unit_label).
+      3. Annotate:
+         - total_units = SUM(BasketItem.quantity * Product.unit_quantity)
+         - normal_cost = SUM(BasketItem.unit_price * BasketItem.quantity)
+      4. If total_units > 0, look for a Product where:
+         Product.base_name = base_name,
+         Product.unit_label = unit_label,
+         Product.unit_quantity = total_units
+      5. If that SKU exists and (bulk_cost = SKU.base_price) < normal_cost,
+         create a suggestion dict.
+    Returns a list of dictionaries:
+      {
+        base_name,
+        unit_label,
+        total_units,
+        normal_cost,
+        bulk_sku_id,
+        bulk_sku_name,
+        bulk_cost,
+        savings,
+        individual_lines: [
+          { product_id, product_name, quantity, subtotal }, ...
+        ]
+      }
+    """
+    # 1) Get only shareable BasketItems in this shared_cart
+    shareable_items = BasketItem.objects.filter(
+        basket__shared_cart_id=shared_cart.id,
+        can_share=True
+    )
+
+    # 2) Group by (product.base_name, product.unit_label)
+    #    Annotate:
+    #      total_units = SUM(quantity * product.unit_quantity)
+    #      normal_cost = SUM(unit_price * quantity)
+    grouped = (
+        shareable_items
+        .values('product__base_name', 'product__unit_label')
+        .annotate(
+            total_units=Sum(
+                F('quantity') * F('product__unit_quantity'),
+                output_field=DecimalField()
+            ),
+            normal_cost=Sum(
+                F('unit_price') * F('quantity'),
+                output_field=DecimalField()
+            )
+        )
+    )
+    print(grouped)
+
+    suggestions = []
+
+    for entry in grouped:
+        base_name = entry['product__base_name']
+        unit_label = entry['product__unit_label']
+        total_units = entry['total_units'] or Decimal('0')
+        normal_cost = entry['normal_cost'] or Decimal('0.00')
+
+        if total_units == 0:
+            continue
+
+        # 4) Look for exact‐match SKU: unit_quantity = total_units, unit_label = unit_label
+        try:
+            bulk_sku = Product.objects.get(
+                base_name=base_name,
+                unit_label=unit_label,
+                unit_quantity=total_units,
+                is_active=True
+            )
+        except Product.DoesNotExist:
+            continue
+
+        # 5) Calculate bulk_cost (one unit of that SKU) and savings
+        bulk_cost = bulk_sku.base_price
+        savings = normal_cost - bulk_cost
+        if savings <= 0:
+            continue
+
+        # Build individual_lines for this group
+        individual_lines = [
+            {
+                'product_id': bi.product.id,
+                'product_name': str(bi.product),
+                'quantity': bi.quantity,
+                'subtotal': bi.total_price,
+            }
+            for bi in shareable_items.filter(
+                product__base_name=base_name,
+                product__unit_label=unit_label
+            )
+        ]
+
+        suggestions.append({
+            'base_name': base_name,
+            'unit_label': unit_label,
+            'total_units': total_units,
+            'normal_cost': normal_cost,
+            'bulk_sku_id': bulk_sku.id,
+            'bulk_sku_name': str(bulk_sku),
+            'bulk_cost': bulk_cost,
+            'savings': savings,
+            'individual_lines': individual_lines,
+        })
+
+    return suggestions

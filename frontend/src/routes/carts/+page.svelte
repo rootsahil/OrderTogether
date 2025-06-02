@@ -1,18 +1,20 @@
 <script>
     import { goto } from '$app/navigation';
     import { onMount } from 'svelte';
-    const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
+    // const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
+    const baseURL = "http://localhost:8000"
     let shoppingCarts = [];
-    onMount(async () => {
+    onMount(
+      async () => {
         try {
-        const response = await fetch(`${baseURL}/sharedcarts/`);
-        console.log(response)
-        if (!response.ok) throw new Error('Failed to fetch carts');
+          const response = await fetch(`${baseURL}/sharedcarts/`);
+          console.log(response)
+          if (!response.ok) throw new Error('Failed to fetch carts');
 
-        const data = await response.json();
-        shoppingCarts = data;
+          const data = await response.json();
+          shoppingCarts = data;
         } catch (error) {
-        console.error('Error fetching carts:', error);
+          console.error('Error fetching carts:', error);
         }
     });
   async function updateCartField(cartId, fieldName, value) {
@@ -45,9 +47,11 @@
     });
   }
 
+  // In your cart listing page, modify the handleAddToCart function:
   async function handleAddToCart(cartId) {
     await updateCartField(cartId, "is_added", true)
-    goto("/savings")
+    // Pass the cart ID as a URL parameter
+    goto(`/savings/${cartId}`)
   }
 
   function handleCreateNewCart() {
@@ -151,6 +155,7 @@
             Already Added
         </button>
          {:else}
+        <!-- we shld only set is_added to true when user presses 'confirm add to cart' -->
         <button 
           class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors duration-200 shadow-sm"
           on:click={() => handleAddToCart(cart.id)}

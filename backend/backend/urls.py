@@ -16,11 +16,20 @@ Including another URLconf
 """
 # urls.py
 from django.urls import path
-from group_carts.views import SharedCartListAPI, SharedCartDetailAPI
+from group_carts.views import (
+    SharedCartListAPI,
+    SharedCartDetailAPI,
+    SharedCartSuggestionsAPI,
+    SharedCartRebuildAPI,
+    SharedCartCheckoutAPI,
+)
 from django.contrib import admin
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('sharedcarts/', SharedCartListAPI.as_view(), name='sharedcart-list'),
     path('sharedcarts/<uuid:pk>/', SharedCartDetailAPI.as_view(), name='sharedcart-detail'),
+    path('shared-carts/<uuid:pk>/suggestions/', SharedCartSuggestionsAPI.as_view(), name='sharedcart-suggestions'),
+    path('shared-carts/<uuid:pk>/rebuild/', SharedCartRebuildAPI.as_view(), name='sharedcart-rebuild'),
+    path('shared-carts/<uuid:pk>/checkout/', SharedCartCheckoutAPI.as_view(), name='sharedcart-checkout'),
 ]
