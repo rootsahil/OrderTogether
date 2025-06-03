@@ -106,7 +106,7 @@
       </p>
     </div>
   
-    <!-- Each Participant’s personal basket -->
+    <!-- Each Participant's personal basket -->
     <div class="space-y-4 px-4 mt-6">
       {#each participantTotals as p}
         <div class="bg-white rounded-xl shadow p-4">

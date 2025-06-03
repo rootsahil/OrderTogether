@@ -4,18 +4,32 @@ from rest_framework import generics, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
+from decimal import Decimal
 
-from .models import SharedCart, SharedCartItem, BasketItem
-from .serializers import SharedCartSerializer
+from .models import SharedCart, SharedCartItem, BasketItem, IndividualBasket
+from .serializers import SharedCartSerializer, BasketItemSerializer, BasketSerializer
 
 # Import our utils
 from group_carts.utils import (
-    get_grouped_buy_suggestions,
+    get_grouped_buy_suggestions_for_user ,
     rebuild_shared_items_for_base,
     get_checkout_lines_for_shared_cart
 )
 
+class BasketListAPI(generics.ListAPIView):
+    queryset = IndividualBasket.objects.all()
+    serializer_class = BasketSerializer
 
+class BasketDetailAPI(generics.RetrieveUpdateDestroyAPIView):
+    queryset = IndividualBasket.objects.all()
+    serializer_class = BasketSerializer
+class BasketItemListAPI(generics.ListAPIView):
+    queryset = BasketItem.objects.all()
+    serializer_class = BasketItemSerializer
+
+class BasketItemDetailAPI(generics.RetrieveUpdateDestroyAPIView):
+    queryset = BasketItem.objects.all()
+    serializer_class = BasketItemSerializer
 
 class SharedCartListAPI(generics.ListAPIView):
     queryset = SharedCart.objects.all()
@@ -28,52 +42,18 @@ class SharedCartDetailAPI(generics.RetrieveUpdateDestroyAPIView):
 
 
 class SharedCartSuggestionsAPI(APIView):
-    """
-    GET /api/shared-carts/{pk}/suggestions/
-
-    Returns a JSON array of group‐buy suggestions in the format:
-      {
-        base_name,
-        unit_label,
-        total_units,
-        normal_cost,
-        bulk_sku_id,
-        bulk_sku_name,
-        bulk_cost,
-        savings,
-        individual_lines: [
-          { product_id, product_name, quantity, subtotal }, ...
-        ]
-      }
-    """
+   
     def get(self, request, pk):
         shared_cart = get_object_or_404(SharedCart, pk=pk)
-        suggestions = get_grouped_buy_suggestions(shared_cart)
+        basket_id = request.query_params.get('basket_id', None)
+        print(f"Basket ID: {basket_id}")    
+        suggestions = get_grouped_buy_suggestions_for_user(shared_cart, basket_id)
 
-        def serialize_suggestion(entry):
-            return {
-                'base_name': entry['base_name'],
-                'unit_label': entry['unit_label'],
-                'total_units': entry['total_units'],
-                'normal_cost': entry['normal_cost'],
-                'bulk_sku_id': entry['bulk_sku_id'],
-                'bulk_sku_name': entry['bulk_sku_name'],
-                'bulk_cost': entry['bulk_cost'],
-                'savings': entry['savings'],
-                'individual_lines': [
-                    {
-                        'product_id': line['product_id'],
-                        'product_name': line['product_name'],
-                        'quantity': line['quantity'],
-                        'subtotal': line['subtotal'],
-                    }
-                    for line in entry['individual_lines']
-                ],
-            }
-
-        data = [serialize_suggestion(s) for s in suggestions]
-        return Response(data)
-
+        # def _dec(v: Decimal) -> str:
+        #     return format(v, 'f') if isinstance(v, Decimal) else v
+    
+        return Response(suggestions)
+    
 class SharedCartRebuildAPI(APIView):
     """
     POST /api/shared-carts/{pk}/rebuild/

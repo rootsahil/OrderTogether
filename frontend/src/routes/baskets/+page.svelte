@@ -2,7 +2,8 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
 
-  const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
+  // const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
+  const baseURL = "http://localhost:8000"
 
   // Sample cart data - replace with actual API call to your Django backend
   let cartItems = [];

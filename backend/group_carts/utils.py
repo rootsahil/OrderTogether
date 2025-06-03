@@ -122,50 +122,35 @@ def get_checkout_lines_for_shared_cart(shared_cart):
 
 # group_carts/utils.py
 
-from decimal import Decimal
 from django.db.models import Sum, F, DecimalField
-from .models import Product, BasketItem
-
-def get_grouped_buy_suggestions(shared_cart):
+    
+def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
     """
-    Simplified group‐buy suggestions, accounting for SKU.unit_quantity × BasketItem.quantity:
-      1. Consider only BasketItems with can_share=True.
-      2. Group by (base_name, unit_label).
-      3. Annotate:
-         - total_units = SUM(BasketItem.quantity * Product.unit_quantity)
-         - normal_cost = SUM(BasketItem.unit_price * BasketItem.quantity)
-      4. If total_units > 0, look for a Product where:
-         Product.base_name = base_name,
-         Product.unit_label = unit_label,
-         Product.unit_quantity = total_units
-      5. If that SKU exists and (bulk_cost = SKU.base_price) < normal_cost,
-         create a suggestion dict.
-    Returns a list of dictionaries:
-      {
-        base_name,
-        unit_label,
-        total_units,
-        normal_cost,
-        bulk_sku_id,
-        bulk_sku_name,
-        bulk_cost,
-        savings,
-        individual_lines: [
-          { product_id, product_name, quantity, subtotal }, ...
-        ]
-      }
+      • Find each (base_name, unit_label) where a bulk SKU exists and is cheaper than group‐normal.
+      • Compute this user’s own units, normal cost, share of bulk cost, and user savings.
+    Returns a list of dicts with:
+      - base_name
+      - unit_label
+      - total_units
+      - normal_cost         # group’s normal cost
+      - bulk_sku_id
+      - bulk_sku_name
+      - bulk_cost
+      ––– plus user‐specific:
+      - user_units
+      - user_normal_cost
+      - user_share_of_bulk_cost
+      - user_savings
+      - user_lines
     """
-    # 1) Get only shareable BasketItems in this shared_cart
+    # 1) All shareable BasketItems in this shared cart
     shareable_items = BasketItem.objects.filter(
-        basket__shared_cart_id=shared_cart.id,
+        basket__shared_cart=shared_cart,
         can_share=True
     )
 
-    # 2) Group by (product.base_name, product.unit_label)
-    #    Annotate:
-    #      total_units = SUM(quantity * product.unit_quantity)
-    #      normal_cost = SUM(unit_price * quantity)
-    grouped = (
+    # 2) Group by (base_name, unit_label), summing “units” and “normal_cost”
+    groups = (
         shareable_items
         .values('product__base_name', 'product__unit_label')
         .annotate(
@@ -179,60 +164,95 @@ def get_grouped_buy_suggestions(shared_cart):
             )
         )
     )
-    print(grouped)
 
     suggestions = []
-
-    for entry in grouped:
-        base_name = entry['product__base_name']
-        unit_label = entry['product__unit_label']
-        total_units = entry['total_units'] or Decimal('0')
-        normal_cost = entry['normal_cost'] or Decimal('0.00')
-
+    # Product group eg Egg, Milk, etc.
+    for group in groups:
+        base_name   = group['product__base_name']
+        unit_label  = group['product__unit_label']
+        total_units = group['total_units'] or Decimal('0')
+        normal_cost = group['normal_cost'] or Decimal('0.00')
+        print(f"Processing group: {base_name}, total_units: {total_units}, normal_cost: {normal_cost}")
+        # Skip if no “units” in group
         if total_units == 0:
             continue
 
-        # 4) Look for exact‐match SKU: unit_quantity = total_units, unit_label = unit_label
+        # 3) Look for exact‐match “bulk” SKU: unit_quantity == total_units
         try:
             bulk_sku = Product.objects.get(
                 base_name=base_name,
-                unit_label=unit_label,
                 unit_quantity=total_units,
                 is_active=True
             )
+            print(f"Found bulk SKU: {bulk_sku}")
         except Product.DoesNotExist:
             continue
 
-        # 5) Calculate bulk_cost (one unit of that SKU) and savings
         bulk_cost = bulk_sku.base_price
-        savings = normal_cost - bulk_cost
-        if savings <= 0:
+
+        # If bulk is NOT cheaper than the sum of individual lines, skip
+        if normal_cost <= bulk_cost:
             continue
 
-        # Build individual_lines for this group
-        individual_lines = [
-            {
-                'product_id': bi.product.id,
-                'product_name': str(bi.product),
-                'quantity': bi.quantity,
-                'subtotal': bi.total_price,
-            }
-            for bi in shareable_items.filter(
+        basket_ids = list(
+            shareable_items
+            .filter(
                 product__base_name=base_name,
-                product__unit_label=unit_label
-            )
-        ]
+                product__unit_label=unit_label,)
+            .exclude(basket_id=basket_id)   
+            .values_list('basket_id', flat=True)
+        )
+        # 4) Pull out this user’s own shareable lines in that group
+        user_bis = shareable_items.filter(
+            basket_id=basket_id,
+            product__unit_label=unit_label,
+            product__base_name=base_name,
+        )
+        
+        print (user_bis)
+
+        # Compute this user’s total “units” and “normal cost”
+        user_units = Decimal('0')
+        user_normal_cost = Decimal('0.00')
+        user_lines = []
+
+        for bi in user_bis:
+            pu = bi.product.unit_quantity
+            units_here = Decimal(bi.quantity) * Decimal(pu)
+            user_units += units_here
+            user_normal_cost += (bi.unit_price * bi.quantity)
+
+            user_lines.append({
+                'product_id'  : bi.product.id,
+                'product_name': str(bi.product),
+                'quantity'    : bi.quantity,
+                'subtotal'    : bi.total_price,
+            })
+
+        # If this user had nothing in that group, skip
+        if user_units == 0:
+            continue
+
+        # 5) Compute this user’s share of the bulk cost:
+        share_of_bulk_cost = (user_units / total_units) * bulk_cost
+        user_savings = user_normal_cost - share_of_bulk_cost
 
         suggestions.append({
-            'base_name': base_name,
-            'unit_label': unit_label,
-            'total_units': total_units,
-            'normal_cost': normal_cost,
-            'bulk_sku_id': bulk_sku.id,
-            'bulk_sku_name': str(bulk_sku),
-            'bulk_cost': bulk_cost,
-            'savings': savings,
-            'individual_lines': individual_lines,
+            'base_name'             : base_name,
+            'unit_label'            : unit_label,
+            'total_units'           : total_units,
+            'normal_cost'           : normal_cost,
+            'bulk_sku_id'           : bulk_sku.id,
+            'bulk_sku_name'         : str(bulk_sku),
+            'bulk_cost'             : bulk_cost,
+
+            # ── user‐specific fields ─────────────────────────────────────────────────
+            'user_units'            : user_units,
+            'user_normal_cost'      : user_normal_cost,
+            'user_share_of_bulk_cost': share_of_bulk_cost.quantize(Decimal('0.01')),
+            'user_savings'          : user_savings.quantize(Decimal('0.01')),
+            'user_lines'            : user_lines,
+            'sharer_basket_id'      : basket_ids, # TODO: Should be username
         })
 
     return suggestions

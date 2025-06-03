@@ -1,13 +1,18 @@
 <script>
     import { goto } from '$app/navigation';
     import { onMount } from 'svelte';
-
-    const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
+    import { userId, basketId } from '$lib/stores.js';
+    // const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
+    const baseURL = "http://localhost:8000"
 
     let shoppingCarts = [];
 
     onMount(
       async () => {
+        const response = await fetch(`${baseURL}/baskets/`)
+        const data = await response.json();
+        basketId.set(data[0].id); // Set the first basket ID as default TODO: add user id
+        console.log('Basket ID set:', data[0].id);
         try {
           const response = await fetch(`${baseURL}/shared-carts/`);
           console.log(response)
