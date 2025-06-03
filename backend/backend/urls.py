@@ -19,6 +19,7 @@ from django.urls import path
 from group_carts.views import (
     SharedCartListAPI,
     SharedCartDetailAPI,
+    SharedCartCreateAPI,
     SharedCartSuggestionsAPI,
     SharedCartRebuildAPI,
     SharedCartCheckoutAPI,
@@ -40,6 +41,7 @@ urlpatterns = [
 
     path('shared-carts/', SharedCartListAPI.as_view(), name='sharedcart-list'),
     path('shared-carts/<uuid:pk>/', SharedCartDetailAPI.as_view(), name='sharedcart-detail'),
+    path('shared-carts/<uuid:pk>/create/', SharedCartCreateAPI.as_view(), name='sharedcart-create'),
     path('shared-carts/<uuid:pk>/suggestions/', SharedCartSuggestionsAPI.as_view(), name='sharedcart-suggestions'),
     path('shared-carts/<uuid:pk>/rebuild/', SharedCartRebuildAPI.as_view(), name='sharedcart-rebuild'),
     path('shared-carts/<uuid:pk>/checkout/', SharedCartCheckoutAPI.as_view(), name='sharedcart-checkout'),

@@ -31,16 +31,16 @@
         order_date: deliveryDate,
         free_delivery_threshold: hasFreeDelivery ? minFreeDelivery : null,
         has_free_delivery: hasFreeDelivery,
-        items: basketItems.map(item => ({
+        items: basketItems.map((item) => ({
           product: item.product_id,
           quantity: item.quantity,
-          unit_price: item.unit_price
-        }))
+          unit_price: item.unit_price,
+        })),
       };
-      const response = await fetch(`${baseURL}/shared-carts/`, {
+      const response = await fetch(`${baseURL}/shared-carts`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
       });
       if (!response.ok) throw new Error("Failed to create shared cart");
       const data = await response.json();
@@ -64,26 +64,37 @@
   <form on:submit|preventDefault={createSharedCart} class="space-y-4">
     <div>
       <label class="block font-medium mb-1">Preferred Delivery Date</label>
-      <input 
-        type="date" 
-        bind:value={deliveryDate} 
-        required 
-        min={today} 
-        class="border rounded px-3 py-2 w-full" 
+      <input
+        type="date"
+        bind:value={deliveryDate}
+        required
+        min={today}
+        class="border rounded px-3 py-2 w-full"
       />
     </div>
 
     <div>
-      <label class="block font-medium mb-1">Minimum Price for Free Delivery</label>
+      <label class="block font-medium mb-1"
+        >Minimum Price for Free Delivery</label
+      >
       <div class="flex items-center space-x-2">
-        <input type="number" min="0" step="0.01" bind:value={minFreeDelivery} disabled={!hasFreeDelivery} class="border rounded px-3 py-2 w-32" />
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          bind:value={minFreeDelivery}
+          disabled={!hasFreeDelivery}
+          class="border rounded px-3 py-2 w-32"
+        />
         <label class="flex items-center space-x-1">
           <input type="checkbox" bind:checked={hasFreeDelivery} />
           <span>Supermarket offers free delivery</span>
         </label>
       </div>
       {#if !hasFreeDelivery}
-        <div class="text-gray-500 text-sm mt-1">No free delivery for this cart</div>
+        <div class="text-gray-500 text-sm mt-1">
+          No free delivery for this cart
+        </div>
       {/if}
     </div>
 
@@ -99,7 +110,11 @@
       {/if}
     </div>
 
-    <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg mt-4" disabled={loading || basketItems.length === 0}>
+    <button
+      type="submit"
+      class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg mt-4"
+      disabled={loading || basketItems.length === 0}
+    >
       {loading ? "Creating..." : "Create Shared Cart"}
     </button>
   </form>

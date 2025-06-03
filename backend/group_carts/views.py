@@ -16,6 +16,7 @@ from group_carts.utils import (
     get_checkout_lines_for_shared_cart
 )
 
+
 class BasketListAPI(generics.ListAPIView):
     queryset = IndividualBasket.objects.all()
     serializer_class = BasketSerializer
@@ -23,6 +24,8 @@ class BasketListAPI(generics.ListAPIView):
 class BasketDetailAPI(generics.RetrieveUpdateDestroyAPIView):
     queryset = IndividualBasket.objects.all()
     serializer_class = BasketSerializer
+
+
 class BasketItemListAPI(generics.ListAPIView):
     queryset = BasketItem.objects.all()
     serializer_class = BasketItemSerializer
@@ -31,18 +34,24 @@ class BasketItemDetailAPI(generics.RetrieveUpdateDestroyAPIView):
     queryset = BasketItem.objects.all()
     serializer_class = BasketItemSerializer
 
+
 class SharedCartListAPI(generics.ListAPIView):
     queryset = SharedCart.objects.all()
     serializer_class = SharedCartSerializer
-
 
 class SharedCartDetailAPI(generics.RetrieveUpdateDestroyAPIView):
     queryset = SharedCart.objects.all()
     serializer_class = SharedCartSerializer
 
+class SharedCartCreateAPI(APIView):
+    def post(self, request):
+        serializer = SharedCartSerializer(data=request.data)
+        if serializer.is_valid():
+            cart = serializer.save()
+            return Response({"id": str(cart.id)}, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 class SharedCartSuggestionsAPI(APIView):
-   
     def get(self, request, pk):
         shared_cart = get_object_or_404(SharedCart, pk=pk)
         basket_id = request.query_params.get('basket_id', None)
