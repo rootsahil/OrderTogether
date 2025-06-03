@@ -37,7 +37,6 @@ else:
         ".localhost", 
         "127.0.0.1", "[::1]", 
         "0.0.0.0", "[::]", 
-        "two425-drp-54.onrender.com"
     ]
 
 
@@ -97,19 +96,19 @@ WSGI_APPLICATION = 'backend.wsgi.application'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 
-DATABASES = {
-    "default": env.db_url(
-        "SUPABASE_URL",
-        default="sqlite:///" + str(BASE_DIR / "db.sqlite3"), # fallback option
-        engine="django.db.backends.postgresql"
-    )
-}
 # DATABASES = {
-#         'default': {
-#             'ENGINE': 'django.db.backends.sqlite3',
-#             'NAME': BASE_DIR / 'db.sqlite3',
-#         }
-#     }
+#     "default": env.db_url(
+#         "SUPABASE_URL",
+#         default="sqlite:///" + str(BASE_DIR / "db.sqlite3"), # fallback option
+#         engine="django.db.backends.postgresql"
+#     )
+# }
+DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",  # or whatever port your frontend is on
 ]

@@ -1,70 +1,125 @@
-# models.py
 from django.db import models
 from django.core.validators import MinValueValidator
+from django.contrib.auth import get_user_model 
 from decimal import Decimal
 import uuid
 
+
 class Product(models.Model):
-    """Base product catalog"""
+    """
+    Single table holding every SKU.
+    - `base_name` is the “group” or “family” (e.g. “Chicken breast”).
+    - `unit_quantity` + `unit_label` define the package size (e.g. 500 g, 1 kg, 1 pc).
+    - `base_price` is the price for exactly one of this SKU.
+    - `can_share=True` means this SKU can participate in group‐buy aggregation.
+    """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    title = models.CharField(max_length=200)
-    image_url = models.URLField(blank=True, null=True)
+
+    base_name = models.CharField(max_length=200)
+    unit_quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)], blank=False, null=False, default=1)
+
+    UNIT_CHOICES = [
+        ('kg', 'kilogram'),
+        ('pc', 'piece'),
+        # add more if needed
+    ]
+    unit_label = models.CharField(max_length=10, choices=UNIT_CHOICES, default='pc')
+
     base_price = models.DecimalField(max_digits=10, decimal_places=2)
-    unit_label = models.CharField(max_length=50, default='pc')  # 'pc', 'g', 'L', '6-pack', etc.
-    can_share = models.BooleanField(default=False)  # Whether this product can be shared/bulk purchased
+    image_url = models.URLField(blank=True, null=True)
     is_active = models.BooleanField(default=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        unique_together = ('base_name', 'unit_quantity', 'unit_label')
+        ordering = ['base_name', 'unit_quantity']
+
     def __str__(self):
-        return f"{self.title} ({self.unit_label})"
+        return f"{self.base_name} ({self.unit_quantity}{self.unit_label})"
 
 
 class SharedCart(models.Model):
-    """Shared cart for group orders"""
+    """
+    Represents a group‐order “container” to which multiple IndividualBaskets belong.
+    """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=200)
-    # organizer = models.ForeignKey(User, on_delete=models.CASCADE, related_name='organized_carts')
     order_date = models.DateField()
-    # pickup_volunteer = models.ForeignKey(
-    #     User, 
-    #     on_delete=models.SET_NULL, 
-    #     null=True, 
-    #     blank=True,
-    #     related_name='volunteer_carts'
-    # )
     free_delivery_threshold = models.DecimalField(
-        max_digits=10, 
-        decimal_places=2, 
+        max_digits=10,
+        decimal_places=2,
         default=Decimal('40.00')
     )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    total_amount = models.FloatField()
-    is_added = models.BooleanField(default=False)
-    has_free_delivery = models.BooleanField()
-    potential_savings = models.FloatField()
+
+    # (Optional denormalizations—can compute on the fly instead)
+    total_amount = models.FloatField(default=0.0)
+    has_free_delivery = models.BooleanField(default=False)
+    potential_savings = models.FloatField(default=0.0)
+
     def __str__(self):
         return f"{self.name} - {self.order_date}"
 
 
+class SharedCartItem(models.Model):
+    """
+    An “aggregated” line in the shared cart. Whenever the group decides to combine
+    all BasketItem quantities of a given base_name into one or more SKUs,
+    we delete any old SharedCartItem rows for that base_name and recreate exactly
+    what’s needed. Each SharedCartItem is one SKU + quantity.
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    shared_cart = models.ForeignKey(
+        SharedCart,
+        on_delete=models.CASCADE,
+        related_name='shared_items'
+    )
+    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    quantity = models.DecimalField(
+        max_digits=10,
+        decimal_places=3,
+        validators=[MinValueValidator(Decimal('0.001'))]
+    )
+    unit_price = models.DecimalField(max_digits=10, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('shared_cart', 'product')
+
+    def __str__(self):
+        return f"{self.product.base_name} ({self.product.unit_quantity}{self.product.unit_label}) ×{self.quantity}"
+
+
 class IndividualBasket(models.Model):
-    """Individual user's shopping basket"""
+    """
+    A single user’s basket, belonging to a SharedCart.
+    We keep these intact for history and in order to let users pull out or see their own items.
+    """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     # user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='baskets')
-    sharedCart = models.ForeignKey(SharedCart, on_delete=models.CASCADE)
+    user = models.ForeignKey(     #   every basket row points to *one* user row
+        get_user_model(),         #   (many-to-one relationship)
+        null=True,  #   null=True allows for anonymous users
+        on_delete=models.CASCADE,
+        related_name='baskets'
+    )
+    shared_cart = models.ForeignKey(SharedCart, on_delete=models.CASCADE)
     name = models.CharField(max_length=200, default="My Basket")
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"{self.user.username}'s {self.name}"
+        username = self.user.username if self.user_id else "〈no-user〉"
+        return f"{self.name} by {username} in {self.shared_cart.name}"
 
     @property
     def total_amount(self):
-        """Calculate total from all basket items"""
         total = Decimal('0.00')
         for item in self.basket_items.all():
             total += item.total_price
@@ -72,31 +127,47 @@ class IndividualBasket(models.Model):
 
     @property
     def item_count(self):
-        """Total number of items in basket"""
         return sum(item.quantity for item in self.basket_items.all())
 
 
 class BasketItem(models.Model):
-    """Items in individual baskets"""
+    """
+    A single line in an IndividualBasket. Points to one SKU in Product and a quantity.
+    We never delete these unconditionally—if a user pulls out, we remove this row, and
+    trigger a rebuild of SharedCartItem for that base_name.
+    """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    basket = models.ForeignKey(IndividualBasket, on_delete=models.CASCADE, related_name='basket_items')
+
+    basket = models.ForeignKey(
+        IndividualBasket,
+        on_delete=models.CASCADE,
+        related_name='basket_items'
+    )
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
-    unit_price = models.DecimalField(max_digits=10, decimal_places=2)  # Price when added
+    unit_price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
     added_at = models.DateTimeField(auto_now_add=True)
+    can_share = models.BooleanField(default=False)
 
     class Meta:
-        unique_together = ('basket', 'product')  # One product per basket
+        unique_together = ('basket', 'product')
 
     def __str__(self):
-        return f"{self.product.title} x{self.quantity} in {self.basket}"
+        return f"{self.product.base_name} ({self.product.unit_quantity}{self.product.unit_label}) ×{self.quantity} in {self.basket.name}"
 
     @property
     def total_price(self):
+        """
+        Return price × quantity, but if either is None (e.g. in a brand-new inline form),
+        return Decimal('0.00') instead of erroring.
+        """
+        if self.unit_price is None or self.quantity is None:
+            return Decimal('0.00')
         return self.unit_price * self.quantity
 
+
     def save(self, *args, **kwargs):
-        """Auto-set unit price from product if not provided"""
+        # If unit_price not provided, default to product.base_price
         if not self.unit_price:
             self.unit_price = self.product.base_price
         super().save(*args, **kwargs)

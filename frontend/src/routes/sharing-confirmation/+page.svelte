@@ -1,42 +1,59 @@
 <script>
-    import { goto } from '$app/navigation';
+  import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
 
+  // const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
+  const baseURL = "http://localhost:8000"
+
   // Sample cart data - replace with actual API call to your Django backend
-  let cartItems = [
-    {
-      id: 1,
-      title: "Fresh Bananas",
-      price: 3.99,
-      image: "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=400&h=400&fit=crop&crop=center",
-      quantity: 2,
-      canShare: false
-    },
-    {
-      id: 2,
-      title: "Organic Apples",
-      price: 5.49,
-      image: "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=400&h=400&fit=crop&crop=center",
-      quantity: 1,
-      canShare: true
-    },
-    {
-      id: 3,
-      title: "Whole Grain Bread",
-      price: 4.25,
-      image: "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400&h=400&fit=crop&crop=center",
-      quantity: 1,
-      canShare: false
-    },
-    {
-      id: 4,
-      title: "Greek Yogurt",
-      price: 6.99,
-      image: "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=400&h=400&fit=crop&crop=center",
-      quantity: 3,
-      canShare: true
+  let cartItems = [];
+
+  // let cartItems = [
+  //   {
+  //     id: 1,
+  //     title: "Fresh Bananas",
+  //     price: 3.99,
+  //     image: "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=400&h=400&fit=crop&crop=center",
+  //     quantity: 2,
+  //     canShare: false
+  //   },
+  //   {
+  //     id: 2,
+  //     title: "Organic Apples",
+  //     price: 5.49,
+  //     image: "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=400&h=400&fit=crop&crop=center",
+  //     quantity: 1,
+  //     canShare: true
+  //   },
+  //   {
+  //     id: 3,
+  //     title: "Whole Grain Bread",
+  //     price: 4.25,
+  //     image: "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400&h=400&fit=crop&crop=center",
+  //     quantity: 1,
+  //     canShare: false
+  //   },
+  //   {
+  //     id: 4,
+  //     title: "Greek Yogurt",
+  //     price: 6.99,
+  //     image: "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=400&h=400&fit=crop&crop=center",
+  //     quantity: 3,
+  //     canShare: true
+  //   }
+  // ];
+
+  onMount(async () => {
+    try {
+      const response = await fetch(`"${baseURL}/baskets/"`);
+      if (!response.ok) throw new Error('Failed to fetch baskets');
+
+      const data = await response.json();
+      cartItems = data; // Assuming the API returns an array of cart items
+    } catch (error) {
+      console.error('Error fetching baskets:', error);
     }
-  ];
+  });
 
   // Calculate total
   $: totalCost = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
