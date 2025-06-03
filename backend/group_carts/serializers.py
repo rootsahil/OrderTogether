@@ -1,6 +1,6 @@
 # serializers.py
 from rest_framework import serializers
-from .models import SharedCart, BasketItem, IndividualBasket
+from .models import SharedCart, BasketItem, IndividualBasket, Product
 class SharedCartSerializer(serializers.ModelSerializer):
     class Meta:
         model = SharedCart
@@ -10,6 +10,11 @@ class BasketItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = BasketItem # Assuming BasketItem is related to SharedCart
         fields = '__all__'  # or list fields explicitly
+class ProductSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Product # Assuming BasketItem is related to SharedCart
+        fields = '__all__'  # or list fields explicitly
+
 
 # class BasketSerializer(serializers.ModelSerializer):
 
