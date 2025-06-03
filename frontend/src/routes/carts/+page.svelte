@@ -59,9 +59,8 @@
 
   function handleCreateNewCart() {
     console.log('Creating new cart');
-    alert('Creating new shopping cart! Redirecting...');
     // Navigate to create cart page
-    // window.location.href = '/create-cart';
+    goto('/create-cart');
   }
 </script>
 
