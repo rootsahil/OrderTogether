@@ -2,12 +2,13 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
+  import { basketId } from '$lib/stores.js';
 
-  const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
+  // const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
+  const baseURL = "http://localhost:8000"
   
   // Get cart ID from URL parameters with fallback
-  $: cartId = page?.params?.cartId 
-  
+  $: cartId = page?.params?.cartId   
   // Fallback function for extracting ID from URL
   function getCartIdFromUrl() {
     if (typeof window !== 'undefined') {
@@ -35,9 +36,6 @@
     goto('/'); // or wherever you want to navigate back to
   }
 
-  function formatCurrency(amount) {
-    return `$${amount.toFixed(2)}`;
-  }
 
   function generateProductImage(productName) {
     const colors = ['bg-red-200', 'bg-blue-200', 'bg-green-200', 'bg-yellow-200', 'bg-purple-200', 'bg-pink-200'];
@@ -54,13 +52,22 @@
     }
 
     try {
-      const response = await fetch(`${baseURL}/shared-carts/${cartId}/suggestions/`);
+      const params = new URLSearchParams({
+        basket_id: $basketId ?? '',
+      });
+      const response = await fetch(`${baseURL}/shared-carts/${cartId}/suggestions?${params.toString()}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
       
       if (!response.ok) {
         throw new Error('Failed to fetch savings');
       }
 
       suggestions = await response.json();
+      console.log('Savings suggestions:', suggestions);
       loading = false;
     } catch (err) {
       console.error('Error fetching savings:', err);
@@ -93,12 +100,11 @@
   }
 
   function calculateMyShare(suggestion) {
-    const totalIndividualCost = suggestion.individual_lines.reduce((sum, line) => sum + line.subtotal, 0);
-    return (suggestion.bulk_cost * totalIndividualCost) / suggestion.normal_cost;
+    return suggestion.user_share_of_bulk_cost;
   }
 
   function calculateTotalIndividualCost(suggestion) {
-    return suggestion.individual_lines.reduce((sum, line) => sum + line.subtotal, 0);
+		return suggestion.user_normal_cost;
   }
 </script>
 
@@ -155,31 +161,7 @@
     <div class="px-4 space-y-4 pb-20">
       {#each suggestions as suggestion (suggestion.base_name)}
         <div class="bg-white rounded-xl shadow-sm overflow-hidden">
-          <!-- Individual Items Section -->
-          <div class="p-4 border-b border-gray-100">
-            <h3 class="text-lg font-semibold text-gray-900 mb-3">{suggestion.base_name}</h3>
-            <div class="space-y-3">
-              {#each suggestion.individual_lines as line, index (`${suggestion.base_name}-${line.product_id}-${index}`)}
-                <div class="flex items-center space-x-3">
-                  <!-- Product Image Placeholder -->
-                  <div class="w-12 h-12 {generateProductImage(line.product_name)} rounded-lg flex items-center justify-center flex-shrink-0">
-                    <span class="text-xs font-medium text-gray-600">{line.product_name.charAt(0).toUpperCase()}</span>
-                  </div>
-                  
-                  <!-- Product Info -->
-                  <div class="flex-1 min-w-0">
-                    <p class="text-sm font-medium text-gray-900 truncate">{line.product_name}</p>
-                    <p class="text-xs text-gray-500">Qty: {line.quantity}</p>
-                  </div>
-                  
-                  <!-- Price -->
-                  <div class="text-right">
-                    <p class="text-sm font-semibold text-gray-900">{formatCurrency(line.subtotal)}</p>
-                  </div>
-                </div>
-              {/each}
-            </div>
-          </div>
+          
 
           <!-- Group Buy Suggestion -->
           <div class="p-4 bg-gradient-to-r from-green-50 to-emerald-50">
@@ -188,19 +170,6 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.196-2.196M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.196-2.196M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
               </svg>
               <h4 class="text-base font-semibold text-green-800">Suggested Group Buy</h4>
-            </div>
-
-            <!-- Group Members -->
-            <div class="mb-4">
-              <p class="text-xs text-green-700 mb-2">Group Members:</p>
-              <div class="flex items-center space-x-2">
-                {#each suggestion.individual_lines as line, index (`${suggestion.base_name}-member-${index}`)}
-                  <div class="w-8 h-8 bg-green-200 rounded-full flex items-center justify-center">
-                    <span class="text-xs font-medium text-green-800">U{index + 1}</span>
-                  </div>
-                {/each}
-                <span class="text-xs text-green-700 ml-2">{suggestion.individual_lines.length} member{suggestion.individual_lines.length > 1 ? 's' : ''}</span>
-              </div>
             </div>
 
             <!-- Bulk Product Info -->
@@ -216,7 +185,7 @@
                   <p class="text-xs text-gray-500">Total: {suggestion.total_units} {suggestion.unit_label}</p>
                 </div>
                 <div class="text-right">
-                  <p class="text-sm font-semibold text-gray-900">{formatCurrency(suggestion.bulk_cost)}</p>
+                  <p class="text-sm font-semibold text-gray-900">{suggestion.bulk_cost}</p>
                   <p class="text-xs text-green-600">Bulk Price</p>
                 </div>
               </div>
@@ -226,15 +195,15 @@
             <div class="space-y-2 mb-4">
               <div class="flex justify-between text-sm">
                 <span class="text-gray-600">Your current cost:</span>
-                <span class="font-medium">{formatCurrency(calculateTotalIndividualCost(suggestion))}</span>
+                <span class="font-medium">{calculateTotalIndividualCost(suggestion)}</span>
               </div>
               <div class="flex justify-between text-sm">
                 <span class="text-gray-600">Your share of bulk order:</span>
-                <span class="font-medium">{formatCurrency(calculateMyShare(suggestion))}</span>
+                <span class="font-medium">{calculateMyShare(suggestion)}</span>
               </div>
               <div class="border-t border-green-200 pt-2 flex justify-between">
                 <span class="text-base font-semibold text-green-800">Your savings:</span>
-                <span class="text-base font-bold text-green-600">{formatCurrency(suggestion.savings)}</span>
+                <span class="text-base font-bold text-green-600">{suggestion.user_savings}</span>
               </div>
             </div>
 
@@ -243,7 +212,7 @@
               class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors duration-200 shadow-sm"
               on:click={() => acceptGroupBuy(suggestion.base_name)}
             >
-              Accept Group Buy - Save {formatCurrency(suggestion.savings)}
+              Accept Group Buy - Save {suggestion.user_savings}
             </button>
           </div>
         </div>
