@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import { baseURL } from "$lib/constants";
+  import { userId, basketId } from '$lib/stores.js';
 
   let deliveryDate: string = "";
   let minFreeDelivery: number = 40.0;
@@ -15,7 +16,7 @@
   // Fetch current user's individual basket items
   onMount(async () => {
     try {
-      const response = await fetch(`${baseURL}/baskets`);
+      const response = await fetch(`${baseURL}/basket-items/${basketId}`);
       if (!response.ok) throw new Error("Failed to load basket");
       basketItems = await response.json();
     } catch (e) {
