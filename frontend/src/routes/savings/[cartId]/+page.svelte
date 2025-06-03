@@ -3,9 +3,7 @@
   import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
   import { basketId } from '$lib/stores.js';
-
-  // const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
-  const baseURL = "http://localhost:8000"
+  import { baseURL } from '$lib/constants';
   
   // Get cart ID from URL parameters with fallback
   $: cartId = page?.params?.cartId   

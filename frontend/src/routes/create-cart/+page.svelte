@@ -1,8 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
-
-  const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com";
+  import { baseURL } from "$lib/constants";
 
   let deliveryDate: string = "";
   let minFreeDelivery: number = 40.0;
