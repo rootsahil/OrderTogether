@@ -193,15 +193,35 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
         # If bulk is NOT cheaper than the sum of individual lines, skip
         if normal_cost <= bulk_cost:
             continue
-
-        basket_ids = list(
+        rows = (
             shareable_items
             .filter(
                 product__base_name=base_name,
-                product__unit_label=unit_label,)
-            .exclude(basket_id=basket_id)   
-            .values_list('basket_id', flat=True)
+                product__unit_label=unit_label,
+            )
+            .exclude(basket_id=basket_id)                      # skip the caller’s basket
+            .select_related('basket__user')                    # 1 SQL join instead of N
+            .values_list('basket_id', 'basket__user__username')
+            .distinct()                                        # in case multiple items per basket
+            .order_by('basket_id')                             # deterministic ordering
         )
+
+        # rows is a list of tuples → [(UUID1, "alex"), (UUID2, "kelly"), …]
+        if rows:
+            basket_ids, usernames = zip(*rows)                # two parallel tuples
+            basket_ids   = list(basket_ids)
+            usernames    = list(usernames)
+        else:
+            basket_ids, usernames = [], []
+        # basket_ids = list(
+        #     shareable_items
+        #     .filter(
+        #         product__base_name=base_name,
+        #         product__unit_label=unit_label,)
+        #     .exclude(basket_id=basket_id)
+        #     .values_list('basket_id', 'basket__user__username')   
+        #     # .values_list('basket_id', flat=True)
+        # )
         # 4) Pull out this user’s own shareable lines in that group
         user_bis = shareable_items.filter(
             basket_id=basket_id,
@@ -252,7 +272,8 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
             'user_share_of_bulk_cost': share_of_bulk_cost.quantize(Decimal('0.01')),
             'user_savings'          : user_savings.quantize(Decimal('0.01')),
             'user_lines'            : user_lines,
-            'sharer_basket_id'      : basket_ids, # TODO: Should be username
+            'sharer_basket_id'      : basket_ids, 
+            'sharer_usernames'      : usernames,
         })
 
     return suggestions

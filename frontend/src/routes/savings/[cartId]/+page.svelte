@@ -230,7 +230,7 @@
                 <!-- Line 2 -->
                 <p class="text-sm text-gray-600">
                   With&nbsp;
-                  {#each suggestion.sharer_basket_id as sharer, i (sharer)}
+                  {#each suggestion.sharer_usernames as sharer, i (sharer)}
                     {sharer}{#if i < suggestion.sharer_basket_id.length - 1},&nbsp;{/if}
                   {/each}
                 </p>
