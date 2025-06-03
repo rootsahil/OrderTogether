@@ -16,9 +16,10 @@
   // Fetch current user's individual basket items
   onMount(async () => {
     try {
-      const response = await fetch(`${baseURL}/basket-items/${basketId}`);
+      const response = await fetch(`${baseURL}/baskets/${$basketId}`);
       if (!response.ok) throw new Error("Failed to load basket");
       basketItems = await response.json();
+      console.log("Fetched basketItems:", basketItems);
     } catch (e) {
       error = (e as Error).message;
     }
