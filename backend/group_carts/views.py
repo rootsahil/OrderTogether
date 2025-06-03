@@ -46,42 +46,13 @@ class SharedCartSuggestionsAPI(APIView):
     def get(self, request, pk):
         shared_cart = get_object_or_404(SharedCart, pk=pk)
         basket_id = request.query_params.get('basket_id', None)
+        print(f"Basket ID: {basket_id}")    
         suggestions = get_grouped_buy_suggestions_for_user(shared_cart, basket_id)
 
         # def _dec(v: Decimal) -> str:
         #     return format(v, 'f') if isinstance(v, Decimal) else v
-
-        def serialize(entry):
-            return {
-                # group-level fields
-                'base_name'   : entry['base_name'],
-                'unit_label'  : entry['unit_label'],
-                'total_units' : entry['total_units'],
-                'normal_cost' : entry['normal_cost'],
-                'bulk_sku_id' : entry['bulk_sku_id'],
-                'bulk_sku_name': entry['bulk_sku_name'],
-                'bulk_cost'   : entry['bulk_cost'],
-
-                # user-specific fields
-                'user_units'              : entry['user_units'],
-                'user_normal_cost'        : entry['user_normal_cost'],
-                'user_share_of_bulk_cost' : entry['user_share_of_bulk_cost'],
-                'user_savings'            : entry['user_savings'],
-
-                'user_lines': [
-                    {
-                        'product_id'  : ln['product_id'],
-                        'product_name': ln['product_name'],
-                        'quantity'    : ln['quantity'],
-                        'subtotal'    : ln['subtotal'],
-                    }
-                    for ln in entry['user_lines']
-                ]
-            }
-
-        res = Response([serialize(s) for s in suggestions])
-        print(res.data)
-        return res
+    
+        return Response(suggestions)
     
 class SharedCartRebuildAPI(APIView):
     """

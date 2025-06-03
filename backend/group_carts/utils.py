@@ -150,7 +150,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
     )
 
     # 2) Group by (base_name, unit_label), summing “units” and “normal_cost”
-    grouped = (
+    groups = (
         shareable_items
         .values('product__base_name', 'product__unit_label')
         .annotate(
@@ -166,13 +166,13 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
     )
 
     suggestions = []
-
-    for entry in grouped:
-        base_name   = entry['product__base_name']
-        unit_label  = entry['product__unit_label']
-        total_units = entry['total_units'] or Decimal('0')
-        normal_cost = entry['normal_cost'] or Decimal('0.00')
-
+    # Product group eg Egg, Milk, etc.
+    for group in groups:
+        base_name   = group['product__base_name']
+        unit_label  = group['product__unit_label']
+        total_units = group['total_units'] or Decimal('0')
+        normal_cost = group['normal_cost'] or Decimal('0.00')
+        print(f"Processing group: {base_name}, total_units: {total_units}, normal_cost: {normal_cost}")
         # Skip if no “units” in group
         if total_units == 0:
             continue
@@ -181,10 +181,10 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
         try:
             bulk_sku = Product.objects.get(
                 base_name=base_name,
-                unit_label=unit_label,
                 unit_quantity=total_units,
                 is_active=True
             )
+            print(f"Found bulk SKU: {bulk_sku}")
         except Product.DoesNotExist:
             continue
 
@@ -194,12 +194,22 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
         if normal_cost <= bulk_cost:
             continue
 
+        basket_ids = list(
+            shareable_items
+            .filter(
+                product__base_name=base_name,
+                product__unit_label=unit_label,)
+            .exclude(basket_id=basket_id)   
+            .values_list('basket_id', flat=True)
+        )
         # 4) Pull out this user’s own shareable lines in that group
         user_bis = shareable_items.filter(
             basket_id=basket_id,
+            product__unit_label=unit_label,
             product__base_name=base_name,
-            product__unit_label=unit_label
         )
+        
+        print (user_bis)
 
         # Compute this user’s total “units” and “normal cost”
         user_units = Decimal('0')
@@ -242,6 +252,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
             'user_share_of_bulk_cost': share_of_bulk_cost.quantize(Decimal('0.01')),
             'user_savings'          : user_savings.quantize(Decimal('0.01')),
             'user_lines'            : user_lines,
+            'sharer_basket_id'      : basket_ids, # TODO: Should be username
         })
 
     return suggestions

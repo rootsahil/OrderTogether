@@ -9,6 +9,9 @@
   
   // Get cart ID from URL parameters with fallback
   $: cartId = page?.params?.cartId   
+  $: totalSavings = suggestions
+    .filter(s => selected.includes(s.base_name))
+    .reduce((sum, s) => sum + s.user_savings, 0);
   // Fallback function for extracting ID from URL
   function getCartIdFromUrl() {
     if (typeof window !== 'undefined') {
@@ -27,7 +30,7 @@
   let suggestions = [];
   let loading = true;
   let error = false;
-
+  let selected = [];
   onMount(() => {
     loadSavings();
   });
@@ -67,6 +70,7 @@
       }
 
       suggestions = await response.json();
+      selected = suggestions.map(s => s.base_name); // Initialize selected with base names
       console.log('Savings suggestions:', suggestions);
       loading = false;
     } catch (err) {
@@ -159,17 +163,69 @@
   <!-- Savings List -->
   {#if !loading && !error && suggestions.length > 0}
     <div class="px-4 space-y-4 pb-20">
+
       {#each suggestions as suggestion (suggestion.base_name)}
         <div class="bg-white rounded-xl shadow-sm overflow-hidden">
-          
-
           <!-- Group Buy Suggestion -->
           <div class="p-4 bg-gradient-to-r from-green-50 to-emerald-50">
             <div class="flex items-center space-x-2 mb-3">
-              <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-7 h-7 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13l-1.3 6.5A1 1 0 007 21h10a1 1 0 001-.87L19 13M7 13l1.5-7.5M10 19a1 1 0 11-2 0 1 1 0 012 0zm8 0a1 1 0 11-2 0 1 1 0 012 0z"/>
+              </svg>
+          
+              <h4 class="text-base font-semibold text-green-800">
+                Your Current Selection
+              </h4>
+            </div>
+      
+            <!-- User-line list -->
+            {#each suggestion.user_lines as line, i (line.product_id)}
+            <div class="bg-white rounded-lg p-3 mb-4">
+              <div class="flex items-center space-x-3">
+                <!-- Left icon -->
+                <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                  <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                  </svg>
+                </div>
+
+                <!-- Product & quantity -->
+                <div class="flex-1">
+                  <p class="text-sm font-medium text-gray-900">{line.product_name}</p>
+                  <p class="text-xs text-gray-500">Qty {line.quantity}</p>
+                </div>
+
+                <!-- Price -->
+                <div class="text-right">
+                  <p class="text-sm font-semibold text-gray-900">
+                    £{line.subtotal.toFixed(2)}
+                  </p>
+                  <p class="text-xs text-green-600">Subtotal</p>
+                </div>
+              </div>
+            </div>
+            {/each}
+            <div class="flex items-center space-x-2 mb-3">
+              <svg class="w-7 h-7 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.196-2.196M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.196-2.196M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
               </svg>
-              <h4 class="text-base font-semibold text-green-800">Suggested Group Buy</h4>
+              <div class="flex-1">
+                <!-- Line 1 -->
+                <h4 class="text-base font-semibold text-green-800">
+                  Suggested Group Buy
+                </h4>
+              
+                <!-- Line 2 -->
+                <p class="text-sm text-gray-600">
+                  With&nbsp;
+                  {#each suggestion.sharer_basket_id as sharer, i (sharer)}
+                    {sharer}{#if i < suggestion.sharer_basket_id.length - 1},&nbsp;{/if}
+                  {/each}
+                </p>
+              </div>
+              
             </div>
 
             <!-- Bulk Product Info -->
@@ -190,6 +246,7 @@
                 </div>
               </div>
             </div>
+           
 
             <!-- Cost Breakdown -->
             <div class="space-y-2 mb-4">
@@ -201,24 +258,66 @@
                 <span class="text-gray-600">Your share of bulk order:</span>
                 <span class="font-medium">{calculateMyShare(suggestion)}</span>
               </div>
-              <div class="border-t border-green-200 pt-2 flex justify-between">
-                <span class="text-base font-semibold text-green-800">Your savings:</span>
-                <span class="text-base font-bold text-green-600">{suggestion.user_savings}</span>
-              </div>
             </div>
+             <!-- ONE flex row ---------------------------------------------------------->
+             <div class="border-t border-green-200 pt-2 flex items-center">
+              <!-- left-hand pair (text + value) -->
+              <div class="flex items-center gap-1">
+                <span class="text-base font-semibold text-green-800">
+                  Your savings:
+                </span>
+                <span class="text-base font-bold text-green-600">
+                  {suggestion.user_savings}
+                </span>
+              </div>
 
-            <!-- Accept Button -->
-            <button 
-              class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors duration-200 shadow-sm"
-              on:click={() => acceptGroupBuy(suggestion.base_name)}
-            >
-              Accept Group Buy - Save {suggestion.user_savings}
-            </button>
+              <!-- right-hand tick button --------------------------------------------->
+              <label class="ml-auto flex items-center gap-2 cursor-pointer select-none">
+                <span>Accept&nbsp;Group&nbsp;Buy</span>
+
+                <input
+                  type="checkbox"
+                  value={suggestion.base_name}
+                  bind:group={selected}
+
+                  class="h-5 w-5 rounded-none border-2 border-gray-400
+                        accent-green-600 focus:outline-none
+                        focus:ring-2 focus:ring-offset-2 focus:ring-green-500" />
+              </label>
+            </div>
           </div>
         </div>
       {/each}
+      <div class="p-4 bg-gradient-to-r from-green-50 to-emerald-50">
+        <!-- one horizontal row ------------------------------------------------>
+        <div class="flex items-center flex-wrap gap-x-4 justify-between">
+          
+          <!-- text + amount stay glued together -->
+          <div class="flex items-baseline gap-1">
+            <h4 class="text-lg font-semibold text-green-800">
+              Total&nbsp;Savings
+            </h4>
+            <p class="text-xl font-bold text-green-600">
+              £{totalSavings.toFixed(2)}
+            </p>
+          </div>
+      
+          <!-- confirm button pushed all the way right -->
+          <button
+            class="sm:mt-0 bg-green-600 hover:bg-green-700
+                   text-white font-semibold py-2 px-4 rounded-lg
+                   transition-colors duration-200"
+            on:click={() => selected.forEach(baseName => acceptGroupBuy(baseName))}
+          >
+            Confirm&nbsp;Group&nbsp;Buys
+          </button>
+        </div>
+      </div>
+      
     </div>
-  {/if}
+    
+    
+    {/if}
 
   <!-- No Savings State -->
   {#if !loading && !error && suggestions.length === 0}
