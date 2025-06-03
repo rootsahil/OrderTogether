@@ -34,9 +34,9 @@
   });
 
   function goBack() {
-    goto('/'); // or wherever you want to navigate back to
+    // go back to the list of carts overview
+    goto(`/carts`);
   }
-
 
   function generateProductImage(productName) {
     const colors = ['bg-red-200', 'bg-blue-200', 'bg-green-200', 'bg-yellow-200', 'bg-purple-200', 'bg-pink-200'];
