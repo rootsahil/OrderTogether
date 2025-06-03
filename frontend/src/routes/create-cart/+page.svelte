@@ -16,7 +16,7 @@
   // Fetch current user's individual basket items
   onMount(async () => {
     try {
-      const response = await fetch(`"${baseURL}/baskets"`);
+      const response = await fetch(`${baseURL}/baskets`);
       if (!response.ok) throw new Error("Failed to load basket");
       basketItems = await response.json();
     } catch (e) {
@@ -38,7 +38,7 @@
           unit_price: item.unit_price
         }))
       };
-      const response = await fetch(`"${baseURL}/shared-carts/"`, {
+      const response = await fetch(`${baseURL}/shared-carts/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
@@ -92,7 +92,7 @@
       <label class="block font-medium mb-1">Items to Add</label>
       <ul class="list-disc ml-6 text-gray-700">
         {#each basketItems as item}
-          <li>{item.title} – {item.quantity} {item.unit_label}</li>
+          <li>{item.title} - {item.quantity} {item.unit_label}</li>
         {/each}
       </ul>
       {#if basketItems.length === 0}

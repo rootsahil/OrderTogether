@@ -45,7 +45,7 @@
 
   onMount(async () => {
     try {
-      const response = await fetch(`"${baseURL}/baskets/"`);
+      const response = await fetch(`${baseURL}/baskets/`);
       if (!response.ok) throw new Error('Failed to fetch baskets');
 
       const data = await response.json();
