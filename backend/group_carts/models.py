@@ -1,5 +1,6 @@
 from django.db import models
 from django.core.validators import MinValueValidator
+from django.contrib.auth import get_user_model 
 from decimal import Decimal
 import uuid
 
@@ -101,6 +102,12 @@ class IndividualBasket(models.Model):
     """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     # user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='baskets')
+    user = models.ForeignKey(     #   every basket row points to *one* user row
+        get_user_model(),         #   (many-to-one relationship)
+        null=True,  #   null=True allows for anonymous users
+        on_delete=models.CASCADE,
+        related_name='baskets'
+    )
     shared_cart = models.ForeignKey(SharedCart, on_delete=models.CASCADE)
     name = models.CharField(max_length=200, default="My Basket")
     is_active = models.BooleanField(default=True)
@@ -108,7 +115,8 @@ class IndividualBasket(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"{self.name} in {self.shared_cart.name}"
+        username = self.user.username if self.user_id else "〈no-user〉"
+        return f"{self.name} by {username} in {self.shared_cart.name}"
 
     @property
     def total_amount(self):

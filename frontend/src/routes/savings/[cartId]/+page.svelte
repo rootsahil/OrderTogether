@@ -100,6 +100,16 @@
       alert('Failed to join group buy. Please try again.');
     }
   }
+  function calculateMyProportion({ user_units, total_units }) {
+    const num = +user_units;           // coerce string → number
+    const den = +total_units;
+
+    // greatest-common-divisor in one line
+    const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+
+    const g = gcd(num, den);           // reduce
+    return `${num / g}/${den / g}`;    // string like "1/2"
+  }
 
   function calculateMyShare(suggestion) {
     return suggestion.user_share_of_bulk_cost;
@@ -120,7 +130,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
           </svg>
         </button>
-        <h1 class="text-lg font-semibold text-gray-900">Potential Savings</h1>
+        <h1 class="text-lg font-semibold text-gray-900">Group Buy Savings</h1>
         <div class="w-10"></div> <!-- Spacer -->
       </div>
     </div>
@@ -218,7 +228,7 @@
                 <!-- Line 2 -->
                 <p class="text-sm text-gray-600">
                   With&nbsp;
-                  {#each suggestion.sharer_basket_id as sharer, i (sharer)}
+                  {#each suggestion.sharer_usernames as sharer, i (sharer)}
                     {sharer}{#if i < suggestion.sharer_basket_id.length - 1},&nbsp;{/if}
                   {/each}
                 </p>
@@ -236,11 +246,11 @@
                 </div>
                 <div class="flex-1">
                   <p class="text-sm font-medium text-gray-900">{suggestion.bulk_sku_name}</p>
-                  <p class="text-xs text-gray-500">Total: {suggestion.total_units} {suggestion.unit_label}</p>
+                  <p class="text-xs text-gray-500">Qty 1</p>
                 </div>
                 <div class="text-right">
-                  <p class="text-sm font-semibold text-gray-900">{suggestion.bulk_cost}</p>
-                  <p class="text-xs text-green-600">Bulk Price</p>
+                  <p class="text-sm font-semibold text-gray-900">£{suggestion.bulk_cost}</p>
+                  <p class="text-xs text-green-600">Group Order Price</p>
                 </div>
               </div>
             </div>
@@ -249,12 +259,12 @@
             <!-- Cost Breakdown -->
             <div class="space-y-2 mb-4">
               <div class="flex justify-between text-sm">
-                <span class="text-gray-600">Your current cost:</span>
-                <span class="font-medium">{calculateTotalIndividualCost(suggestion)}</span>
+                <span class="text-gray-600">Your current subtotal:</span>
+                <span class="font-medium">£{calculateTotalIndividualCost(suggestion)}</span>
               </div>
               <div class="flex justify-between text-sm">
-                <span class="text-gray-600">Your share of bulk order:</span>
-                <span class="font-medium">{calculateMyShare(suggestion)}</span>
+                <span class="text-gray-600">Your share of group order ({calculateMyProportion(suggestion)}):</span>
+                <span class="font-medium">£{calculateMyShare(suggestion)}</span>
               </div>
             </div>
              <!-- ONE flex row ---------------------------------------------------------->
@@ -265,13 +275,13 @@
                   Your savings:
                 </span>
                 <span class="text-base font-bold text-green-600">
-                  {suggestion.user_savings}
+                  £{suggestion.user_savings}
                 </span>
               </div>
 
               <!-- right-hand tick button --------------------------------------------->
               <label class="ml-auto flex items-center gap-2 cursor-pointer select-none">
-                <span>Accept&nbsp;Group&nbsp;Buy</span>
+                <span class="text-base font-semibold text-green-800">Accept&nbsp;Group&nbsp;Buy</span>
 
                 <input
                   type="checkbox"
@@ -286,7 +296,7 @@
           </div>
         </div>
       {/each}
-      <div class="p-4 bg-gradient-to-r from-green-50 to-emerald-50">
+      <div class="p-4 shadow-sm bg-gradient-to-r from-green-200 to-teal-100 rounded-lg">
         <!-- one horizontal row ------------------------------------------------>
         <div class="flex items-center flex-wrap gap-x-4 justify-between">
           
