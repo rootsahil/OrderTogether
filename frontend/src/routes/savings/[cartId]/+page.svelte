@@ -250,14 +250,14 @@
                 </div>
                 <div class="text-right">
                   <p class="text-sm font-semibold text-gray-900">£{suggestion.bulk_cost}</p>
-                  <p class="text-xs text-green-600">Group Order Price</p>
+                  <p class="text-xs text-green-600">Group Total Price</p>
                 </div>
               </div>
             </div>
            
 
             <!-- Cost Breakdown -->
-            <div class="space-y-2 mb-4">
+            <div class="border-t border-green-200 pt-2 space-y-2 mb-4">
               <div class="flex justify-between text-sm">
                 <span class="text-gray-600">Your current subtotal:</span>
                 <span class="font-medium">£{calculateTotalIndividualCost(suggestion)}</span>

@@ -101,7 +101,6 @@ class IndividualBasket(models.Model):
     We keep these intact for history and in order to let users pull out or see their own items.
     """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    # user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='baskets')
     user = models.ForeignKey(     #   every basket row points to *one* user row
         get_user_model(),         #   (many-to-one relationship)
         null=True,  #   null=True allows for anonymous users
