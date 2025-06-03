@@ -37,7 +37,7 @@
           unit_price: item.unit_price,
         })),
       };
-      const response = await fetch(`${baseURL}/shared-carts`, {
+      const response = await fetch(`${baseURL}/shared-carts/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

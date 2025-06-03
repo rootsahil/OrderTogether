@@ -35,21 +35,24 @@ class BasketItemDetailAPI(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = BasketItemSerializer
 
 
-class SharedCartListAPI(generics.ListAPIView):
+class SharedCartListCreateAPI(generics.ListAPIView):
     queryset = SharedCart.objects.all()
     serializer_class = SharedCartSerializer
+    """
+    GET  /shared-carts/       → list all shared carts
+    POST /shared-carts/       → create a new shared cart (returns its UUID in the response)
+    """
 
-class SharedCartDetailAPI(generics.RetrieveUpdateDestroyAPIView):
-    queryset = SharedCart.objects.all()
-    serializer_class = SharedCartSerializer
-
-class SharedCartCreateAPI(APIView):
     def post(self, request):
         serializer = SharedCartSerializer(data=request.data)
         if serializer.is_valid():
             cart = serializer.save()
             return Response({"id": str(cart.id)}, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+class SharedCartDetailAPI(generics.RetrieveUpdateDestroyAPIView):
+    queryset = SharedCart.objects.all()
+    serializer_class = SharedCartSerializer
 
 class SharedCartSuggestionsAPI(APIView):
     def get(self, request, pk):
