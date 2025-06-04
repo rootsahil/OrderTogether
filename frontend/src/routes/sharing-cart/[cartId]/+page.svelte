@@ -18,6 +18,7 @@
     let user_basket = [];
     let other_baskets = [];
     let participants = [];
+    let showParticipants = false;
 
 
     onMount(async () => {
@@ -166,37 +167,57 @@
     </div>
  
     <!-- Each Participant’s personal basket -->
-    <div class="space-y-4 px-4 mt-6">
-      {#each participants as p}
-        <div class="bg-white rounded-xl shadow p-4">
-          <h3 class="font-medium text-gray-800 mb-2">{p.name}</h3>
- 
-          {#if p.items.length > 0}
-            <ul class="space-y-1">
-              {#each p.items as item}
-                <li class="flex justify-between text-gray-700">
-                  <span>
-                  {item.quantity} x {item.product.base_name} ({item.product.unit_quantity}{item.product.unit_label})
-                  {#if item.is_shared} - Shared{/if}
-                </span>
-                  <span>£{(parseFloat(item.unit_price) * item.quantity).toFixed(2)}</span>
-                </li>
-              {/each}
-            </ul>
-          {:else}
-            <p class="text-sm text-gray-500">No personal items</p>
-          {/if}
- 
-          <div class="border-t border-gray-200 pt-2 mt-2 flex justify-between font-semibold">
-            <span>Individual total:</span>
-            <span>£{p.total.toFixed(2)}</span>
-          </div>
+    <div class="px-4 mt-6">
+      <button
+        class="w-full text-left font-semibold text-gray-800 flex justify-between items-center py-3"
+        on:click={() => showParticipants = !showParticipants}
+        aria-label="Toggle participant section"
+      >
+        <span>See All Items In Cart</span>
+        <svg
+          class={`w-5 h-5 transition-transform duration-200 ${showParticipants ? 'rotate-180' : ''}`}
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+    
+      {#if showParticipants}
+        <div class="space-y-4 mt-4">
+          {#each participants as p}
+            <div class="bg-white rounded-xl shadow p-4">
+              <h3 class="font-medium text-gray-800 mb-2">{p.name}</h3>
+    
+              {#if p.items.length > 0}
+                <ul class="space-y-1">
+                  {#each p.items as item}
+                    <li class="flex justify-between text-gray-700">
+                      <span>
+                        {item.quantity} x {item.product.base_name} ({item.product.unit_quantity}{item.product.unit_label})
+                        {#if item.is_shared} - Shared{/if}
+                      </span>
+                      <span>£{(parseFloat(item.unit_price) * item.quantity).toFixed(2)}</span>
+                    </li>
+                  {/each}
+                </ul>
+              {:else}
+                <p class="text-sm text-gray-500">No personal items</p>
+              {/if}
+    
+              <div class="border-t border-gray-200 pt-2 mt-2 flex justify-between font-semibold">
+                <span>Individual total:</span>
+                <span>£{p.total.toFixed(2)}</span>
+              </div>
+            </div>
+          {/each}
         </div>
-      {/each}
+      {/if}
     </div>
- 
- 
- 
+  
+
     <!-- Sharing Guide Button -->
   <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-4">
     <div class="flex space-x-4"> 
