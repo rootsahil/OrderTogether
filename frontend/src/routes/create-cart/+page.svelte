@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import { baseURL } from "$lib/constants";
-  import { userId, basketId } from '$lib/stores.js';
+  import { userId, basketId } from "$lib/stores.js";
 
   let deliveryDate: string = "";
   let minFreeDelivery: number = 40.0;
@@ -12,6 +12,9 @@
   let basketItems = [];
 
   const today = new Date().toISOString().split("T")[0];
+  const maxDateObj = new Date();
+  maxDateObj.setDate(maxDateObj.getDate() + 14);
+  const maxDate = maxDateObj.toISOString().split("T")[0];
 
   // Fetch current user's individual basket items
   onMount(async () => {
@@ -71,6 +74,7 @@
         bind:value={deliveryDate}
         required
         min={today}
+        max={maxDate}
         class="border rounded px-3 py-2 w-full"
       />
     </div>
@@ -80,14 +84,9 @@
         >Minimum Price for Free Delivery</label
       >
       <div class="flex items-center space-x-2">
-        <input
-          type="number"
-          min="0"
-          step="0.01"
-          bind:value={minFreeDelivery}
-          disabled={!hasFreeDelivery}
-          class="border rounded px-3 py-2 w-32"
-        />
+        <span class="border rounded px-3 py-2 w-32 bg-gray-100"
+          >{minFreeDelivery.toFixed(2)}</span
+        >
         <label class="flex items-center space-x-1">
           <input type="checkbox" bind:checked={hasFreeDelivery} />
           <span>Supermarket offers free delivery</span>
