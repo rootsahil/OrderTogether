@@ -30,7 +30,7 @@ backend-test:
   image: python:3.13
   before_script:
     - cd ${CI_PROJECT_DIR}/backend
-    - apt-get update -y && apt-get install -y libpq-dev gcc
+    - apt-get update -y && apt-get install -y postgresql libpq-dev gcc
 
     - python -m venv .venv
     - source .venv/bin/activate
@@ -44,6 +44,8 @@ backend-test:
     - PID=$(lsof -i:$PORT || true)
     - if [ -n "$PID" ]; then kill -9 $PID; fi
     - python manage.py runserver $PORT > server.log 2>&1 < /dev/null &
+  tags:
+    - edtech
 
 # ----------------------------------------------------------------------
 # Frontend tests
@@ -81,6 +83,8 @@ heroku-deploy:
     - python manage.py migrate
     - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY
   environment: staging
+  tags:
+    - edtech
 
 # ----------------------------------------------------------------------
 # Deploy Frontend to Vercel
