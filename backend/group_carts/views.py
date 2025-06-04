@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404
 from decimal import Decimal
 
 from .models import SharedCart, SharedCartItem, BasketItem, IndividualBasket
-from .serializers import SharedCartSerializer, BasketItemSerializer, BasketSerializer, ProductSerializer
+from .serializers import SharedCartSerializer, BasketItemSerializer, BasketSerializer, ProductSerializer, SharedCartItemSerializer
 
 # Import our utils
 from group_carts.utils import (
@@ -104,7 +104,13 @@ class SharedCartRebuildAPI(APIView):
         rebuild_shared_items_for_base(shared_cart, base_name)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-
+class SharedCartItemsListAPI(APIView):
+    def get(self, request, pk):
+        shared_cart = get_object_or_404(SharedCart, pk=pk)
+        items = SharedCartItem.objects.filter(shared_cart=shared_cart)
+        serializer = SharedCartItemSerializer(items, many=True)
+        return Response(serializer.data)
+    
 class SharedCartCheckoutAPI(APIView):
     """
     GET /api/shared-carts/{pk}/checkout/

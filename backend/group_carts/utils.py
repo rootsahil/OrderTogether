@@ -4,96 +4,162 @@ from group_carts.models import Product, BasketItem, SharedCartItem
 from collections import defaultdict
 from django.db.models import Q
 
-
 def rebuild_shared_items_for_base(shared_cart, base_name):
     """
-    Recompute exactly which SharedCartItem(s) are needed for `base_name`
-    in `shared_cart`. This function:
-      1. Aggregates all BasketItem rows for that base_name → total_grams.
-      2. Finds all SKUs in Product for base_name (with can_share=True), sorted largest→smallest.
-      3. Decomposes total_grams into a combination of those SKUs (greedy).
-      4. Deletes old SharedCartItem rows for base_name and recreates new ones in a single transaction.
+    Recompute which SharedCartItem(s) are needed for `base_name` in `shared_cart`.
+    Assumes all SKUs use countable units (e.g., kg, piece), and skips weight conversion.
     """
-    # 1) Collect all BasketItems for this shared_cart & base_name that are shareable
+
+    # 1. Collect all shareable BasketItems for this base_name
     all_bis = BasketItem.objects.filter(
         basket__shared_cart=shared_cart,
         product__base_name=base_name,
-        product__can_share=True
-    )
+        can_share=True
+    ).select_related('product')
 
-    # 2) Sum up total grams
-    total_grams = Decimal('0')
+    # 2. Sum total quantity in units
+    total_units = Decimal('0')
     for bi in all_bis:
-        prod = bi.product
+        unit_qty = bi.product.unit_quantity
         qty = Decimal(bi.quantity)
-        if prod.unit_label == 'g':
-            total_grams += prod.unit_quantity * qty
-        elif prod.unit_label == 'kg':
-            total_grams += (prod.unit_quantity * Decimal('1000')) * qty
-        else:
-            # Skip non‐weight units
-            continue
+        total_units += unit_qty * qty
 
-    # If nothing shareable remains, simply delete any old SharedCartItem rows and return
-    if total_grams == 0:
+    if total_units == 0:
         SharedCartItem.objects.filter(
             shared_cart=shared_cart,
             product__base_name=base_name
         ).delete()
         return
 
-    # 3) Find all active SKUs for this base_name, convert to grams_per_unit, and sort descending
-    skus = Product.objects.filter(
-        base_name=base_name,
-        can_share=True,
-        is_active=True
+    # 3. Find all active SKUs for this base_name, sorted largest unit_quantity first
+    sku_list = list(
+        Product.objects
+        .filter(base_name=base_name, is_active=True)
+        .order_by('-unit_quantity')
     )
-    sku_list = []
-    for sku in skus:
-        if sku.unit_label == 'kg':
-            grams_per_unit = sku.unit_quantity * Decimal('1000')
-        elif sku.unit_label == 'g':
-            grams_per_unit = sku.unit_quantity
-        else:
-            # Skip any non‐weight SKU in this decomposition
-            continue
-        sku_list.append((grams_per_unit, sku))
 
-    # Sort by grams_per_unit, largest first
-    sku_list.sort(key=lambda x: x[0], reverse=True)
+    # 4. Greedy decomposition of total_units into SKUs
+    remainder = total_units
+    decomposition = []  # List of (Product, count)
 
-    # 4) Greedy decomposition of total_grams into (sku, count)
-    remainder = total_grams
-    decomposition = []  # List[ (Product sku, int count) ]
-    for grams_per_unit, sku in sku_list:
-        if remainder < grams_per_unit:
+    for sku in sku_list:
+        sku_unit = sku.unit_quantity
+        if remainder < sku_unit:
             continue
-        count = int(remainder // grams_per_unit)
+        count = int(remainder // sku_unit)
         if count > 0:
             decomposition.append((sku, count))
-            remainder -= grams_per_unit * count
+            remainder -= sku_unit * count
         if remainder == 0:
             break
 
-    # If there is any leftover < smallest SKU, force one more of the smallest SKU
+    # If there's still a remainder, add 1 smallest SKU
     if remainder > 0 and sku_list:
-        smallest_sku = sku_list[-1][1]
-        decomposition.append((smallest_sku, 1))
+        decomposition.append((sku_list[-1], 1))
 
-    # 5) In one transaction, delete old and create new SharedCartItem rows
+    # 5. Delete old and insert new SharedCartItems
     with transaction.atomic():
         SharedCartItem.objects.filter(
             shared_cart=shared_cart,
             product__base_name=base_name
         ).delete()
 
-        for sku, cnt in decomposition:
+        for sku, count in decomposition:
             SharedCartItem.objects.create(
                 shared_cart=shared_cart,
                 product=sku,
-                quantity=Decimal(cnt),
+                quantity=Decimal(count),
                 unit_price=sku.base_price
             )
+# def rebuild_shared_items_for_base(shared_cart, base_name):
+#     """
+#     Recompute exactly which SharedCartItem(s) are needed for `base_name`
+#     in `shared_cart`. This function:
+#       1. Aggregates all BasketItem rows for that base_name → total_grams.
+#       2. Finds all SKUs in Product for base_name (with can_share=True), sorted largest→smallest.
+#       3. Decomposes total_grams into a combination of those SKUs (greedy).
+#       4. Deletes old SharedCartItem rows for base_name and recreates new ones in a single transaction.
+#     """
+#     # 1) Collect all BasketItems for this shared_cart & base_name that are shareable
+#     all_bis = BasketItem.objects.filter(
+#         basket__shared_cart=shared_cart,
+#         product__base_name=base_name,
+#         can_share=True
+#     )
+
+#     # 2) Sum up total grams
+#     total_grams = Decimal('0')
+#     for bi in all_bis:
+#         prod = bi.product
+#         qty = Decimal(bi.quantity)
+#         if prod.unit_label == 'g':
+#             total_grams += prod.unit_quantity * qty
+#         elif prod.unit_label == 'kg':
+#             total_grams += (prod.unit_quantity * Decimal('1000')) * qty
+#         else:
+#             # Skip non‐weight units
+#             continue
+
+#     # If nothing shareable remains, simply delete any old SharedCartItem rows and return
+#     if total_grams == 0:
+#         SharedCartItem.objects.filter(
+#             shared_cart=shared_cart,
+#             product__base_name=base_name
+#         ).delete()
+#         return
+
+#     # 3) Find all active SKUs for this base_name, convert to grams_per_unit, and sort descending
+#     skus = Product.objects.filter(
+#         base_name=base_name,
+#         # can_share=True,
+#         is_active=True
+#     )
+#     sku_list = []
+#     for sku in skus:
+#         if sku.unit_label == 'kg':
+#             grams_per_unit = sku.unit_quantity * Decimal('1000')
+#         elif sku.unit_label == 'g':
+#             grams_per_unit = sku.unit_quantity
+#         else:
+#             # Skip any non‐weight SKU in this decomposition
+#             continue
+#         sku_list.append((grams_per_unit, sku))
+
+#     # Sort by grams_per_unit, largest first
+#     sku_list.sort(key=lambda x: x[0], reverse=True)
+
+#     # 4) Greedy decomposition of total_grams into (sku, count)
+#     remainder = total_grams
+#     decomposition = []  # List[ (Product sku, int count) ]
+#     for grams_per_unit, sku in sku_list:
+#         if remainder < grams_per_unit:
+#             continue
+#         count = int(remainder // grams_per_unit)
+#         if count > 0:
+#             decomposition.append((sku, count))
+#             remainder -= grams_per_unit * count
+#         if remainder == 0:
+#             break
+
+#     # If there is any leftover < smallest SKU, force one more of the smallest SKU
+#     if remainder > 0 and sku_list:
+#         smallest_sku = sku_list[-1][1]
+#         decomposition.append((smallest_sku, 1))
+
+#     # 5) In one transaction, delete old and create new SharedCartItem rows
+#     with transaction.atomic():
+#         SharedCartItem.objects.filter(
+#             shared_cart=shared_cart,
+#             product__base_name=base_name
+#         ).delete()
+
+#         for sku, cnt in decomposition:
+#             SharedCartItem.objects.create(
+#                 shared_cart=shared_cart,
+#                 product=sku,
+#                 quantity=Decimal(cnt),
+#                 unit_price=sku.base_price
+#             )
 
 
 def get_checkout_lines_for_shared_cart(shared_cart):

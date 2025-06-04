@@ -28,6 +28,7 @@ from group_carts.views import (
     BasketDetailAPI,
     BasketItemsByBasketAPI,
     SharedCartBasketsAPI,
+    SharedCartItemsListAPI
 )
 from django.contrib import admin
 
@@ -44,4 +45,5 @@ urlpatterns = [
     path('shared-carts/<uuid:pk>/suggestions/', SharedCartSuggestionsAPI.as_view(), name='sharedcart-suggestions'),
     path('shared-carts/<uuid:pk>/rebuild/', SharedCartRebuildAPI.as_view(), name='sharedcart-rebuild'),
     path('shared-carts/<uuid:pk>/checkout/', SharedCartCheckoutAPI.as_view(), name='sharedcart-checkout'),
+    path('shared-carts/<uuid:pk>/shared-items/', SharedCartItemsListAPI.as_view(), name='sharedcart-items'),
 ]
