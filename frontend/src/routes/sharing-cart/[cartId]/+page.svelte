@@ -20,6 +20,9 @@
     let participants = [];
     let showParticipants = false;
 
+    $: myBasket = participants.find(p => p.id === $basketId);
+    $: otherParticipants = participants.filter(p => p.id !== $basketId);
+
 
     onMount(async () => {
         await createSharedViewForUser($basketId);
@@ -98,6 +101,7 @@
       }, 0);
       participants.push({
         name: user_name,
+        id: basketId,
         items: filteredBasketWithSharedItems,
         total: participantTotal,
       });
@@ -165,6 +169,34 @@
         Shopping Cart total: £{cart.currentTotal.toFixed(2)}
       </p>
     </div>
+    <!-- My Basket (always shown) -->
+    {#if myBasket}
+    <div class="bg-white rounded-xl shadow p-4 mx-4 mt-6">
+      <h2 class="font-semibold text-gray-800 mb-2">{myBasket.name}</h2>
+
+      {#if myBasket.items.length > 0}
+        <ul class="space-y-1">
+          {#each myBasket.items as item}
+            <li class="flex justify-between text-gray-700">
+              <span>
+                {item.quantity} x {item.product.base_name} ({item.product.unit_quantity}{item.product.unit_label})
+                {#if item.is_shared} - Shared{/if}
+              </span>
+              <span>£{(parseFloat(item.unit_price) * item.quantity).toFixed(2)}</span>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <p class="text-sm text-gray-500">No personal items</p>
+      {/if}
+
+      <div class="border-t border-gray-200 pt-2 mt-2 flex justify-between font-semibold">
+        <span>Individual total:</span>
+        <span>£{myBasket.total.toFixed(2)}</span>
+      </div>
+    </div>
+    {/if}
+
  
     <!-- Each Participant’s personal basket -->
     <div class="px-4 mt-6">
@@ -187,7 +219,7 @@
     
       {#if showParticipants}
         <div class="space-y-4 mt-4">
-          {#each participants as p}
+          {#each otherParticipants as p}
             <div class="bg-white rounded-xl shadow p-4">
               <h3 class="font-medium text-gray-800 mb-2">{p.name}</h3>
     
@@ -199,18 +231,12 @@
                         {item.quantity} x {item.product.base_name} ({item.product.unit_quantity}{item.product.unit_label})
                         {#if item.is_shared} - Shared{/if}
                       </span>
-                      <span>£{(parseFloat(item.unit_price) * item.quantity).toFixed(2)}</span>
                     </li>
                   {/each}
                 </ul>
               {:else}
                 <p class="text-sm text-gray-500">No personal items</p>
               {/if}
-    
-              <div class="border-t border-gray-200 pt-2 mt-2 flex justify-between font-semibold">
-                <span>Individual total:</span>
-                <span>£{p.total.toFixed(2)}</span>
-              </div>
             </div>
           {/each}
         </div>
