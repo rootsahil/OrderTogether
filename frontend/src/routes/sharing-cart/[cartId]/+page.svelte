@@ -21,9 +21,26 @@
     let participants = [];
     let showParticipants = false;
     let confirmed = false;
+    let toBeDeleted = [];
+    let remainingSharedItems = [];
 
     $: myBasket = participants.find(p => p.id === $basketId);
     $: otherParticipants = participants.filter(p => p.id !== $basketId);
+    $: sharedItemsCombined = [
+      ...remainingSharedItems.map(item => ({
+        product: item.product,
+        quantity: item.quantity,
+        is_shared: true
+      })),
+      ...$acceptedSavings.map(saving => ({
+        product: {
+          base_name: saving.base_name,
+          unit_quantity: saving.bulk_sku_unit_quantity,
+          unit_label: saving.unit_label
+        },
+        quantity: 1,
+      }))
+    ];
 
     onMount(async () => {
         await createSharedViewForUser($basketId);
@@ -38,21 +55,44 @@
         console.log("Participants:", participants);
         
         try {
-          const res = await fetch(`${baseURL}/shared-carts/${cartId}/shared-items/`);
-          if (!res.ok) throw new Error("Failed to fetch initial shared cart items");
+        // 1. Fetch original shared items
+        const res = await fetch(`${baseURL}/shared-carts/${cartId}/shared-items/`);
+        if (!res.ok) throw new Error("Failed to fetch initial shared cart items");
+        const items = await res.json();
 
-          const items = await res.json();
+        console.log("🧺 Original SharedCartItems (before confirmation):");
+        items.forEach(item => {
+          const p = item.product;
+          console.log(`${p.base_name} (${p.unit_quantity}${p.unit_label}) × ${item.quantity} @ £${item.unit_price}`);
+        });
 
-          console.log("🧺 Original SharedCartItems (before confirmation):");
-          items.forEach(item => {
-            const p = item.product;
-            console.log(
-              `${p.base_name} (${p.unit_quantity}${p.unit_label}) × ${item.quantity} @ £${item.unit_price}`
-            );
-          });
-        } catch (err) {
-          console.error("❌ Error loading original SharedCartItems:", err);
-        }
+        // 2. 🔁 Simulate rebuild
+        const rebuildRes = await fetch(`${baseURL}/shared-carts/${cartId}/simulate-rebuild/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            base_names: $acceptedSavings.map(s => s.base_name)
+          })
+        });
+
+        if (!rebuildRes.ok) throw new Error("Failed to simulate rebuild");
+        const sim = await rebuildRes.json();
+
+        console.log("🔴 SharedCartItems that WOULD BE DELETED:");
+        sim.to_be_deleted.forEach(item => {
+          const p = item.product;
+          console.log(`❌ ${p.base_name} (${p.unit_quantity}${p.unit_label}) × ${item.quantity}`);
+        });
+
+        console.log("🟢 SharedCartItems that WOULD REMAIN:");
+        sim.remaining.forEach(item => {
+          const p = item.product;
+          console.log(`✅ ${p.base_name} (${p.unit_quantity}${p.unit_label}) × ${item.quantity}`);
+        });
+
+      } catch (err) {
+        console.error("❌ Error during shared items loading or simulation:", err);
+      }
     });
     async function getItemsInBasket(basketId) {
       const response = await fetch(`${baseURL}/baskets/${basketId}/items`)
@@ -95,6 +135,7 @@
         console.error("❌ Failed to fetch shared items:", err);
       }
     }
+
       async function handleConfirmOrder(){
         const response = await fetch(`${baseURL}/baskets/${$basketId}/`, {
           method: 'PATCH',
@@ -118,6 +159,26 @@
         confirmed = true;
 
         return data;
+    }
+    async function simulateRebuild() {
+      const response = await fetch(`${baseURL}/shared-carts/${cartId}/simulate-rebuild/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ base_names: acceptedSavings.map(s => s.base_name) })
+      });
+
+      if (!response.ok) {
+        console.error('❌ Failed to simulate rebuild');
+        return;
+      }
+
+      const data = await response.json();
+      toBeDeleted = data.to_be_deleted;
+      remainingSharedItems = data.remaining;
+
+      console.log("🧹 Would be deleted:", toBeDeleted);
+      console.log("🧺 Would remain:", remainingSharedItems);
+      console.log("✅ AcceptedSavings:", acceptedSavings);
     }
     async function createSharedViewForUser(basketId){
       const basket = await(await fetch(`${baseURL}/baskets/${basketId}`)).json();
@@ -208,7 +269,7 @@
  
     <!-- Cart Summary -->
     <div class="bg-white rounded-xl shadow p-4 mx-4 mt-4">
-      <h2 class="text-base font-medium text-gray-900 mb-2">{cart.name}</h2>
+      <h2 class="font-semibold text-gray-800 mb-2">{cart.name}</h2>
  
       <p class="text-sm">
         <span class="{ thresholdMet ? 'text-green-600' : 'text-red-600' } font-medium">
@@ -259,7 +320,7 @@
 
  
     <!-- Each Participant’s personal basket -->
-    <div class="px-4 mt-6">
+    <div class="bg-white p-4 mx-4 mt-6 rounded-xl shadow ">
       <button
         class="w-full text-left font-semibold text-gray-800 flex justify-between items-center py-3"
         on:click={() => showParticipants = !showParticipants}
@@ -280,16 +341,15 @@
       {#if showParticipants}
         <div class="space-y-4 mt-4">
           {#each otherParticipants as p}
-            <div class="bg-white rounded-xl shadow p-4">
+            <div class="rounded-xl shadow p-4 bg-gray-50">
               <h3 class="font-medium text-gray-800 mb-2">{p.name}</h3>
-    
-              {#if p.items.length > 0}
+
+              {#if p.items.filter(item => !item.is_shared).length > 0}
                 <ul class="space-y-1">
-                  {#each p.items as item}
+                  {#each p.items.filter(item => !item.is_shared) as item}
                     <li class="flex justify-between text-gray-700">
                       <span>
                         {item.quantity} x {item.product.base_name} ({item.product.unit_quantity}{item.product.unit_label})
-                        {#if item.is_shared} - Shared{/if}
                       </span>
                     </li>
                   {/each}
@@ -299,6 +359,26 @@
               {/if}
             </div>
           {/each}
+
+          {#if otherParticipants.length === 0}
+            <p class="text-sm text-gray-500">No other participants</p>
+          {/if}
+
+          {#if sharedItemsCombined.length > 0}
+            <div class="rounded-xl shadow p-4 bg-gray-50">
+              <h3 class="font-medium text-gray-800 mb-2 ">Shared Items</h3>
+
+              <ul class="space-y-1">
+                {#each sharedItemsCombined as item}
+                  <li class="flex justify-between text-gray-700">
+                    <span>
+                      {item.quantity} x {item.product.base_name} ({item.product.unit_quantity}{item.product.unit_label})
+                    </span>
+                  </li>
+                {/each}
+              </ul>
+            </div>
+          {/if}
         </div>
       {/if}
     </div>

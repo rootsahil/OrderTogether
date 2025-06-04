@@ -155,3 +155,43 @@ class SharedCartCheckoutAPI(APIView):
             'shared_items': shared_data,
             'leftover_items': leftover_data,
         })
+    
+class SimulateRebuildSharedItemsAPI(APIView):
+    """
+    POST /api/shared-carts/<uuid:pk>/simulate-rebuild/
+    Body: { "base_names": ["Eggs", "Chicken"] }
+
+    Returns JSON:
+    {
+      "to_be_deleted": [ ... ],
+      "remaining": [ ... ]
+    }
+    """
+    def post(self, request, pk):
+        shared_cart = get_object_or_404(SharedCart, pk=pk)
+        base_names = request.data.get("base_names", [])
+
+        # 1. Get all current SharedCartItems in this cart
+        all_items = SharedCartItem.objects.filter(shared_cart=shared_cart)
+
+        # 2. Simulate which would be deleted
+        to_be_deleted = all_items.filter(product__base_name__in=base_names)
+        remaining = all_items.exclude(id__in=to_be_deleted.values_list("id", flat=True))
+
+        def serialize(item):
+            return {
+                "id": str(item.id),
+                "product": {
+                    "id": str(item.product.id),
+                    "base_name": item.product.base_name,
+                    "unit_quantity": str(item.product.unit_quantity),
+                    "unit_label": item.product.unit_label
+                },
+                "quantity": str(item.quantity),
+                "unit_price": str(item.unit_price)
+            }
+
+        return Response({
+            "to_be_deleted": [serialize(i) for i in to_be_deleted],
+            "remaining": [serialize(i) for i in remaining]
+        })
