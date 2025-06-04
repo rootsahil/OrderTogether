@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404
 from decimal import Decimal
 
 from .models import SharedCart, SharedCartItem, BasketItem, IndividualBasket
-from .serializers import SharedCartSerializer, BasketItemSerializer, BasketSerializer
+from .serializers import SharedCartSerializer, BasketItemSerializer, BasketSerializer, ProductSerializer
 
 # Import our utils
 from group_carts.utils import (
@@ -31,6 +31,19 @@ class BasketItemDetailAPI(generics.RetrieveUpdateDestroyAPIView):
     queryset = BasketItem.objects.all()
     serializer_class = BasketItemSerializer
 
+class BasketItemsByBasketAPI(APIView):
+    """
+    GET /api/baskets/{basket_id}/items/
+    
+    Returns all basket items belonging to the specified basket.
+    """
+    def get(self, request, pk):
+        basket = get_object_or_404(IndividualBasket, pk=pk)
+        basket_items = BasketItem.objects.filter(basket=basket).select_related('product')
+        
+        data = [{**BasketItemSerializer(item).data, 'product': ProductSerializer(item.product).data} for item in basket_items]
+        
+        return Response(data)
 class SharedCartListAPI(generics.ListAPIView):
     queryset = SharedCart.objects.all()
     serializer_class = SharedCartSerializer
