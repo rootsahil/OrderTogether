@@ -70,7 +70,15 @@ heroku-deploy:
     - backend-test
   before_script:
     - cd ${CI_PROJECT_DIR}/backend
-    - apt-get update -y && apt-get install -y ruby-full build-essential
+
+    - apt-get clean
+    - rm -rf /var/lib/apt/lists/*
+
+    - apt-get update -o Acquire::AllowInsecureRepositories=true
+    - apt-get install --reinstall -y debian-archive-keyring
+
+    - apt-get update -y 
+    - apt-get install -y --no-install-recommends ruby-full build-essential
     - gem install dpl
 
     - python -m venv .venv
