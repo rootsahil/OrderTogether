@@ -3,6 +3,7 @@
     import { page } from "$app/state";
     import { base } from "$app/paths";
     import { acceptedSavings, basketId, baseURL} from "$lib/stores"
+    import { get } from 'svelte/store';
     import { onMount } from 'svelte';
     $: cartId = page?.params?.cartId  
     // Mocked cart data
@@ -23,7 +24,6 @@
     $: myBasket = participants.find(p => p.id === $basketId);
     $: otherParticipants = participants.filter(p => p.id !== $basketId);
 
-
     onMount(async () => {
         await createSharedViewForUser($basketId);
         const all_baskets = await (await fetch (`${baseURL}/shared-cart/${cartId}/baskets`)).json();
@@ -42,22 +42,61 @@
 
 
     }
-    async function handleConfirmOrder(){
-      const response = await fetch(`${baseURL}/baskets/${$basketId}/`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ "shared_cart": cartId})
-      });
+    async function rebuildSharedItemsFromAcceptedSavings() {
+      const suggestions = get(acceptedSavings);
 
-      if (!response.ok) {
-        throw new Error('Failed to update cart');
+      for (const suggestion of suggestions) {
+        const base_name = suggestion.base_name;
+        if (!base_name) continue;
+
+        try {
+          const response = await fetch(`${baseURL}/shared-carts/${cartId}/rebuild/`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ base_name })
+          });
+
+          if (!response.ok) {
+            console.error(`❌ Failed to rebuild for ${base_name}:`, await response.text());
+          } else {
+            console.log(`✅ Rebuilt shared items for: ${base_name}`);
+          }
+        } catch (err) {
+          console.error(`❌ Error rebuilding ${base_name}:`, err);
+        }
       }
 
-      const data = await response.json();
-      console.log('Basket Updated:', data);
-      return data;
+      // Fetch and log shared items after all rebuilds
+      try {
+        const sharedItems = await fetch(`${baseURL}/shared-carts/${cartId}/shared-items/`);
+        const data = await sharedItems.json();
+        console.log("🧺 Updated SharedCartItems:", data);
+      } catch (err) {
+        console.error("❌ Failed to fetch shared items:", err);
+      }
+    }
+      async function handleConfirmOrder(){
+        const response = await fetch(`${baseURL}/baskets/${$basketId}/`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ "shared_cart": cartId})
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to update cart');
+        }
+
+        const data = await response.json();
+        
+        // 2. Rebuild shared items based on acceptedSavings
+        await rebuildSharedItemsFromAcceptedSavings();
+
+        console.log('Basket Updated:', data);
+        return data;
     }
     async function createSharedViewForUser(basketId){
       const basket = await(await fetch(`${baseURL}/baskets/${basketId}`)).json();
@@ -253,6 +292,7 @@
       >
         Sharing Guide
       </button>
+    <!-- Confirm Button -->
       <button
         on:click={handleConfirmOrder}
         class="flex-1 py-3 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition" 
