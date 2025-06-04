@@ -20,6 +20,7 @@
     let other_baskets = [];
     let participants = [];
     let showParticipants = false;
+    let confirmed = false;
 
     $: myBasket = participants.find(p => p.id === $basketId);
     $: otherParticipants = participants.filter(p => p.id !== $basketId);
@@ -113,6 +114,9 @@
         await rebuildSharedItemsFromAcceptedSavings();
 
         console.log('Basket Updated:', data);
+
+        confirmed = true;
+
         return data;
     }
     async function createSharedViewForUser(basketId){
@@ -310,12 +314,14 @@
         Sharing Guide
       </button>
     <!-- Confirm Button -->
-      <button
-        on:click={handleConfirmOrder}
-        class="flex-1 py-3 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition" 
-      >
-        Confirm Order
-      </button>
+      {#if !confirmed}
+        <button
+          on:click={handleConfirmOrder}
+          class="flex-1 py-3 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition"
+        >
+          Confirm Order
+        </button>
+      {/if}
     </div>
   </div>
   </div>
