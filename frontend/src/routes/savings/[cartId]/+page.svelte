@@ -315,7 +315,7 @@
             class="sm:mt-0 bg-green-600 hover:bg-green-700
                    text-white font-semibold py-2 px-4 rounded-lg
                    transition-colors duration-200"
-            on:click={() => selected.forEach(baseName => acceptGroupBuy(baseName))}
+            on:click={() => goto('/sharing-cart')}
           >
             Confirm&nbsp;Group&nbsp;Buys
           </button>
