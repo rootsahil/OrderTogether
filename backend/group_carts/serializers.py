@@ -17,7 +17,6 @@ class ProductSerializer(serializers.ModelSerializer):
 
 
 # class BasketSerializer(serializers.ModelSerializer):
-
 #     class Meta:
 #         model = IndividualBasket  # Assuming IndividualBasket is the model for baskets
 #         fields = '__all__'  # or list fields explicitly
@@ -31,4 +30,4 @@ class BasketSerializer(serializers.ModelSerializer):
 
     class Meta:
         model  = IndividualBasket
-        fields = ('id', 'name', 'user', 'total_amount', 'item_count', 'is_active')
+        fields = ('id', 'name', 'user', 'total_amount', 'items', 'item_count', 'is_active')

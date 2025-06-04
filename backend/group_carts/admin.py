@@ -18,7 +18,7 @@ class BasketItemInline(admin.TabularInline):
 
 @admin.register(IndividualBasket)
 class IndividualBasketAdmin(admin.ModelAdmin):
-    list_display = ('name', 'user', 'total_amount', 'item_count', 'is_active')
+    list_display = ('name', 'user', 'total_amount', 'items', 'item_count', 'is_active')
     list_filter = ('is_active', 'created_at')
     search_fields = ('name', )
     inlines = [BasketItemInline]

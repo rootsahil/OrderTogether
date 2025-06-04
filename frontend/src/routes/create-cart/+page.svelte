@@ -9,7 +9,7 @@
   let hasFreeDelivery: boolean = true;
   let loading = false;
   let error = "";
-  let basketItems = [];
+  let basket: any[] = [];
 
   const today = new Date().toISOString().split("T")[0];
   const maxDateObj = new Date();
@@ -19,37 +19,42 @@
   // Fetch current user's individual basket items
   onMount(async () => {
     try {
-      const response = await fetch(`${baseURL}/baskets/${$basketId}`);
+      const response = await fetch(`${baseURL}/baskets/${$basketId}/items`);
       if (!response.ok) throw new Error("Failed to load basket");
-      basketItems = await response.json();
-      console.log("Fetched basketItems:", basketItems);
+      basket = await response.json();
+      console.log("Fetched basketItems:", basket);
     } catch (e) {
       error = (e as Error).message;
     }
   });
 
   async function createSharedCart() {
+    if (loading || basket.length === 0) return;
+
     loading = true;
     error = "";
+
     try {
-      const payload = {
-        order_date: deliveryDate,
-        free_delivery_threshold: hasFreeDelivery ? minFreeDelivery : null,
-        has_free_delivery: hasFreeDelivery,
-        items: basketItems.map((item) => ({
-          product: item.product_id,
-          quantity: item.quantity,
-          unit_price: item.unit_price,
-        })),
-      };
       const response = await fetch(`${baseURL}/shared-carts/`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          order_date: deliveryDate,
+          free_delivery_threshold: minFreeDelivery,
+          has_free_delivery: hasFreeDelivery,
+        }),
       });
-      if (!response.ok) throw new Error("Failed to create shared cart");
-      const data = await response.json();
-      goto(`/sharing-cart/${data.id}`);
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to create shared cart");
+      }
+
+      const sharedCart = await response.json();
+      console.log("Created shared cart:", sharedCart);
+      goto(`/sharing-cart`);
     } catch (e) {
       error = (e as Error).message;
     } finally {
@@ -99,22 +104,10 @@
       {/if}
     </div>
 
-    <div>
-      <label class="block font-medium mb-1">Items to Add</label>
-      <ul class="list-disc ml-6 text-gray-700">
-        {#each basketItems as item}
-          <li>{item.title} - {item.quantity} {item.unit_label}</li>
-        {/each}
-      </ul>
-      {#if basketItems.length === 0}
-        <div class="text-gray-500 text-sm">Your basket is empty.</div>
-      {/if}
-    </div>
-
     <button
       type="submit"
       class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg mt-4"
-      disabled={loading || basketItems.length === 0}
+      disabled={loading || basket.length === 0}
     >
       {loading ? "Creating..." : "Create Shared Cart"}
     </button>

@@ -45,7 +45,11 @@ class SharedCart(models.Model):
     Represents a group‐order “container” to which multiple IndividualBaskets belong.
     """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    name = models.CharField(max_length=200)
+    name = models.CharField(
+        max_length=200,
+        blank=True,                          # ← not required in request
+        default="Shared cart"                # ← default if client omits it
+    )
     order_date = models.DateField()
     free_delivery_threshold = models.DecimalField(
         max_digits=10,
@@ -127,6 +131,13 @@ class IndividualBasket(models.Model):
     @property
     def item_count(self):
         return sum(item.quantity for item in self.basket_items.all())
+    
+    @property
+    def items(self):
+        """
+        Returns a list of BasketItem objects in this basket.
+        """
+        return (str(item) for item in self.basket_items.all())
 
 
 class BasketItem(models.Model):
