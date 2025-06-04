@@ -25,6 +25,7 @@
   $: console.log('Page object:', page);
   $: console.log('Page params:', page?.params);
   $: console.log('Cart ID:', cartId);
+  $: console.log('Basket ID:', $basketId);
   
   let suggestions = [];
   let loading = true;
@@ -62,7 +63,7 @@
         headers: {
           'Content-Type': 'application/json'
         }
-      });
+    });
       
       if (!response.ok) {
         throw new Error('Failed to fetch savings');
@@ -80,7 +81,7 @@
   }
 
   async function confirmGroupBuy(){
-      goto('/sharing-cart')
+      goto(`/sharing-cart/${cartId}`)
   }
   function calculateMyProportion({ user_units, total_units }) {
     const num = +user_units;           // coerce string → number

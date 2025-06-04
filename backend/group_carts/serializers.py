@@ -5,6 +5,7 @@ class SharedCartSerializer(serializers.ModelSerializer):
     class Meta:
         model = SharedCart
         fields = '__all__'  # or list fields explicitly
+        ead_only_fields = ('confirmed_at',) # confirmed_at is set by the server
 
 class BasketItemSerializer(serializers.ModelSerializer):
     class Meta:
@@ -16,19 +17,9 @@ class ProductSerializer(serializers.ModelSerializer):
         fields = '__all__'  # or list fields explicitly
 
 
-# class BasketSerializer(serializers.ModelSerializer):
-
-#     class Meta:
-#         model = IndividualBasket  # Assuming IndividualBasket is the model for baskets
-#         fields = '__all__'  # or list fields explicitly
-
 class BasketSerializer(serializers.ModelSerializer):
-    # show the username as plain text
-    user = serializers.SlugRelatedField(
-        read_only=True,
-        slug_field='username'
-    )
+    user = serializers.StringRelatedField()  # Uses the User model's __str__ method
 
     class Meta:
-        model  = IndividualBasket
-        fields = ('id', 'name', 'user', 'total_amount', 'item_count', 'is_active')
+        model = IndividualBasket  # Assuming IndividualBasket is the model for baskets
+        fields = '__all__'  # or list fields explicitly

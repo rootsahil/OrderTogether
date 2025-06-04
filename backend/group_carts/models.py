@@ -63,6 +63,18 @@ class SharedCart(models.Model):
 
     def __str__(self):
         return f"{self.name} - {self.order_date}"
+    
+    def confirm_order(self):
+        """Sets the order as confirmed."""
+        if not self.is_confirmed:
+            self.is_confirmed = True
+            self.confirmed_at = timezone.now()
+            # Optional: Mark the cart as inactive for further edits once confirmed
+            # self.is_active = False
+            self.save(update_fields=['is_confirmed', 'confirmed_at']) # Add 'is_active' if you change it
+            # Add any other logic here (e.g., sending notifications)
+            return True
+        return False # Already confirmed or unable to confirm
 
 
 class SharedCartItem(models.Model):
@@ -108,15 +120,24 @@ class IndividualBasket(models.Model):
         on_delete=models.CASCADE,
         related_name='baskets'
     )
-    shared_cart = models.ForeignKey(SharedCart, on_delete=models.CASCADE)
+    shared_cart = models.ForeignKey(SharedCart, on_delete=models.CASCADE, blank=True, null=True)
     name = models.CharField(max_length=200, default="My Basket")
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'shared_cart'],
+                condition=models.Q(shared_cart__isnull=False),
+                name='unique_user_basket_per_cart'
+            )
+        ]
+
     def __str__(self):
         username = self.user.username if self.user_id else "〈no-user〉"
-        return f"{self.name} by {username} in {self.shared_cart.name}"
+        return f"{self.name} by {username}"
 
     @property
     def total_amount(self):

@@ -1,9 +1,10 @@
 <script>
     import { goto } from "$app/navigation";
+    import { page } from "$app/state";
     import { base } from "$app/paths";
-    import { acceptedSavings, basketId, baseURL} from "$lib/stores" 
+    import { acceptedSavings, basketId, baseURL} from "$lib/stores"
     import { onMount } from 'svelte';
-
+    $: cartId = page?.params?.cartId  
     // Mocked cart data
     let cart = {
       id: 1,
@@ -12,27 +13,68 @@
       currentTotal: 48.73,
       pickupVolunteer: "Volunteer",
       orderDate: "2025-05-20",
-      
+     
     };
     let user_basket = [];
-    let filteredBasket = [];
+    let other_baskets = [];
     let participants = [];
+
+
     onMount(async () => {
-      user_basket = await getItemsInBasket($basketId);
-      console.log("Original user_basket:", user_basket);
-      
-      const filteredBasket = user_basket.filter(item => 
-        !$acceptedSavings.some(suggestion => 
-            suggestion.user_basket_items.some(basketItem => 
-                basketItem.basket_item_id === item.id
+        await createSharedViewForUser($basketId);
+        const all_baskets = await (await fetch (`${baseURL}/shared-cart/${cartId}/baskets`)).json();
+        other_baskets = all_baskets.filter(basket => basket.id != $basketId);
+        console.log(other_baskets, $basketId);
+
+
+        other_baskets.forEach(basket => {
+          createSharedViewForUser(basket.id)
+        });
+        console.log("Participants:", participants);
+    });
+    async function getItemsInBasket(basketId) {
+      const response = await fetch(`${baseURL}/baskets/${basketId}/items`)
+      return await response.json();
+
+
+    }
+    async function handleConfirmOrder(){
+      const response = await fetch(`${baseURL}/baskets/${$basketId}/`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ "shared_cart": cartId})
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update cart');
+      }
+
+      const data = await response.json();
+      console.log('Basket Updated:', data);
+      return data;
+    }
+    async function createSharedViewForUser(basketId){
+      const basket = await(await fetch(`${baseURL}/baskets/${basketId}`)).json();
+      const user_name = basket.user;
+      user_basket = await getItemsInBasket(basketId);
+      console.log(`Original user_basket ${user_name}:`, user_basket);
+     
+      const filteredBasket = user_basket.filter(item =>
+        !$acceptedSavings.some(suggestion =>
+            suggestion.other_basket_items.some(basketItemId=>
+                basketItemId=== item.id
             )
         )
       );
-      
+     
       console.log("Filtered basket:", filteredBasket);
       const filteredBasketWithSharedItems = [
       ...filteredBasket,
-      ...$acceptedSavings.map(suggestion => ({
+      ...$acceptedSavings
+      .filter(suggestion => suggestion.sharer_basket_id.includes(basketId) || basketId == suggestion.user_basket_id)
+      .map(suggestion => ({
         id: suggestion.bulk_sku_id,
         quantity: 1, // TODO: this is hard coded to 1 because most of the time we combine into a single large order
         unit_price: suggestion.user_share_of_bulk_cost,
@@ -45,26 +87,23 @@
           base_price: suggestion.user_share_of_bulk_cost
         }
       }))
-      ];      // Calculate total for the participant
-      console.log(filteredBasketWithSharedItems)
+      ];    
+      console.log("New basket:",filteredBasketWithSharedItems)
+
+
+      // Calculate total for the participant
       const participantTotal = filteredBasketWithSharedItems.reduce((sum, item) => {
         return sum + (parseFloat(item.unit_price) * item.quantity);
       }, 0);
-      participants = [{
-        name: "Me", 
+      participants.push({
+        name: user_name,
         items: filteredBasketWithSharedItems,
-        total: filteredBasketWithSharedItems.reduce((sum, item) => sum + (parseFloat(item.unit_price) * item.quantity), 0)
-      }];
+        total: participantTotal,
+      });
 
-      cart = cart;
 
-    });
-    async function getItemsInBasket(basketId) {
-      const response = await fetch(`${baseURL}/baskets/${basketId}/items`)
-      return await response.json();
-    
+      participants = participants;
     }
-    // Helpers
     function formatDate(d) {
       const date = new Date(d);
       return date.toLocaleDateString("en-GB", {
@@ -73,9 +112,10 @@
         weekday: "short"
       });
     }
-  
+ 
     // threshold flag
     $: thresholdMet = cart.currentTotal >= cart.freeDeliveryThreshold;
+
 
     function goBack() {
       window.history.back();
@@ -84,7 +124,7 @@
       goto("/sharing-guide")
     }
   </script>
-  
+ 
   <div class="min-h-screen bg-gray-50 pb-24">
     <!-- Header -->
     <div class="bg-white shadow-sm sticky top-0 z-10">
@@ -100,23 +140,23 @@
         <div class="w-6"></div>
       </div>
     </div>
-  
+ 
     <!-- Cart Summary -->
     <div class="bg-white rounded-xl shadow p-4 mx-4 mt-4">
       <h2 class="text-base font-medium text-gray-900 mb-2">{cart.name}</h2>
-  
+ 
       <p class="text-sm">
         <span class="{ thresholdMet ? 'text-green-600' : 'text-red-600' } font-medium">
           £{cart.freeDeliveryThreshold.toFixed(2)} for free delivery
         </span>
         <span class="text-gray-600"> – {thresholdMet ? 'target met' : '£' + (cart.freeDeliveryThreshold - cart.currentTotal).toFixed(2) + ' to go'}</span>
       </p>
-  
+ 
       <div class="flex items-center space-x-2 mt-2">
         <span class="text-sm text-gray-600">Pickup:</span>
         <span class="px-3 py-1 bg-pink-50 text-pink-600 rounded-lg font-medium">{cart.pickupVolunteer}</span>
       </div>
-  
+ 
       <p class="text-sm text-gray-500 mt-2">
         Order date: {formatDate(cart.orderDate)}
       </p>
@@ -124,18 +164,18 @@
         Shopping Cart total: £{cart.currentTotal.toFixed(2)}
       </p>
     </div>
-  
+ 
     <!-- Each Participant’s personal basket -->
     <div class="space-y-4 px-4 mt-6">
       {#each participants as p}
         <div class="bg-white rounded-xl shadow p-4">
           <h3 class="font-medium text-gray-800 mb-2">{p.name}</h3>
-  
+ 
           {#if p.items.length > 0}
             <ul class="space-y-1">
               {#each p.items as item}
                 <li class="flex justify-between text-gray-700">
-                  <span> 
+                  <span>
                   {item.quantity} x {item.product.base_name} ({item.product.unit_quantity}{item.product.unit_label})
                   {#if item.is_shared} - Shared{/if}
                 </span>
@@ -146,7 +186,7 @@
           {:else}
             <p class="text-sm text-gray-500">No personal items</p>
           {/if}
-  
+ 
           <div class="border-t border-gray-200 pt-2 mt-2 flex justify-between font-semibold">
             <span>Individual total:</span>
             <span>£{p.total.toFixed(2)}</span>
@@ -154,17 +194,26 @@
         </div>
       {/each}
     </div>
-  
-  
-  
+ 
+ 
+ 
     <!-- Sharing Guide Button -->
-    <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-4">
+  <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-4">
+    <div class="flex space-x-4"> 
       <button
         on:click={openGuide}
-        class="w-full py-3 bg-pink-600 hover:bg-pink-700 text-white font-medium rounded-lg transition"
+        class="flex-1 py-3 bg-pink-600 hover:bg-pink-700 text-white font-medium rounded-lg transition"
       >
         Sharing Guide
       </button>
+      <button
+        on:click={handleConfirmOrder}
+        class="flex-1 py-3 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition" 
+      >
+        Confirm Order
+      </button>
     </div>
   </div>
-  
+  </div>
+ 
+

@@ -2,6 +2,7 @@ from decimal import Decimal
 from django.db import transaction
 from group_carts.models import Product, BasketItem, SharedCartItem
 from collections import defaultdict
+from django.db.models import Q
 
 
 def rebuild_shared_items_for_base(shared_cart, base_name):
@@ -145,24 +146,26 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
       - user_lines
     """
     
-    # Query all shareable BasketItems
-    shareable_items = BasketItem.objects.filter(
-        basket__shared_cart=shared_cart,
-        can_share=True
-    ).select_related('product')
-
     groups = defaultdict(lambda: {
         'ids': [],
         'total_units': Decimal(0),
         'normal_cost': Decimal(0)
     })
 
+    # More efficient - single database query
+    shareable_items = BasketItem.objects.filter(
+        Q(basket__shared_cart=shared_cart) | Q(basket__id=basket_id),
+        can_share=True
+    ).select_related('product').distinct()
+    print("Cart with user:", shareable_items)
     # Sum total units and normal cost
     for item in shareable_items:
         key = (item.product.base_name, item.product.unit_label)
         groups[key]['ids'].append(item.id)
         groups[key]['total_units'] += item.quantity * item.product.unit_quantity
         groups[key]['normal_cost'] += item.unit_price * item.quantity
+
+
 
     suggestions = []
     # Product group eg Egg, Milk, etc.
@@ -184,12 +187,14 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
             )
             print(f"Found bulk SKU: {bulk_sku}")
         except Product.DoesNotExist:
+            print("No bulk purchase found.")
             continue
 
         bulk_cost = bulk_sku.base_price
 
         # If bulk is NOT cheaper than the sum of individual lines, skip
         if normal_cost <= bulk_cost:
+            print("No cheaper order found")
             continue
         rows = (
             shareable_items
@@ -227,7 +232,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
             product__base_name=base_name,
         )
         
-        print (user_bis)
+        print (f"User basket items: {user_bis}")
 
         # Compute this user’s total “units” and “normal cost”
         user_units = Decimal('0')
@@ -250,6 +255,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
 
         # If this user had nothing in that group, skip
         if user_units == 0:
+            print(f"User did not purchase {group}")
             continue
 
         # 5) Compute this user’s share of the bulk cost:
@@ -274,6 +280,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
             'sharer_basket_id'      : basket_ids, 
             'sharer_usernames'      : usernames,
             'other_basket_items'    : basket_item_ids, 
+            'user_basket_id'        : basket_id,
         })
 
     return suggestions

@@ -21,6 +21,7 @@ class BasketListAPI(generics.ListAPIView):
     serializer_class = BasketSerializer
 
 class BasketDetailAPI(generics.RetrieveUpdateDestroyAPIView):
+    
     queryset = IndividualBasket.objects.all()
     serializer_class = BasketSerializer
 class BasketItemListAPI(generics.ListAPIView):
@@ -44,6 +45,21 @@ class BasketItemsByBasketAPI(APIView):
         data = [{**BasketItemSerializer(item).data, 'product': ProductSerializer(item.product).data} for item in basket_items]
         
         return Response(data)
+    
+class SharedCartBasketsAPI(APIView):
+   
+    def get(self, request, pk):
+        shared_cart = get_object_or_404(SharedCart, pk=pk)
+        
+        # Get all active baskets for this shared cart
+        baskets = IndividualBasket.objects.filter(
+            shared_cart=shared_cart,
+            is_active=True
+        ).order_by('-updated_at')
+        
+        serializer = BasketSerializer(baskets, many=True)
+        
+        return Response(serializer.data)
 class SharedCartListAPI(generics.ListAPIView):
     queryset = SharedCart.objects.all()
     serializer_class = SharedCartSerializer
