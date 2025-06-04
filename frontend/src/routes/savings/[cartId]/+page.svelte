@@ -2,15 +2,13 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
-  import { basketId } from '$lib/stores.js';
+  import { basketId, acceptedSavings } from '$lib/stores.js';
   import { baseURL } from '$lib/constants';
-  
-  // Get cart ID from URL parameters with fallback
+
+  $: acceptedSavings.set(suggestions.filter(s => selected.includes(s.base_name)))
   $: cartId = page?.params?.cartId   
-  $: totalSavings = suggestions
-    .filter(s => selected.includes(s.base_name))
-    .reduce((sum, s) => sum + s.user_savings, 0);
-  // Fallback function for extracting ID from URL
+  $: totalSavings = $acceptedSavings.reduce((sum, s) => sum + s.user_savings, 0);
+
   function getCartIdFromUrl() {
     if (typeof window !== 'undefined') {
       const path = window.location.pathname;
@@ -78,27 +76,8 @@
     }
   }
 
-  async function acceptGroupBuy(baseName) {
-    try {
-      const response = await fetch(`${baseURL}/shared-carts/${cartId}/rebuild/`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ base_name: baseName })
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to accept group buy');
-      }
-
-      alert(`Successfully joined the group buy for ${baseName}!`);
-      // Reload suggestions
-      await loadSavings();
-    } catch (err) {
-      console.error('Error accepting group buy:', err);
-      alert('Failed to join group buy. Please try again.');
-    }
+  async function confirmGroupBuy(){
+      goto('/sharing-cart')
   }
   function calculateMyProportion({ user_units, total_units }) {
     const num = +user_units;           // coerce string → number
@@ -188,7 +167,7 @@
             </div>
       
             <!-- User-line list -->
-            {#each suggestion.user_lines as line, i (line.product_id)}
+            {#each suggestion.user_basket_items as line, i (line.product_id)}
             <div class="bg-white rounded-lg p-3 mb-4">
               <div class="flex items-center space-x-3">
                 <!-- Left icon -->
@@ -315,7 +294,7 @@
             class="sm:mt-0 bg-green-600 hover:bg-green-700
                    text-white font-semibold py-2 px-4 rounded-lg
                    transition-colors duration-200"
-            on:click={() => goto('/sharing-cart')}
+            on:click={() => confirmGroupBuy()}
           >
             Confirm&nbsp;Group&nbsp;Buys
           </button>

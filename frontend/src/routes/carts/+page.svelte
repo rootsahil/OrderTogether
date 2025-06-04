@@ -11,7 +11,7 @@
         const response = await fetch(`${baseURL}/baskets/`)
         const data = await response.json();
         basketId.set(data[0].id); // Set the first basket ID as default TODO: add user id
-        console.log('Basket ID set:', data[0].id);
+        console.log('Basket ID set:', $basketId);
         try {
           const response = await fetch(`${baseURL}/shared-carts/`);
           console.log(response)

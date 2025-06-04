@@ -1,6 +1,7 @@
 from decimal import Decimal
 from django.db import transaction
 from group_carts.models import Product, BasketItem, SharedCartItem
+from collections import defaultdict
 
 
 def rebuild_shared_items_for_base(shared_cart, base_name):
@@ -143,35 +144,32 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
       - user_savings
       - user_lines
     """
-    # 1) All shareable BasketItems in this shared cart
+    
+    # Query all shareable BasketItems
     shareable_items = BasketItem.objects.filter(
         basket__shared_cart=shared_cart,
         can_share=True
-    )
+    ).select_related('product')
 
-    # 2) Group by (base_name, unit_label), summing “units” and “normal_cost”
-    groups = (
-        shareable_items
-        .values('product__base_name', 'product__unit_label')
-        .annotate(
-            total_units=Sum(
-                F('quantity') * F('product__unit_quantity'),
-                output_field=DecimalField()
-            ),
-            normal_cost=Sum(
-                F('unit_price') * F('quantity'),
-                output_field=DecimalField()
-            )
-        )
-    )
+    groups = defaultdict(lambda: {
+        'ids': [],
+        'total_units': Decimal(0),
+        'normal_cost': Decimal(0)
+    })
+
+    # Sum total units and normal cost
+    for item in shareable_items:
+        key = (item.product.base_name, item.product.unit_label)
+        groups[key]['ids'].append(item.id)
+        groups[key]['total_units'] += item.quantity * item.product.unit_quantity
+        groups[key]['normal_cost'] += item.unit_price * item.quantity
 
     suggestions = []
     # Product group eg Egg, Milk, etc.
-    for group in groups:
-        base_name   = group['product__base_name']
-        unit_label  = group['product__unit_label']
+    for (base_name, unit_label), group in groups.items():
         total_units = group['total_units'] or Decimal('0')
         normal_cost = group['normal_cost'] or Decimal('0.00')
+        basket_item_ids = group['ids']
         print(f"Processing group: {base_name}, total_units: {total_units}, normal_cost: {normal_cost}")
         # Skip if no “units” in group
         if total_units == 0:
@@ -243,10 +241,11 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
             user_normal_cost += (bi.unit_price * bi.quantity)
 
             user_lines.append({
-                'product_id'  : bi.product.id,
-                'product_name': str(bi.product),
-                'quantity'    : bi.quantity,
-                'subtotal'    : bi.total_price,
+                'basket_item_id' : bi.id,
+                'product_id'     : bi.product.id,
+                'product_name'   : str(bi.product),
+                'quantity'       : bi.quantity,
+                'subtotal'       : bi.total_price,
             })
 
         # If this user had nothing in that group, skip
@@ -271,9 +270,10 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
             'user_normal_cost'      : user_normal_cost,
             'user_share_of_bulk_cost': share_of_bulk_cost.quantize(Decimal('0.01')),
             'user_savings'          : user_savings.quantize(Decimal('0.01')),
-            'user_lines'            : user_lines,
+            'user_basket_items'     : user_lines,
             'sharer_basket_id'      : basket_ids, 
             'sharer_usernames'      : usernames,
+            'other_basket_items'    : basket_item_ids, 
         })
 
     return suggestions
