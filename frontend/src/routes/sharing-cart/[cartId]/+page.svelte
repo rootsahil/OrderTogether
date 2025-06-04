@@ -35,6 +35,23 @@
           createSharedViewForUser(basket.id)
         });
         console.log("Participants:", participants);
+        
+        try {
+          const res = await fetch(`${baseURL}/shared-carts/${cartId}/shared-items/`);
+          if (!res.ok) throw new Error("Failed to fetch initial shared cart items");
+
+          const items = await res.json();
+
+          console.log("🧺 Original SharedCartItems (before confirmation):");
+          items.forEach(item => {
+            const p = item.product;
+            console.log(
+              `${p.base_name} (${p.unit_quantity}${p.unit_label}) × ${item.quantity} @ £${item.unit_price}`
+            );
+          });
+        } catch (err) {
+          console.error("❌ Error loading original SharedCartItems:", err);
+        }
     });
     async function getItemsInBasket(basketId) {
       const response = await fetch(`${baseURL}/baskets/${basketId}/items`)
@@ -91,7 +108,7 @@
         }
 
         const data = await response.json();
-        
+
         // 2. Rebuild shared items based on acceptedSavings
         await rebuildSharedItemsFromAcceptedSavings();
 
