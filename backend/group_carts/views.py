@@ -1,6 +1,7 @@
 # views.py
 
 from rest_framework import generics, status
+from django.db.models import Prefetch
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
@@ -49,9 +50,14 @@ class BasketItemsByBasketAPI(APIView):
         return Response(data)
     
 class SharedCartListCreateAPI(generics.ListCreateAPIView):
-    queryset = SharedCart.objects.all()
     serializer_class = SharedCartSerializer
-
+    queryset = (
+        SharedCart.objects
+        .prefetch_related(                   # 1 query for carts + 1 for baskets+users
+            Prefetch("individualbasket_set",
+                     queryset=IndividualBasket.objects.select_related("user"))
+        )
+    )
 
 class SharedCartDetailAPI(generics.RetrieveUpdateDestroyAPIView):
     queryset = SharedCart.objects.all()

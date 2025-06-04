@@ -137,7 +137,7 @@ class IndividualBasket(models.Model):
 
     def __str__(self):
         username = self.user.username if self.user_id else "〈no-user〉"
-        return f"{self.name} by {username} in {self.shared_cart.name}"
+        return f"{self.name} by {username}"
 
     @property
     def total_amount(self):

@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import { goto } from "$app/navigation";
   import { onMount } from "svelte";
   import { userId, basketId } from "$lib/stores.js";
@@ -22,6 +22,16 @@
       console.error("Error fetching carts:", error);
     }
   });
+
+  function colorFor(name: string) {
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+      hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const hue = Math.abs(hash) % 360;
+    // keep saturation/lightness fixed so all circles look similar in brightness
+    return `hsl(${hue}, 80%, 80%)`;
+  }
 
   async function updateCartField(cartId, fieldName, value) {
     try {
@@ -51,6 +61,14 @@
       month: "short",
       day: "numeric",
       year: "numeric",
+    });
+  }
+
+  function formatDateWithoutYear(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
     });
   }
 
@@ -110,16 +128,41 @@
   <!-- Instructions -->
   <div class="px-4 py-4">
     <p class="text-sm text-gray-600 text-center">
-      Join existing shopping carts to save on delivery and bulk discounts
+      Join existing shopping carts to save on delivery
     </p>
   </div>
 
   <!-- Shopping Carts List -->
   <div class="px-4 space-y-4">
     {#each shoppingCarts as cart (cart.id)}
-      <div
-        class="bg-white rounded-xl shadow-sm p-4 transition-all duration-200 hover:shadow-md"
-      >
+    <div class="relative bg-white rounded-xl shadow-sm p-4 transition-all duration-200 hover:shadow-md">
+      <!-- AVATAR ROW: first letters of each username -->
+      <div class="absolute top-5 right-3 flex -space-x-2">
+        <div class="absolute top-3 right-3 flex -space-x-2">
+          {#each cart.users.slice(0, 2) as u}
+            <div
+              class="w-8 h-8 rounded-full border-2 border-white
+                     flex items-center justify-center
+                     text-sm font-medium text-gray-800"
+              title={u.username}
+              style="background-color: {colorFor(u.username)}"
+            >
+              {u.username.charAt(0).toUpperCase()}
+            </div>
+          {/each}
+        
+          {#if cart.users.length > 2}
+            <div
+              class="w-8 h-8 rounded-full border-2 border-white
+                     flex items-center justify-center
+                     text-sm font-medium text-gray-800 bg-gray-400"
+              title="+{cart.users.length - 2} more"
+            >
+              +{cart.users.length - 2}
+            </div>
+          {/if}
+        </div>
+      </div>
         <!-- Header Row -->
         <div class="flex items-center justify-between mb-3">
           <div class="flex items-center space-x-3">
@@ -142,7 +185,7 @@
             </div>
             <div>
               <p class="text-sm text-gray-500">Delivered by</p>
-              <h3 class="text-l font-bold text-gray-900">
+              <h3 class="text-m font-bold text-gray-900">
                 {formatDate(cart.delivery_at)}, {new Date(
                   cart.delivery_at,
                 ).toLocaleTimeString("en-US", {
@@ -159,7 +202,7 @@
           <!-- Current Total -->
           <div class="text-center">
             <p class="text-xs text-gray-500 mb-1">Current Total</p>
-            <p class="text-lg font-semibold text-gray-900">
+            <p class="text-l font-medium text-gray-900">
               ${cart.total_amount.toFixed(2)}
             </p>
           </div>
@@ -209,15 +252,15 @@
           <!-- Potential Savings -->
           <div class="text-center">
             <p class="text-xs text-gray-500 mb-1">Potential Savings</p>
-            <p class="text-lg font-semibold text-green-600">
+            <p class="text-l font-medium text-green-600">
               ${cart.potential_savings.toFixed(2)}
             </p>
           </div>
           <!-- Order By -->
           <div class="text-center">
-            <p class="text-sm text-gray-500">Order by</p>
+            <p class="text-xs text-gray-500 mb-1">Order by</p>
             <p class="text-sm font-medium text-gray-900">
-              {formatDate(cart.order_at)}, {new Date(
+              {formatDateWithoutYear(cart.order_at)}, {new Date(
                 cart.order_at,
               ).toLocaleTimeString("en-US", {
                 hour: "2-digit",
