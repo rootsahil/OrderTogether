@@ -35,7 +35,7 @@
   });
 
   function goBack() {
-    goto('/'); // or wherever you want to navigate back to
+    goto(`/carts`); // or wherever you want to navigate back to
   }
 
 
