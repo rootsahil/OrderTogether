@@ -31,6 +31,6 @@ class BasketItemAdmin(admin.ModelAdmin):
 
 @admin.register(SharedCart)
 class SharedCartAdmin(admin.ModelAdmin):
-    list_display = ('name', 'order_date', 'total_amount', 'has_free_delivery', 'id')
-    list_filter = ('order_date', 'is_active',)
-    search_fields = ('name', )
+    list_display = ('delivery_at', 'order_at', 'total_amount', 'has_free_delivery', 'id')
+    list_filter = ('order_at', 'is_active',)
+    # search_fields = ('delivery_at' )

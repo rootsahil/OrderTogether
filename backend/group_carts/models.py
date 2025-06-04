@@ -2,6 +2,8 @@ from django.db import models
 from django.core.validators import MinValueValidator
 from django.contrib.auth import get_user_model 
 from decimal import Decimal
+from datetime import datetime, timedelta, time   
+from django.utils import timezone
 import uuid
 
 
@@ -39,18 +41,19 @@ class Product(models.Model):
     def __str__(self):
         return f"{self.base_name} ({self.unit_quantity}{self.unit_label})"
 
+def default_delivery_time():
+    tomorrow = timezone.now().date() + timedelta(days=1)
+    return timezone.make_aware(
+        timezone.datetime.combine(tomorrow, timezone.datetime.min.time().replace(hour=12))
+    )
 
 class SharedCart(models.Model):
     """
     Represents a group‐order “container” to which multiple IndividualBaskets belong.
     """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    name = models.CharField(
-        max_length=200,
-        blank=True,                          # ← not required in request
-        default="Shared cart"                # ← default if client omits it
-    )
-    order_date = models.DateField()
+    delivery_at = models.DateTimeField(default=default_delivery_time)
+    order_at = models.DateTimeField(editable=False)
     free_delivery_threshold = models.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -62,11 +65,26 @@ class SharedCart(models.Model):
 
     # (Optional denormalizations—can compute on the fly instead)
     total_amount = models.FloatField(default=0.0)
-    has_free_delivery = models.BooleanField(default=False)
     potential_savings = models.FloatField(default=0.0)
 
+    def save(self, *args, **kwargs):
+        if self.delivery_at:
+            # Make sure we are working with an aware datetime
+            delivery_local = timezone.localtime(self.delivery_at)
+
+            # One day before, but with the same tzinfo
+            cutoff_date = (delivery_local - timedelta(days=1)).date()
+            noon = datetime.combine(cutoff_date, time(12, 0))
+            self.order_at = timezone.make_aware(noon, delivery_local.tzinfo)
+
+        super().save(*args, **kwargs)
+    
+    @property
+    def has_free_delivery(self) -> bool:
+        return self.total_amount >= self.free_delivery_threshold
+
     def __str__(self):
-        return f"{self.name} - {self.order_date}"
+        return f"{self.delivery_at}"
 
 
 class SharedCartItem(models.Model):

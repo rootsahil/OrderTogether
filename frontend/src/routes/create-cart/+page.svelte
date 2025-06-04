@@ -2,114 +2,123 @@
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import { baseURL } from "$lib/constants";
-  import { userId, basketId } from "$lib/stores.js";
+  import { basketId } from "$lib/stores.js";
 
-  let deliveryDate: string = "";
-  let minFreeDelivery: number = 40.0;
-  let hasFreeDelivery: boolean = true;
+  /* ────────── state ────────── */
+  let deliveryDate = "";      // "YYYY-MM-DD"
+  let deliveryTime = "12:00"; // "HH:MM" – default noon
+  let minFreeDelivery = 40.0;
   let loading = false;
   let error = "";
   let basket: any[] = [];
 
-  const today = new Date().toISOString().split("T")[0];
-  const maxDateObj = new Date();
-  maxDateObj.setDate(maxDateObj.getDate() + 14);
-  const maxDate = maxDateObj.toISOString().split("T")[0];
+  /* ────────── derived values (reactive) ────────── */
+  let orderCutoffDisplay = "";
+  $: {
+    if (deliveryDate) {
+      const d = new Date(`${deliveryDate}T${deliveryTime || "12:00"}`);
+      d.setDate(d.getDate() - 1);            // minus one day
+      d.setHours(12, 0, 0, 0);               // 12 : 00
+      orderCutoffDisplay = d.toLocaleString();
+    } else {
+      orderCutoffDisplay = "";
+    }
+  }
 
-  // Fetch current user's individual basket items
+  /* ────────── initial load – user’s basket ────────── */
   onMount(async () => {
     try {
-      const response = await fetch(`${baseURL}/baskets/${$basketId}/items`);
-      if (!response.ok) throw new Error("Failed to load basket");
-      basket = await response.json();
-      console.log("Fetched basketItems:", basket);
+      const r = await fetch(`${baseURL}/baskets/${$basketId}/items`);
+      if (!r.ok) throw new Error("Failed to load basket");
+      basket = await r.json();
     } catch (e) {
       error = (e as Error).message;
     }
   });
 
+  /* ────────── submit ────────── */
   async function createSharedCart() {
     if (loading || basket.length === 0) return;
+    loading = true; error = "";
 
-    loading = true;
-    error = "";
+    /* Build delivery_at = user date + chosen/ default time */
+    const deliveryAtISO = new Date(`${deliveryDate}T${deliveryTime || "12:00"}`)
+                            .toISOString();   // send ISO-8601
 
     try {
-      const response = await fetch(`${baseURL}/shared-carts/`, {
+      const r = await fetch(`${baseURL}/shared-carts/`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          order_date: deliveryDate,
-          free_delivery_threshold: minFreeDelivery,
-          has_free_delivery: hasFreeDelivery,
+          delivery_at:           deliveryAtISO,   // ← only required field
+          free_delivery_threshold: minFreeDelivery
         }),
       });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to create shared cart");
+      if (!r.ok) {
+        console.error(await r.clone().json());    // helpful while developing
+        throw new Error("Failed to create shared cart");
       }
 
-      const sharedCart = await response.json();
+      const sharedCart = await r.json();
       console.log("Created shared cart:", sharedCart);
-      goto(`/sharing-cart`);
+      goto(`/sharing-cart`);     // or your target route
     } catch (e) {
       error = (e as Error).message;
     } finally {
       loading = false;
     }
   }
+
+  /* ────────── helpers ────────── */
+  const today     = new Date().toISOString().split("T")[0];
+  const maxDate   = (() => { const d = new Date(); d.setDate(d.getDate() + 14);
+                             return d.toISOString().split("T")[0]; })();
 </script>
 
+<!-- ────────── markup ────────── -->
 <div class="max-w-xl mx-auto bg-white rounded-xl shadow p-6 mt-8">
   <h1 class="text-xl font-semibold mb-4">Create a Shared Cart</h1>
 
   {#if error}
-    <div class="text-red-600 mb-2">{error}</div>
+    <div class="text-red-600 mb-3">{error}</div>
   {/if}
 
-  <!-- Pick delivery date (user can't pick a date earlier than today) -->
-  <form on:submit|preventDefault={createSharedCart} class="space-y-4">
+  <form on:submit|preventDefault={createSharedCart} class="space-y-5">
+    <!-- Delivery date -->
     <div>
-      <label class="block font-medium mb-1">Preferred Delivery Date</label>
-      <input
-        type="date"
-        bind:value={deliveryDate}
-        required
-        min={today}
-        max={maxDate}
-        class="border rounded px-3 py-2 w-full"
-      />
+      <label class="block font-medium mb-1">Delivery date</label>
+      <input type="date"
+             bind:value={deliveryDate}
+             required
+             min={today}
+             max={maxDate}
+             class="border rounded px-3 py-2 w-full"/>
     </div>
 
+    <!-- Optional: delivery time (defaults to 12:00) -->
     <div>
-      <label class="block font-medium mb-1"
-        >Minimum Price for Free Delivery</label
-      >
-      <div class="flex items-center space-x-2">
-        <span class="border rounded px-3 py-2 w-32 bg-gray-100"
-          >{minFreeDelivery.toFixed(2)}</span
-        >
-        <label class="flex items-center space-x-1">
-          <input type="checkbox" bind:checked={hasFreeDelivery} />
-          <span>Supermarket offers free delivery</span>
-        </label>
+      <label class="block font-medium mb-1">Delivery time</label>
+      <input type="time"
+             bind:value={deliveryTime}
+             step="900"          
+             class="border rounded px-3 py-2 w-full"/>
+    </div>
+
+    <!-- Derived cut-off (read-only) -->
+    {#if orderCutoffDisplay}
+      <div class="bg-gray-50 border rounded px-4 py-3">
+        <p class="text-sm text-gray-600">
+          <strong>Order must be placed by:</strong><br/>
+          {orderCutoffDisplay}
+        </p>
       </div>
-      {#if !hasFreeDelivery}
-        <div class="text-gray-500 text-sm mt-1">
-          No free delivery for this cart
-        </div>
-      {/if}
-    </div>
+    {/if}
 
-    <button
-      type="submit"
-      class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg mt-4"
-      disabled={loading || basket.length === 0}
-    >
-      {loading ? "Creating..." : "Create Shared Cart"}
+    <button type="submit"
+            class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg"
+            disabled={loading || basket.length === 0 || !deliveryDate}>
+      {loading ? "Creating…" : "Confirm & Create"}
     </button>
   </form>
 </div>
