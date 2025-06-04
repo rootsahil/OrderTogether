@@ -1,6 +1,7 @@
 # views.py
 
 from rest_framework import generics, status
+from django.db.models import Prefetch
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
@@ -16,6 +17,7 @@ from group_carts.utils import (
     get_checkout_lines_for_shared_cart
 )
 
+
 class BasketListAPI(generics.ListAPIView):
     queryset = IndividualBasket.objects.all()
     serializer_class = BasketSerializer
@@ -23,6 +25,8 @@ class BasketListAPI(generics.ListAPIView):
 class BasketDetailAPI(generics.RetrieveUpdateDestroyAPIView):
     queryset = IndividualBasket.objects.all()
     serializer_class = BasketSerializer
+
+
 class BasketItemListAPI(generics.ListAPIView):
     queryset = BasketItem.objects.all()
     serializer_class = BasketItemSerializer
@@ -44,18 +48,22 @@ class BasketItemsByBasketAPI(APIView):
         data = [{**BasketItemSerializer(item).data, 'product': ProductSerializer(item.product).data} for item in basket_items]
         
         return Response(data)
-class SharedCartListAPI(generics.ListAPIView):
-    queryset = SharedCart.objects.all()
+    
+class SharedCartListCreateAPI(generics.ListCreateAPIView):
     serializer_class = SharedCartSerializer
-
+    queryset = (
+        SharedCart.objects
+        .prefetch_related(                   # 1 query for carts + 1 for baskets+users
+            Prefetch("individualbasket_set",
+                     queryset=IndividualBasket.objects.select_related("user"))
+        )
+    )
 
 class SharedCartDetailAPI(generics.RetrieveUpdateDestroyAPIView):
     queryset = SharedCart.objects.all()
     serializer_class = SharedCartSerializer
 
-
 class SharedCartSuggestionsAPI(APIView):
-   
     def get(self, request, pk):
         shared_cart = get_object_or_404(SharedCart, pk=pk)
         basket_id = request.query_params.get('basket_id', None)

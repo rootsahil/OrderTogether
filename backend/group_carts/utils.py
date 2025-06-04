@@ -165,7 +165,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
         groups[key]['normal_cost'] += item.unit_price * item.quantity
 
     suggestions = []
-    # Product group eg Egg, Milk, etc.
+    # Product group e.g. Egg, Milk, etc.
     for (base_name, unit_label), group in groups.items():
         total_units = group['total_units'] or Decimal('0')
         normal_cost = group['normal_cost'] or Decimal('0.00')
@@ -180,7 +180,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
             bulk_sku = Product.objects.get(
                 base_name=base_name,
                 unit_quantity=total_units,
-                is_active=True
+                is_active=True,
             )
             print(f"Found bulk SKU: {bulk_sku}")
         except Product.DoesNotExist:
@@ -246,6 +246,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
                 'product_name'   : str(bi.product),
                 'quantity'       : bi.quantity,
                 'subtotal'       : bi.total_price,
+                'image_url'      : bi.product.image_url,
             })
 
         # If this user had nothing in that group, skip
@@ -261,9 +262,11 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
             'unit_label'            : unit_label,
             'total_units'           : total_units,
             'normal_cost'           : normal_cost,
+
             'bulk_sku_id'           : bulk_sku.id,
             'bulk_sku_name'         : str(bulk_sku),
             'bulk_cost'             : bulk_cost,
+            'bulk_sku_image_url'    : bulk_sku.image_url,
 
             # ── user‐specific fields ─────────────────────────────────────────────────
             'user_units'            : user_units,

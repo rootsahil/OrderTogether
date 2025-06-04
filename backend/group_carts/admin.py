@@ -18,7 +18,7 @@ class BasketItemInline(admin.TabularInline):
 
 @admin.register(IndividualBasket)
 class IndividualBasketAdmin(admin.ModelAdmin):
-    list_display = ('name', 'user', 'total_amount', 'item_count', 'is_active')
+    list_display = ('name', 'user', 'total_amount', 'items', 'item_count', 'is_active')
     list_filter = ('is_active', 'created_at')
     search_fields = ('name', )
     inlines = [BasketItemInline]
@@ -31,6 +31,6 @@ class BasketItemAdmin(admin.ModelAdmin):
 
 @admin.register(SharedCart)
 class SharedCartAdmin(admin.ModelAdmin):
-    list_display = ('name', 'order_date', 'total_amount', 'has_free_delivery', 'id')
-    list_filter = ('order_date', 'is_active',)
-    search_fields = ('name', )
+    list_display = ('delivery_at', 'order_at', 'total_amount', 'has_free_delivery', 'id')
+    list_filter = ('order_at', 'is_active',)
+    # search_fields = ('delivery_at' )

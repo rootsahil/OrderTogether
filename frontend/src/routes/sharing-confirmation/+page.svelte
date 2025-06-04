@@ -1,9 +1,7 @@
 <script>
   import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
-
-  // const baseURL = "https://drp54-f80fd876ffe7.herokuapp.com"
-  const baseURL = "http://localhost:8000"
+  import { baseURL } from '$lib/constants';
 
   // Sample cart data - replace with actual API call to your Django backend
   let cartItems = [];
@@ -45,7 +43,7 @@
 
   onMount(async () => {
     try {
-      const response = await fetch(`"${baseURL}/baskets/"`);
+      const response = await fetch(`${baseURL}/baskets/`);
       if (!response.ok) throw new Error('Failed to fetch baskets');
 
       const data = await response.json();
