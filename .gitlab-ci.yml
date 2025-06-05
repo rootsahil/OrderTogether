@@ -5,11 +5,6 @@ default:
 
 # ----------------------------------------------------------------------
 variables:
-  # POSTGRES_DB: mydb
-  # POSTGRES_USER: myuser
-  # POSTGRES_PASSWORD: mypassword
-
-  DJANGO_SETTINGS_MODULE: backend.settings
   PYTHONPATH: "${CI_PROJECT_DIR}"
 
 .default-rules:
@@ -85,6 +80,16 @@ heroku-deploy:
     - pip install -r requirements.txt
   script:
     - python manage.py migrate
+
+    # Set Supabase config vars on Heroku
+    - curl https://cli-assets.heroku.com/install-ubuntu.sh | sh
+    - heroku login
+    - heroku config:set SUPABASE_URL=$SUPABASE_URL --app=$HEROKU_APP_NAME
+    - heroku config:set SUPABASE_KEY=$SUPABASE_KEY --app=$HEROKU_APP_NAME
+    - heroku config:set SUPABASE_USER=$SUPABASE_USER --app=$HEROKU_APP_NAME
+    - heroku config:set SUPABASE_PASSWORD=$SUPABASE_PASSWORD --app=$HEROKU_APP_NAME
+    - heroku config:set SUPABASE_HOST=$SUPABASE_HOST --app=$HEROKU_APP_NAME
+
     - dpl heroku api --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY
   artifacts:
     expire_in: 1 day
