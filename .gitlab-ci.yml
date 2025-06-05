@@ -44,6 +44,8 @@ backend-test:
     - PID=$(lsof -i:$PORT || true)
     - if [ -n "$PID" ]; then kill -9 $PID; fi
     - python manage.py runserver $PORT > server.log 2>&1 < /dev/null &
+  artifacts:
+    expire_in: 1 day
   tags:
     - edtech
 
@@ -60,6 +62,8 @@ frontend-test:
     # - npm run test
     # Build the frontend application
     - npm run build
+  artifacts:
+    expire_in: 1 day
 
 # ----------------------------------------------------------------------
 # Deploy Backend to Heroku
@@ -82,6 +86,8 @@ heroku-deploy:
   script:
     - python manage.py migrate
     - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY
+  artifacts:
+    expire_in: 1 day
   environment: staging
   tags:
     - edtech
@@ -103,4 +109,6 @@ vercel-deploy:
     - vercel pull --yes --environment=production --token=$VERCEL_TOKEN
     - vercel build --prod --token=$VERCEL_TOKEN
     - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
+  artifacts:
+    expire_in: 1 day
   environment: staging
