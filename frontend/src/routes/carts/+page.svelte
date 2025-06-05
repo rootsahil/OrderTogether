@@ -8,7 +8,7 @@
 
     onMount(
       async () => {
-        const superuser = await searchUsers("kelly");
+        const superuser = await searchUsers("charlene");
         userId.set(superuser.id);
         console.log(`Setting userId to: ${superuser.id}`)
         const response = await fetch(`${baseURL}/baskets/`)
