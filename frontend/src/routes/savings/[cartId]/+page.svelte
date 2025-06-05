@@ -210,7 +210,7 @@
           }`}>
             <div class="flex items-center space-x-2 mb-3">
               <svg
-                class="w-7 h-7 text-green-600"
+                class={`w-7 h-7 ${isSelected(suggestion.base_name) ? 'text-green-600' : 'text-gray-500'}`}
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -223,7 +223,7 @@
                 />
               </svg>
 
-              <h4 class="text-base font-semibold text-green-800">
+              <h4 class={`text-base font-semibold ${isSelected(suggestion.base_name) ? 'text-green-800' : 'text-gray-500'}`}>
                 Your Current Selection
               </h4>
             </div>
@@ -233,9 +233,9 @@
               <div class="bg-white rounded-lg p-3 mb-4">
                 <div class="flex items-center space-x-3">
                   <!-- Left icon -->
-                  <div
-                    class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center"
-                  >
+                  <div class={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                    isSelected(suggestion.base_name) ? 'bg-green-100' : 'bg-gray-100'
+                  }`}>
                     <svg
                       class="w-5 h-5 text-green-600"
                       fill="none"
@@ -264,7 +264,9 @@
                     <p class="text-s font-bold text-gray-900 leading-snug line-through decoration-green-800">
                       £{line.subtotal.toFixed(2)}
                     </p>
-                    <p class="text-xs text-green-700">Subtotal</p>
+                    <p class={`text-xs ${isSelected(suggestion.base_name) ? 'text-green-700' : 'text-gray-500'}`}>
+                      Subtotal
+                    </p>
                   </div>
                   
                 </div>
@@ -272,7 +274,7 @@
             {/each}
             <div class="flex items-center space-x-2 mb-3">
               <svg
-                class="w-7 h-7 text-green-600"
+              class={`w-7 h-7 ${isSelected(suggestion.base_name) ? 'text-green-600' : 'text-gray-500'}`}
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -286,7 +288,7 @@
               </svg>
               <div class="flex-1">
                 <!-- Line 1 -->
-                <h4 class="text-base font-semibold text-green-800">
+                <h4 class={`text-base font-semibold ${isSelected(suggestion.base_name) ? 'text-green-800' : 'text-gray-500'}`}>
                   Suggested Group Buy
                 </h4>
 
@@ -304,7 +306,9 @@
             <div class="bg-white rounded-lg p-3 mb-4">
               <div class="flex items-center gap-2">
                 <!-- Icon -->
-                <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                <div class={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                  isSelected(suggestion.base_name) ? 'bg-green-100' : 'bg-gray-100'
+                }`}>
                   <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                           d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
@@ -339,8 +343,12 @@
             
                 <!-- You Pay -->
                 <div class="flex flex-col items-center min-w-[60px] text-center">
-                  <p class="text-s font-bold text-green-700 leading-none">£{calculateMyShare(suggestion)}</p>
-                  <p class="text-xs text-green-800 leading-tight">You Pay</p>
+                  <p class={`text-s font-bold leading-none ${isSelected(suggestion.base_name) ? 'text-green-700' : 'text-black'}`}>
+                    £{calculateMyShare(suggestion)}
+                  </p>
+                  <p class={`text-xs leading-tight ${isSelected(suggestion.base_name) ? 'text-green-800' : 'text-gray-500'}`}>
+                    You Pay
+                  </p>
                 </div>
               </div>
             </div>            
@@ -368,9 +376,9 @@
               <label
                 class="ml-auto flex items-center gap-2 cursor-pointer select-none"
               >
-                <span class="text-base font-semibold text-green-800"
-                  >Accept&nbsp;Group&nbsp;Buy</span
-                >
+              <span class={`text-base font-semibold ${isSelected(suggestion.base_name) ? 'text-green-800' : 'text-gray-500'}`}>
+                Accept&nbsp;Group&nbsp;Buy
+              </span>
 
                 <input
                   type="checkbox"
