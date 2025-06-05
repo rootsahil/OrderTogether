@@ -79,7 +79,6 @@ heroku-deploy:
     - pip install --upgrade pip
     - pip install -r requirements.txt
   script:
-    - python manage.py migrate
 
     # Set Supabase config vars on Heroku
     - curl https://cli-assets.heroku.com/install-ubuntu.sh | sh
