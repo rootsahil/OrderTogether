@@ -41,7 +41,6 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('users/search/', UserByNameAPI.as_view(), name='user-search'),
 
-    path('shared-carts/', SharedCartListAPI.as_view(), name='sharedcart-list'),
     path('basket-items/', BasketItemListAPI.as_view(), name='basketitem-list'),
     path('baskets/', BasketListAPI.as_view(), name='basket-list'),
     path('baskets/<uuid:pk>/', BasketDetailAPI.as_view(), name='basket-detail'),
