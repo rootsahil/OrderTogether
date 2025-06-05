@@ -1,14 +1,14 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { onMount } from "svelte";
-  import { userId, basketId } from "$lib/stores.js";
+  import { userId, basketId, cart } from "$lib/stores.js";
   import { baseURL } from "$lib/constants";
 
   let shoppingCarts = [];
-
+  let showFilterDropdown = false;
     onMount(
       async () => {
-        const superuser = await searchUsers("charlene");
+        const superuser = await searchUsers("kelly");
         userId.set(superuser.id);
         console.log(`Setting userId to: ${superuser.id}`)
         const response = await fetch(`${baseURL}/baskets/`)
@@ -22,10 +22,24 @@
 
           const data = await response.json();
           shoppingCarts = data;
+          console.log("CARTS", shoppingCarts);
         } catch (error) {
           console.error('Error fetching carts:', error);
         }
     });
+function handleFilter() {
+    showFilterDropdown = !showFilterDropdown;
+  }
+
+   function handlePotentialSavings() {
+    shoppingCarts = shoppingCarts.sort((a, b) => b.potential_savings - a.potential_savings);
+    showFilterDropdown = false;
+  }
+
+  function handleDeliveryDate() {
+    shoppingCarts = shoppingCarts.sort((a, b) => new Date(a.delivery_at) - new Date(b.delivery_at));
+    showFilterDropdown = false;
+  }
 
 function colorFor(name: string) {
     let hash = 0;
@@ -96,25 +110,67 @@ function colorFor(name: string) {
 
 <div class="min-h-screen bg-gray-50 pb-20">
   <!-- Header -->
-  <div class="bg-white shadow-sm sticky top-0 z-10">
-    <div class="px-4 py-4">
-      <div class="flex items-center justify-between">
-        <button class="p-2 -ml-2">
-          <svg
-            class="w-6 h-6"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
+ <div class="bg-white shadow-sm sticky top-0 z-10">
+  <div class="px-4 py-4">
+    <div class="flex items-center justify-between">
+      <button class="p-2 -ml-2">
+        <svg
+          class="w-6 h-6"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M15 19l-7-7 7-7"
+          />
+        </svg>
+      </button>
+      <h1 class="text-lg font-semibold text-gray-900">Flat Shopping Carts</h1>
+      <div class="flex items-center space-x-2">
+        <!-- Filter Button with Dropdown -->
+        <div class="relative">
+          <button 
+            class="p-2 rounded-lg hover:bg-gray-100 transition-colors duration-200" 
+            on:click={handleFilter}
           >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M15 19l-7-7 7-7"
-            />
-          </svg>
-        </button>
-        <h1 class="text-lg font-semibold text-gray-900">Flat Shopping Carts</h1>
+            <svg
+              class="w-6 h-6"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
+              />
+            </svg>
+          </button>
+          
+          <!-- Dropdown Menu -->
+          {#if showFilterDropdown}
+            <div class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-20">
+              <button
+                class="w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors duration-200 border-b border-gray-100"
+                on:click={handlePotentialSavings}
+              >
+                <span class="text-sm font-medium text-gray-900">Potential Savings</span>
+              </button>
+              <button
+                class="w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors duration-200"
+                on:click={handleDeliveryDate}
+              >
+                <span class="text-sm font-medium text-gray-900">Delivery Date</span>
+              </button>
+            </div>
+          {/if}
+        </div>
+        
+        <!-- Create New Cart Button -->
         <button class="p-2 -mr-2" on:click={handleCreateNewCart}>
           <svg
             class="w-6 h-6"
@@ -133,6 +189,7 @@ function colorFor(name: string) {
       </div>
     </div>
   </div>
+</div>
 
   <!-- Instructions -->
   <div class="px-4 py-4">
