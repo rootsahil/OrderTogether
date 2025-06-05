@@ -50,7 +50,7 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          delivery_at:           deliveryAtISO,   // ← only required field
+          delivery_at:             deliveryAtISO,   // ← only required field
           free_delivery_threshold: minFreeDelivery
         }),
       });
@@ -62,7 +62,8 @@
 
       const sharedCart = await r.json();
       console.log("Created shared cart:", sharedCart);
-      goto(`/sharing-cart`);     // or your target route
+      const cartId = sharedCart.id
+      goto(`/sharing-cart/${cartId}`);     // or your target route
     } catch (e) {
       error = (e as Error).message;
     } finally {
