@@ -4,7 +4,6 @@ from django.contrib.auth import get_user_model
 from decimal import Decimal
 import uuid
 
-User = get_user_model()
 
 
 class Product(models.Model):
