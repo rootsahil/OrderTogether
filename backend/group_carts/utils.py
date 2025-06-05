@@ -22,7 +22,13 @@ def rebuild_shared_items_for_base(shared_cart, base_name):
     for bi in all_bis:
         unit_qty = bi.product.unit_quantity
         qty = Decimal(bi.quantity)
-        total_units += unit_qty * qty
+        if prod.unit_label == 'g':
+            total_grams += prod.unit_quantity * qty
+        elif prod.unit_label == 'kg':
+            total_grams += (prod.unit_quantity * Decimal('1000')) * qty
+        else:
+            # Skip non-weight units
+            continue
 
     if total_units == 0:
         SharedCartItem.objects.filter(
@@ -37,6 +43,16 @@ def rebuild_shared_items_for_base(shared_cart, base_name):
         .filter(base_name=base_name, is_active=True)
         .order_by('-unit_quantity')
     )
+    sku_list = []
+    for sku in skus:
+        if sku.unit_label == 'kg':
+            grams_per_unit = sku.unit_quantity * Decimal('1000')
+        elif sku.unit_label == 'g':
+            grams_per_unit = sku.unit_quantity
+        else:
+            # Skip any non-weight SKU in this decomposition
+            continue
+        sku_list.append((grams_per_unit, sku))
 
     # 4. Greedy decomposition of total_units into SKUs
     remainder = total_units
@@ -105,7 +121,7 @@ from django.db.models import Sum, F, DecimalField
     
 def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
     """
-      • Find each (base_name, unit_label) where a bulk SKU exists and is cheaper than group‐normal.
+      • Find each (base_name, unit_label) where a bulk SKU exists and is cheaper than group-normal.
       • Compute this user’s own units, normal cost, share of bulk cost, and user savings.
     Returns a list of dicts with:
       - base_name
@@ -115,7 +131,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
       - bulk_sku_id
       - bulk_sku_name
       - bulk_cost
-      ––– plus user‐specific:
+      ––– plus user-specific:
       - user_units
       - user_normal_cost
       - user_share_of_bulk_cost
@@ -145,7 +161,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
 
 
     suggestions = []
-    # Product group eg Egg, Milk, etc.
+    # Product group e.g. Egg, Milk, etc.
     for (base_name, unit_label), group in groups.items():
         total_units = group['total_units'] or Decimal('0')
         normal_cost = group['normal_cost'] or Decimal('0.00')
@@ -155,12 +171,12 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
         if total_units == 0:
             continue
 
-        # 3) Look for exact‐match “bulk” SKU: unit_quantity == total_units
+        # 3) Look for exact-match “bulk” SKU: unit_quantity == total_units
         try:
             bulk_sku = Product.objects.get(
                 base_name=base_name,
                 unit_quantity=total_units,
-                is_active=True
+                is_active=True,
             )
             print(f"Found bulk SKU: {bulk_sku}")
         except Product.DoesNotExist:
@@ -228,6 +244,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
                 'product_name'   : str(bi.product),
                 'quantity'       : bi.quantity,
                 'subtotal'       : bi.total_price,
+                'image_url'      : bi.product.image_url,
             })
 
         # If this user had nothing in that group, skip
@@ -244,12 +261,14 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
             'unit_label'            : unit_label,
             'total_units'           : total_units,
             'normal_cost'           : normal_cost,
+
             'bulk_sku_id'           : bulk_sku.id,
             'bulk_sku_unit_quantity': bulk_sku.unit_quantity,
             'bulk_sku_name'         : str(bulk_sku),
             'bulk_cost'             : bulk_cost,
+            'bulk_sku_image_url'    : bulk_sku.image_url,
 
-            # ── user‐specific fields ─────────────────────────────────────────────────
+            # ── user-specific fields ─────────────────────────────────────────────────
             'user_units'            : user_units,
             'user_normal_cost'      : user_normal_cost,
             'user_share_of_bulk_cost': share_of_bulk_cost.quantize(Decimal('0.01')),

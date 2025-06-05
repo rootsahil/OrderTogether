@@ -15,6 +15,7 @@
     let remainingSharedItems = [];
     let currentStep = 3; 
     const totalSteps = 4;
+    const free_delivery_threshold = 40;
 
 
     $: myBasket = participants.find(p => p.id === $basketId);
@@ -250,7 +251,7 @@
     }
  
     // threshold flag
-    $: thresholdMet = $cart ? $cart.total_amount >= $cart.free_delivery_threshold : false;
+    $: thresholdMet = $cart ? $cart.total_amount >= free_delivery_threshold : false;
 
 
     function goBack() {
@@ -327,9 +328,9 @@
  
       <p class="text-sm">
         <span class="{ thresholdMet ? 'text-green-600' : 'text-red-600' } font-medium">
-          £{($cart).free_delivery_threshold} for free delivery
+          £{free_delivery_threshold} for free delivery
         </span>
-        <span class="text-gray-600"> – {thresholdMet ? 'target met' : '£' + ($cart.free_delivery_threshold - $cart.total_amount).toFixed(2) + ' to go'}</span>
+        <span class="text-gray-600"> – {thresholdMet ? 'target met' : '£' + (free_delivery_threshold - $cart.total_amount).toFixed(2) + ' to go'}</span>
       </p>
  
       <div class="flex items-center space-x-2 mt-2">
@@ -339,7 +340,7 @@
       </div>
  
       <p class="text-sm text-gray-500 mt-2">
-        Order date: {formatDate($cart.order_date)}
+        Order date: {formatDate($cart.order_at)}
       </p>
       <p class="text-sm text-gray-700 font-medium mt-1">
         Shopping Cart total: £{($cart.total_amount || 0).toFixed(2)}

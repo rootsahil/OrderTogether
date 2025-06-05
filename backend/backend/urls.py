@@ -17,7 +17,7 @@ Including another URLconf
 # urls.py
 from django.urls import path
 from group_carts.views import (
-    SharedCartListAPI,
+    SharedCartListCreateAPI,
     SharedCartDetailAPI,
     SharedCartSuggestionsAPI,
     SharedCartRebuildAPI,
@@ -32,7 +32,8 @@ from group_carts.views import (
     AddPickupVolunteerAPI,
     RemovePickupVolunteerAPI,
     UserByNameAPI,
-    SimulateRebuildSharedItemsAPI
+    SimulateRebuildSharedItemsAPI,
+    SharedCartListAPI,
 )
 from django.contrib import admin
 
@@ -46,6 +47,8 @@ urlpatterns = [
     path('baskets/<uuid:pk>/', BasketDetailAPI.as_view(), name='basket-detail'),
     path('baskets/<uuid:pk>/items', BasketItemsByBasketAPI.as_view(), name="items-by-basket"),
     path('basket-items/<uuid:pk>/', BasketItemDetailAPI.as_view(), name='basketitem-detail'),
+
+    path('shared-carts/', SharedCartListCreateAPI.as_view(), name='sharedcart-list'),
     path('shared-carts/<uuid:pk>/', SharedCartDetailAPI.as_view(), name='sharedcart-detail'),
     path('shared-cart/<uuid:pk>/baskets/', SharedCartBasketsAPI.as_view(), name='shared-cart-baskets-api'),
     path('shared-carts/<uuid:pk>/suggestions/', SharedCartSuggestionsAPI.as_view(), name='sharedcart-suggestions'),

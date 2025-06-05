@@ -2,17 +2,35 @@ from django.db import models
 from django.core.validators import MinValueValidator
 from django.contrib.auth import get_user_model 
 from decimal import Decimal
+from datetime import datetime, timedelta, time   
+from django.utils import timezone
 import uuid
 
+# Utility functions for default values
+def default_delivery_time():
+    tomorrow = timezone.now().date() + timedelta(days=1)
+    return timezone.make_aware(
+        timezone.datetime.combine(tomorrow, timezone.datetime.min.time().replace(hour=12))
+    )
+
+def default_order_time():
+    # Default order time is 12:00 noon the day before delivery
+    delivery_local = default_delivery_time()
+    cutoff_date = (delivery_local - timedelta(days=1)).date()
+    return timezone.make_aware(
+        datetime.combine(cutoff_date, time(12, 0)),
+        delivery_local.tzinfo
+    )
 
 
+# Models for products, individual baskets and group carts 
 class Product(models.Model):
     """
     Single table holding every SKU.
     - `base_name` is the “group” or “family” (e.g. “Chicken breast”).
     - `unit_quantity` + `unit_label` define the package size (e.g. 500 g, 1 kg, 1 pc).
     - `base_price` is the price for exactly one of this SKU.
-    - `can_share=True` means this SKU can participate in group‐buy aggregation.
+    - `can_share=True` means this SKU can participate in group-buy aggregation.
     """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
@@ -43,11 +61,11 @@ class Product(models.Model):
 
 class SharedCart(models.Model):
     """
-    Represents a group‐order “container” to which multiple IndividualBaskets belong.
+    Represents a group-order “container” to which multiple IndividualBaskets belong.
     """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    name = models.CharField(max_length=200)
-    order_date = models.DateField()
+    delivery_at = models.DateTimeField(default=default_delivery_time)
+    order_at = models.DateTimeField(editable=False, default=default_order_time)
     free_delivery_threshold = models.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -59,7 +77,6 @@ class SharedCart(models.Model):
 
     # (Optional denormalizations—can compute on the fly instead)
     total_amount = models.FloatField(default=0.0)
-    has_free_delivery = models.BooleanField(default=False)
     potential_savings = models.FloatField(default=0.0)
     pickup_volunteers = models.ManyToManyField(
         get_user_model(),
@@ -94,6 +111,25 @@ class SharedCart(models.Model):
             # Add any other logic here (e.g., sending notifications)
             return True
         return False # Already confirmed or unable to confirm
+
+    def save(self, *args, **kwargs):
+        if self.delivery_at:
+            # Make sure we are working with an aware datetime
+            delivery_local = timezone.localtime(self.delivery_at)
+
+            # One day before, but with the same tzinfo
+            cutoff_date = (delivery_local - timedelta(days=1)).date()
+            noon = datetime.combine(cutoff_date, time(12, 0))
+            self.order_at = timezone.make_aware(noon, delivery_local.tzinfo)
+
+        super().save(*args, **kwargs)
+    
+    @property
+    def has_free_delivery(self) -> bool:
+        return self.total_amount >= self.free_delivery_threshold
+
+    def __str__(self):
+        return f"{self.delivery_at}"
 
 
 class SharedCartItem(models.Model):
@@ -132,7 +168,6 @@ class IndividualBasket(models.Model):
     We keep these intact for history and in order to let users pull out or see their own items.
     """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    # user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='baskets')
     user = models.ForeignKey(     #   every basket row points to *one* user row
         get_user_model(),         #   (many-to-one relationship)
         null=True,  #   null=True allows for anonymous users
@@ -168,6 +203,13 @@ class IndividualBasket(models.Model):
     @property
     def item_count(self):
         return sum(item.quantity for item in self.basket_items.all())
+    
+    @property
+    def items(self):
+        """
+        Returns a list of BasketItem objects in this basket.
+        """
+        return (str(item) for item in self.basket_items.all())
 
 
 class BasketItem(models.Model):

@@ -6,12 +6,40 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = get_user_model()
         fields = '__all__'  # or list fields explicitly
+        
+User = get_user_model() 
+
+class AvatarUserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model  = User
+        fields = ("id", "username")  
 
 class SharedCartSerializer(serializers.ModelSerializer):
+    users = serializers.SerializerMethodField()
+
     class Meta:
-        model = SharedCart
-        fields = '__all__'  # or list fields explicitly
-        read_only_fields = ('confirmed_at',) # confirmed_at is set by the server
+        model  = SharedCart
+        fields = (
+            "id", "delivery_at", "order_at",
+            "total_amount", "has_free_delivery",
+            "potential_savings",
+            "users",                          # ← the new list
+        )
+
+    def get_users(self, cart):
+        """
+        Return distinct users that have at least one basket in this cart.
+        """
+        qs = (cart.individualbasket_set            # FK default related_name
+                    .select_related("user")
+                    .exclude(user__isnull=True)
+                    .values_list("user", flat=True)
+                    .distinct())
+        users = User.objects.filter(id__in=qs)
+        print(f"Serializing cart {cart.id}, users: {list(users.values_list('username', flat=True))}")
+        return AvatarUserSerializer(users, many=True).data
+
+    
 
 class BasketItemSerializer(serializers.ModelSerializer):
     class Meta:
