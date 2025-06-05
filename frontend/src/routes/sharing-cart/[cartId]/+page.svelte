@@ -2,8 +2,9 @@
     import { goto } from "$app/navigation";
     import { page } from "$app/state";
     import { base } from "$app/paths";
-    import { acceptedSavings, basketId, baseURL, cart, userId} from "$lib/stores"
+    import { acceptedSavings, basketId,cart, userId} from "$lib/stores"
     import { get } from 'svelte/store';
+    import { baseURL } from "$lib/constants";
     import { onMount } from 'svelte';
     $: cartId = page?.params?.cartId  
     let user_basket = [];
