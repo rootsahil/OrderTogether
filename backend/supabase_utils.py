@@ -1,8 +1,9 @@
+import os
 import requests
 from django.conf import settings
 
-SUPABASE_URL = settings.SUPABASE_URL
-SUPABASE_KEY = settings.SUPABASE_KEY
+SUPABASE_URL = os.environ['SUPABASE_URL']
+SUPABASE_KEY = os.environ['SUPABASE_KEY']
 
 headers = {
     "apikey": SUPABASE_KEY,
