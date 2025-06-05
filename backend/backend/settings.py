@@ -41,15 +41,15 @@ else:
 
 
 # ENVIRONMENT VARIABLES
-env = environ.Env()
-environ.Env.read_env(env_file=os.path.join(BASE_DIR, ".env"))
+# env = environ.Env()
+# environ.Env.read_env(env_file=os.path.join(BASE_DIR, ".env"))
 
-SUPABASE_URL = env('SUPABASE_URL')
-SUPABASE_KEY = env('SUPABASE_KEY')
+SUPABASE_URL = os.environ['SUPABASE_URL']
+SUPABASE_KEY = os.environ['SUPABASE_KEY']
 
-SUPABASE_USER= env('SUPABASE_USER')
-SUPABASE_PASSWORD = env('SUPABASE_PASSWORD')
-SUPABASE_HOST = env('SUPABASE_HOST')
+SUPABASE_USER = os.environ['SUPABASE_USER']
+SUPABASE_PASSWORD = os.environ['SUPABASE_PASSWORD']
+SUPABASE_HOST = os.environ['SUPABASE_HOST']
 
 
 # Application definition
