@@ -28,12 +28,17 @@ from group_carts.views import (
     BasketDetailAPI,
     BasketItemsByBasketAPI,
     SharedCartBasketsAPI,
-    SharedCartItemsListAPI
+    SharedCartItemsListAPI,
+    AddPickupVolunteerAPI,
+    RemovePickupVolunteerAPI,
+    UserByNameAPI
 )
 from django.contrib import admin
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('users/search/', UserByNameAPI.as_view(), name='user-search'),
+
     path('shared-carts/', SharedCartListAPI.as_view(), name='sharedcart-list'),
     path('basket-items/', BasketItemListAPI.as_view(), name='basketitem-list'),
     path('baskets/', BasketListAPI.as_view(), name='basket-list'),
@@ -45,5 +50,7 @@ urlpatterns = [
     path('shared-carts/<uuid:pk>/suggestions/', SharedCartSuggestionsAPI.as_view(), name='sharedcart-suggestions'),
     path('shared-carts/<uuid:pk>/rebuild/', SharedCartRebuildAPI.as_view(), name='sharedcart-rebuild'),
     path('shared-carts/<uuid:pk>/checkout/', SharedCartCheckoutAPI.as_view(), name='sharedcart-checkout'),
+    path('shared-carts/<uuid:cart_id>/volunteers/add/', AddPickupVolunteerAPI.as_view(), name='add-pickup-volunteer'),
+    path('shared-carts/<uuid:cart_id>/volunteers/remove/', RemovePickupVolunteerAPI.as_view(), name='remove-pickup-volunteer'),
     path('shared-carts/<uuid:pk>/shared-items/', SharedCartItemsListAPI.as_view(), name='sharedcart-items'),
 ]

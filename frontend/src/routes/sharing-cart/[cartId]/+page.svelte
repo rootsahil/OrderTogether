@@ -2,20 +2,10 @@
     import { goto } from "$app/navigation";
     import { page } from "$app/state";
     import { base } from "$app/paths";
-    import { acceptedSavings, basketId, baseURL} from "$lib/stores"
+    import { acceptedSavings, basketId, baseURL, cart, userId} from "$lib/stores"
     import { get } from 'svelte/store';
     import { onMount } from 'svelte';
     $: cartId = page?.params?.cartId  
-    // Mocked cart data
-    let cart = {
-      id: 1,
-      name: "Shopping Cart 1",
-      freeDeliveryThreshold: 40.00,
-      currentTotal: 48.73,
-      pickupVolunteer: "Volunteer",
-      orderDate: "2025-05-20",
-     
-    };
     let user_basket = [];
     let other_baskets = [];
     let participants = [];
@@ -26,6 +16,10 @@
     $: otherParticipants = participants.filter(p => p.id !== $basketId);
 
     onMount(async () => {
+        const fetchedCart = await (await fetch(`${baseURL}/shared-carts/${cartId}/`)).json();
+        cart.set(fetchedCart); // <-- this triggers reactivity
+
+        console.log("CART:",$cart, "amount", $cart.total_amount);
         await createSharedViewForUser($basketId);
         const all_baskets = await (await fetch (`${baseURL}/shared-cart/${cartId}/baskets`)).json();
         other_baskets = all_baskets.filter(basket => basket.id != $basketId);
@@ -39,7 +33,7 @@
         
         try {
           const res = await fetch(`${baseURL}/shared-carts/${cartId}/shared-items/`);
-          if (!res.ok) throw new Error("Failed to fetch initial shared cart items");
+          if (!res.ok) throw new Error("Failed to fetch initial shared $cart items");
 
           const items = await res.json();
 
@@ -60,6 +54,7 @@
 
 
     }
+
     async function rebuildSharedItemsFromAcceptedSavings() {
       const suggestions = get(acceptedSavings);
 
@@ -105,7 +100,7 @@
         });
 
         if (!response.ok) {
-          throw new Error('Failed to update cart');
+          throw new Error('Failed to update $cart');
         }
 
         const data = await response.json();
@@ -169,6 +164,16 @@
 
       participants = participants;
     }
+    async function handleVolunteer(){
+      console.log(`Adding user ${$userId}`)
+      const res = await fetch(`${baseURL}/shared-carts/${cartId}/volunteers/add/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: $userId })
+      })
+      const data = await res.json()
+      console.log("Added volunteer:", data)
+    }
     function formatDate(d) {
       const date = new Date(d);
       return date.toLocaleDateString("en-GB", {
@@ -179,7 +184,7 @@
     }
  
     // threshold flag
-    $: thresholdMet = cart.currentTotal >= cart.freeDeliveryThreshold;
+    $: thresholdMet = $cart ? $cart.total_amount >= $cart.free_delivery_threshold : false;
 
 
     function goBack() {
@@ -208,26 +213,28 @@
  
     <!-- Cart Summary -->
     <div class="bg-white rounded-xl shadow p-4 mx-4 mt-4">
-      <h2 class="text-base font-medium text-gray-900 mb-2">{cart.name}</h2>
+      <h2 class="text-base font-medium text-gray-900 mb-2">{$cart.name}</h2>
  
       <p class="text-sm">
         <span class="{ thresholdMet ? 'text-green-600' : 'text-red-600' } font-medium">
-          £{cart.freeDeliveryThreshold.toFixed(2)} for free delivery
+          £{($cart).free_delivery_threshold} for free delivery
         </span>
-        <span class="text-gray-600"> – {thresholdMet ? 'target met' : '£' + (cart.freeDeliveryThreshold - cart.currentTotal).toFixed(2) + ' to go'}</span>
+        <span class="text-gray-600"> – {thresholdMet ? 'target met' : '£' + ($cart.free_delivery_threshold - $cart.total_amount).toFixed(2) + ' to go'}</span>
       </p>
  
       <div class="flex items-center space-x-2 mt-2">
         <span class="text-sm text-gray-600">Pickup:</span>
-        <span class="px-3 py-1 bg-pink-50 text-pink-600 rounded-lg font-medium">{cart.pickupVolunteer}</span>
+        <button class="px-3 py-1 bg-pink-50 text-pink-600 rounded-lg font-medium" on:click={handleVolunteer}> Volunteer</button>
+        
       </div>
  
       <p class="text-sm text-gray-500 mt-2">
-        Order date: {formatDate(cart.orderDate)}
+        Order date: {formatDate($cart.order_date)}
       </p>
       <p class="text-sm text-gray-700 font-medium mt-1">
-        Shopping Cart total: £{cart.currentTotal.toFixed(2)}
+        Shopping Cart total: £{($cart.total_amount || 0).toFixed(2)}
       </p>
+
     </div>
     <!-- My Basket (always shown) -->
     {#if myBasket}

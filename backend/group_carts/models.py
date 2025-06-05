@@ -4,6 +4,8 @@ from django.contrib.auth import get_user_model
 from decimal import Decimal
 import uuid
 
+User = get_user_model()
+
 
 class Product(models.Model):
     """
@@ -60,9 +62,27 @@ class SharedCart(models.Model):
     total_amount = models.FloatField(default=0.0)
     has_free_delivery = models.BooleanField(default=False)
     potential_savings = models.FloatField(default=0.0)
-
+    pickup_volunteers = models.ManyToManyField(
+        get_user_model(),
+        blank=True,
+        related_name='pickup_carts',
+        help_text="Users who are willing to pick up this cart"
+    )
     def __str__(self):
         return f"{self.name} - {self.order_date}"
+    
+    def add_pickup_volunteer(self, user):
+        self.pickup_volunteers.add(user)
+    
+    def remove_pickup_volunteer(self, user):
+        self.pickup_volunteers.remove(user)
+    
+    def get_pickup_volunteers(self):
+        return self.pickup_volunteers.all()
+    
+    def has_pickup_volunteers(self):
+        return self.pickup_volunteers.exists()
+
     
     def confirm_order(self):
         """Sets the order as confirmed."""

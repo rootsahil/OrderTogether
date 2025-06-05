@@ -1,11 +1,17 @@
 # serializers.py
 from rest_framework import serializers
 from .models import SharedCart, BasketItem, IndividualBasket, Product, SharedCartItem
+from django.contrib.auth import get_user_model
+class UserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = get_user_model()
+        fields = '__all__'  # or list fields explicitly
+
 class SharedCartSerializer(serializers.ModelSerializer):
     class Meta:
         model = SharedCart
         fields = '__all__'  # or list fields explicitly
-        ead_only_fields = ('confirmed_at',) # confirmed_at is set by the server
+        read_only_fields = ('confirmed_at',) # confirmed_at is set by the server
 
 class BasketItemSerializer(serializers.ModelSerializer):
     class Meta:

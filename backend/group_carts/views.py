@@ -4,10 +4,11 @@ from rest_framework import generics, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
+from django.contrib.auth import get_user_model
 from decimal import Decimal
 
 from .models import SharedCart, SharedCartItem, BasketItem, IndividualBasket
-from .serializers import SharedCartSerializer, BasketItemSerializer, BasketSerializer, ProductSerializer, SharedCartItemSerializer
+from .serializers import SharedCartSerializer, BasketItemSerializer, BasketSerializer, ProductSerializer, SharedCartItemSerializer, UserSerializer
 
 # Import our utils
 from group_carts.utils import (
@@ -16,6 +17,14 @@ from group_carts.utils import (
     get_checkout_lines_for_shared_cart
 )
 
+User = get_user_model()
+class UserByNameAPI(generics.ListAPIView):
+   serializer_class = UserSerializer  # You'll need to create this
+   
+   def get_queryset(self):
+       name = self.request.query_params.get('name', '')
+       User = get_user_model()
+       return User.objects.filter(username__icontains=name)
 class BasketListAPI(generics.ListAPIView):
     queryset = IndividualBasket.objects.all()
     serializer_class = BasketSerializer
@@ -155,3 +164,85 @@ class SharedCartCheckoutAPI(APIView):
             'shared_items': shared_data,
             'leftover_items': leftover_data,
         })
+    
+# Add user as pickup volunteer
+class AddPickupVolunteerAPI(generics.CreateAPIView):
+    """
+    POST: Add a user as pickup volunteer to a cart
+    URL: /carts/{cart_id}/volunteers/add/
+    Body: {"user_id": 123}
+    """
+    queryset = SharedCart.objects.all()
+    serializer_class = SharedCartSerializer
+    lookup_url_kwarg = 'cart_id'
+    
+    def create(self, request, *args, **kwargs):
+        cart = self.get_object()
+        user_id = request.data.get('user_id')
+        
+        if not user_id:
+            return Response({'error': 'user_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            user = User.objects.get(id=user_id)
+        except User.DoesNotExist:
+            return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
+        
+        # Check if user is already a volunteer
+        print(f"Pickup volunteers for this cart {cart.id}, {cart.pickup_volunteers}")
+        if cart.pickup_volunteers.filter(id=user.id).exists():
+            return Response({
+                'message': 'User is already a pickup volunteer for this cart',
+                'cart_id': str(cart.id)
+            }, status=status.HTTP_200_OK)
+        
+        # Add user as volunteer
+        cart.add_pickup_volunteer(user)
+        
+        return Response({
+            'message': f'User {user.username} added as pickup volunteer',
+            'cart_id': str(cart.id),
+            'user_id': user.id,
+            'volunteer_count': cart.pickup_volunteers.count()
+        }, status=status.HTTP_201_CREATED)
+
+# Remove user from pickup volunteers
+class RemovePickupVolunteerAPI(generics.DestroyAPIView):
+    """
+    DELETE: Remove a user from pickup volunteers
+    URL: /carts/{cart_id}/volunteers/remove/
+    Body: {"user_id": 123}
+    """
+    queryset = SharedCart.objects.all()
+    serializer_class = SharedCartSerializer
+    lookup_url_kwarg = 'cart_id'
+    
+    def destroy(self, request, *args, **kwargs):
+        cart = self.get_object()
+        user_id = request.data.get('user_id')
+        
+        if not user_id:
+            return Response({'error': 'user_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            user = User.objects.get(id=user_id)
+        except User.DoesNotExist:
+            return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
+        
+        # Check if user is actually a volunteer
+        if not cart.pickup_volunteers.filter(id=user.id).exists():
+            return Response({
+                'error': 'User is not a pickup volunteer for this cart'
+            }, status=status.HTTP_404_NOT_FOUND)
+        
+        # Remove user from volunteers
+        cart.remove_pickup_volunteer(user)
+        
+        return Response({
+            'message': f'User {user.username} removed from pickup volunteers',
+            'cart_id': str(cart.id),
+            'user_id': user.id,
+            'volunteer_count': cart.pickup_volunteers.count()
+        }, status=status.HTTP_200_OK)
+
+
