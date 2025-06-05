@@ -208,10 +208,10 @@ class AddPickupVolunteerAPI(generics.CreateAPIView):
         
         # Add user as volunteer
         cart.add_pickup_volunteer(user)
-        
+        print("Sucessfully added pickup volunteer.")
         return Response({
             'message': f'User {user.username} added as pickup volunteer',
-            'cart_id': str(cart.id),
+            'cart': SharedCartSerializer(cart).data,
             'user_id': user.id,
             'volunteer_count': cart.pickup_volunteers.count()
         }, status=status.HTTP_201_CREATED)

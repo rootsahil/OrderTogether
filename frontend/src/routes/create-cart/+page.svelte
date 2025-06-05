@@ -39,7 +39,8 @@
   /* ────────── submit ────────── */
   async function createSharedCart() {
     if (loading || basket.length === 0) return;
-    loading = true; error = "";
+    loading = true; 
+    error = "";
 
     /* Build delivery_at = user date + chosen/ default time */
     const deliveryAtISO = new Date(`${deliveryDate}T${deliveryTime || "12:00"}`)

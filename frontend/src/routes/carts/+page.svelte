@@ -2,6 +2,7 @@
   import { goto } from "$app/navigation";
   import { onMount } from "svelte";
   import { userId, basketId, cart } from "$lib/stores.js";
+  import AvatarRow  from "$lib/AvatarRow.svelte";
   import { baseURL } from "$lib/constants";
 
   let shoppingCarts = [];
@@ -41,15 +42,6 @@ function handleFilter() {
     showFilterDropdown = false;
   }
 
-function colorFor(name: string) {
-    let hash = 0;
-    for (let i = 0; i < name.length; i++) {
-      hash = name.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    const hue = Math.abs(hash) % 360;
-    // keep saturation/lightness fixed so all circles look similar in brightness
-    return `hsl(${hue}, 80%, 80%)`;
-  }
   async function searchUsers(name) {
     const res = await fetch(`${baseURL}/users/search/?name=${name}`)
     const data = await res.json()
@@ -202,35 +194,9 @@ function colorFor(name: string) {
   <div class="px-4 space-y-4">
     {#each shoppingCarts as cart (cart.id)}
     <div class="relative bg-white rounded-xl shadow-sm p-4 transition-all duration-200 hover:shadow-md">
-      <!-- AVATAR ROW: first letters of each username -->
-      <div class="absolute top-5 right-3 flex -space-x-2">
-        <div class="absolute top-3 right-3 flex -space-x-2">
-          {#each cart.users.slice(0, 2) as u}
-            <div
-              class="w-8 h-8 rounded-full border-2 border-white
-                     flex items-center justify-center
-                     text-sm font-medium text-gray-800"
-              title={u.username}
-              style="background-color: {colorFor(u.username)}"
-            >
-              {u.username.charAt(0).toUpperCase()}
-            </div>
-          {/each}
-        
-          {#if cart.users.length > 2}
-            <div
-              class="w-8 h-8 rounded-full border-2 border-white
-                     flex items-center justify-center
-                     text-sm font-medium text-gray-800 bg-gray-400"
-              title="+{cart.users.length - 2} more"
-            >
-              +{cart.users.length - 2}
-            </div>
-          {/if}
-        </div>
-      </div>
         <!-- Header Row -->
         <div class="flex items-center justify-between mb-3">
+
           <div class="flex items-center space-x-3">
             <div
               class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center"
@@ -261,8 +227,10 @@ function colorFor(name: string) {
               </h3>
             </div>
           </div>
-        </div>
+          <AvatarRow users={cart.users} />
 
+        </div>
+      
         <!-- Details Row -->
         <div class="grid grid-cols-4 gap-4 mb-4">
           <!-- Current Total -->

@@ -16,13 +16,14 @@ class AvatarUserSerializer(serializers.ModelSerializer):
 
 class SharedCartSerializer(serializers.ModelSerializer):
     users = serializers.SerializerMethodField()
+    pickup_volunteers = AvatarUserSerializer(many=True, read_only=True)  # Direct nested serializer
 
     class Meta:
         model  = SharedCart
         fields = (
             "id", "delivery_at", "order_at",
             "total_amount", "has_free_delivery",
-            "potential_savings",
+            "potential_savings", "pickup_volunteers",
             "users",                          # ← the new list
         )
 
@@ -39,7 +40,7 @@ class SharedCartSerializer(serializers.ModelSerializer):
         print(f"Serializing cart {cart.id}, users: {list(users.values_list('username', flat=True))}")
         return AvatarUserSerializer(users, many=True).data
 
-    
+
 
 class BasketItemSerializer(serializers.ModelSerializer):
     class Meta:

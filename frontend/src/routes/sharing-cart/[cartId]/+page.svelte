@@ -2,10 +2,11 @@
     import { goto } from "$app/navigation";
     import { page } from "$app/state";
     import { base } from "$app/paths";
-    import { acceptedSavings, basketId,cart, userId} from "$lib/stores"
+    import { acceptedSavings, basketId, cart, userId} from "$lib/stores"
     import { get } from 'svelte/store';
     import { baseURL } from "$lib/constants";
     import { onMount } from 'svelte';
+    import AvatarRow from "$lib/AvatarRow.svelte";
     $: cartId = page?.params?.cartId  
     let user_basket = [];
     let other_baskets = [];
@@ -240,7 +241,11 @@
         body: JSON.stringify({ user_id: $userId })
       })
       const data = await res.json()
-      console.log("Added volunteer:", data)
+      console.log(data);
+      if (res.status == 201){
+        cart.set(data.cart)
+      }
+      console.log("New cart:", $cart.pickup_volunteers)
     }
     function formatDate(d) {
       const date = new Date(d);
@@ -334,10 +339,16 @@
         <span class="text-gray-600"> – {thresholdMet ? 'target met' : '£' + (free_delivery_threshold - $cart.total_amount).toFixed(2) + ' to go'}</span>
       </p>
  
-      <div class="flex items-center space-x-2 mt-2">
-        <span class="text-sm text-gray-600">Pickup:</span>
-        <button class="px-3 py-1 bg-pink-50 text-pink-600 rounded-lg font-medium" on:click={handleVolunteer}> Volunteer</button>
-        
+      <div class="flex items-center space-x-2 mt-2 justify-between">
+        <div>
+           <span class="text-sm text-gray-600">Pickup:</span>
+          <button class="px-3 py-1 bg-pink-50 text-pink-600 rounded-lg font-medium" on:click={handleVolunteer}> Volunteer</button>
+        </div>
+        <div class="flex items-center">
+            <span  class="text-sm text-gray-600"> Current Volunteers: </span> 
+            <AvatarRow users={$cart.pickup_volunteers}/>
+        </div>
+      
       </div>
  
       <p class="text-sm text-gray-500 mt-2">
