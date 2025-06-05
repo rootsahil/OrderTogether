@@ -10,7 +10,7 @@
       return `${n / g}/${d / g}`;
     }
   
-    // Mocked shared‐purchase data
+    // Mocked shared-purchase data
     let sharedProducts = [
       {
         id: 'pork',

@@ -30,7 +30,7 @@ def rebuild_shared_items_for_base(shared_cart, base_name):
         elif prod.unit_label == 'kg':
             total_grams += (prod.unit_quantity * Decimal('1000')) * qty
         else:
-            # Skip non‐weight units
+            # Skip non-weight units
             continue
 
     # If nothing shareable remains, simply delete any old SharedCartItem rows and return
@@ -54,7 +54,7 @@ def rebuild_shared_items_for_base(shared_cart, base_name):
         elif sku.unit_label == 'g':
             grams_per_unit = sku.unit_quantity
         else:
-            # Skip any non‐weight SKU in this decomposition
+            # Skip any non-weight SKU in this decomposition
             continue
         sku_list.append((grams_per_unit, sku))
 
@@ -127,7 +127,7 @@ from django.db.models import Sum, F, DecimalField
     
 def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
     """
-      • Find each (base_name, unit_label) where a bulk SKU exists and is cheaper than group‐normal.
+      • Find each (base_name, unit_label) where a bulk SKU exists and is cheaper than group-normal.
       • Compute this user’s own units, normal cost, share of bulk cost, and user savings.
     Returns a list of dicts with:
       - base_name
@@ -137,7 +137,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
       - bulk_sku_id
       - bulk_sku_name
       - bulk_cost
-      ––– plus user‐specific:
+      ––– plus user-specific:
       - user_units
       - user_normal_cost
       - user_share_of_bulk_cost
@@ -175,7 +175,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
         if total_units == 0:
             continue
 
-        # 3) Look for exact‐match “bulk” SKU: unit_quantity == total_units
+        # 3) Look for exact-match “bulk” SKU: unit_quantity == total_units
         try:
             bulk_sku = Product.objects.get(
                 base_name=base_name,
@@ -268,7 +268,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
             'bulk_cost'             : bulk_cost,
             'bulk_sku_image_url'    : bulk_sku.image_url,
 
-            # ── user‐specific fields ─────────────────────────────────────────────────
+            # ── user-specific fields ─────────────────────────────────────────────────
             'user_units'            : user_units,
             'user_normal_cost'      : user_normal_cost,
             'user_share_of_bulk_cost': share_of_bulk_cost.quantize(Decimal('0.01')),
