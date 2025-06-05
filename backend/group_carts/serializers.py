@@ -1,8 +1,12 @@
 # serializers.py
 from rest_framework import serializers
+from .models import SharedCart, BasketItem, IndividualBasket, Product, SharedCartItem
 from django.contrib.auth import get_user_model
-from .models import SharedCart, BasketItem, IndividualBasket, Product
-
+class UserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = get_user_model()
+        fields = '__all__'  # or list fields explicitly
+        
 User = get_user_model() 
 
 class AvatarUserSerializer(serializers.ModelSerializer):
@@ -47,18 +51,14 @@ class ProductSerializer(serializers.ModelSerializer):
         fields = '__all__'  # or list fields explicitly
 
 
-# class BasketSerializer(serializers.ModelSerializer):
-#     class Meta:
-#         model = IndividualBasket  # Assuming IndividualBasket is the model for baskets
-#         fields = '__all__'  # or list fields explicitly
-
 class BasketSerializer(serializers.ModelSerializer):
-    # show the username as plain text
-    user = serializers.SlugRelatedField(
-        read_only=True,
-        slug_field='username'
-    )
+    user = serializers.StringRelatedField()  # Uses the User model's __str__ method
 
     class Meta:
-        model  = IndividualBasket
-        fields = ('id', 'name', 'user', 'total_amount', 'items', 'item_count', 'is_active')
+        model = IndividualBasket  # Assuming IndividualBasket is the model for baskets
+        fields = '__all__'  # or list fields explicitly
+
+class SharedCartItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SharedCartItem
+        fields = '__all__'  # Or list fields explicitly if needed

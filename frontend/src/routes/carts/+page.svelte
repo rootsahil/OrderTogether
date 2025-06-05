@@ -6,24 +6,28 @@
 
   let shoppingCarts = [];
 
-  onMount(async () => {
-    const response = await fetch(`${baseURL}/baskets/`);
-    const data = await response.json();
-    basketId.set(data[0].id); // Set the first basket ID as default TODO: add user id
-    console.log("Basket ID set:", $basketId);
-    try {
-      const response = await fetch(`${baseURL}/shared-carts/`);
-      console.log(response);
-      if (!response.ok) throw new Error("Failed to fetch carts");
+    onMount(
+      async () => {
+        const superuser = await searchUsers("kelly");
+        userId.set(superuser.id);
+        console.log(`Setting userId to: ${superuser.id}`)
+        const response = await fetch(`${baseURL}/baskets/`)
+        const data = await response.json();
+        basketId.set(data[0].id); // Set the first basket ID as default TODO: add user id
+        console.log('Basket ID set:', $basketId);
+        try {
+          const response = await fetch(`${baseURL}/shared-carts/`);
+          console.log(response)
+          if (!response.ok) throw new Error('Failed to fetch carts');
 
-      const data = await response.json();
-      shoppingCarts = data;
-    } catch (error) {
-      console.error("Error fetching carts:", error);
-    }
-  });
+          const data = await response.json();
+          shoppingCarts = data;
+        } catch (error) {
+          console.error('Error fetching carts:', error);
+        }
+    });
 
-  function colorFor(name: string) {
+function colorFor(name: string) {
     let hash = 0;
     for (let i = 0; i < name.length; i++) {
       hash = name.charCodeAt(i) + ((hash << 5) - hash);
@@ -32,7 +36,12 @@
     // keep saturation/lightness fixed so all circles look similar in brightness
     return `hsl(${hue}, 80%, 80%)`;
   }
-
+  async function searchUsers(name) {
+    const res = await fetch(`${baseURL}/users/search/?name=${name}`)
+    const data = await res.json()
+    console.log("Users found:", data)
+    return data[0]
+  }
   async function updateCartField(cartId, fieldName, value) {
     try {
       const response = await fetch(`${baseURL}/shared-carts/${cartId}/`, {

@@ -5,10 +5,11 @@ from django.db.models import Prefetch
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
+from django.contrib.auth import get_user_model
 from decimal import Decimal
 
 from .models import SharedCart, SharedCartItem, BasketItem, IndividualBasket
-from .serializers import SharedCartSerializer, BasketItemSerializer, BasketSerializer, ProductSerializer
+from .serializers import SharedCartSerializer, BasketItemSerializer, BasketSerializer, ProductSerializer, SharedCartItemSerializer, UserSerializer
 
 # Import our utils
 from group_carts.utils import (
@@ -17,12 +18,20 @@ from group_carts.utils import (
     get_checkout_lines_for_shared_cart
 )
 
-
+User = get_user_model()
+class UserByNameAPI(generics.ListAPIView):
+   serializer_class = UserSerializer  # You'll need to create this
+   
+   def get_queryset(self):
+       name = self.request.query_params.get('name', '')
+       User = get_user_model()
+       return User.objects.filter(username__icontains=name)
 class BasketListAPI(generics.ListAPIView):
     queryset = IndividualBasket.objects.all()
     serializer_class = BasketSerializer
 
 class BasketDetailAPI(generics.RetrieveUpdateDestroyAPIView):
+    
     queryset = IndividualBasket.objects.all()
     serializer_class = BasketSerializer
 
@@ -49,6 +58,24 @@ class BasketItemsByBasketAPI(APIView):
         
         return Response(data)
     
+class SharedCartBasketsAPI(APIView):
+   
+    def get(self, request, pk):
+        shared_cart = get_object_or_404(SharedCart, pk=pk)
+        
+        # Get all active baskets for this shared cart
+        baskets = IndividualBasket.objects.filter(
+            shared_cart=shared_cart,
+            is_active=True
+        ).order_by('-updated_at')
+        
+        serializer = BasketSerializer(baskets, many=True)
+        
+        return Response(serializer.data)
+class SharedCartListAPI(generics.ListAPIView):
+    queryset = SharedCart.objects.all()
+    serializer_class = SharedCartSerializer
+
 class SharedCartListCreateAPI(generics.ListCreateAPIView):
     serializer_class = SharedCartSerializer
     queryset = (
@@ -96,7 +123,13 @@ class SharedCartRebuildAPI(APIView):
         rebuild_shared_items_for_base(shared_cart, base_name)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-
+class SharedCartItemsListAPI(APIView):
+    def get(self, request, pk):
+        shared_cart = get_object_or_404(SharedCart, pk=pk)
+        items = SharedCartItem.objects.filter(shared_cart=shared_cart)
+        serializer = SharedCartItemSerializer(items, many=True)
+        return Response(serializer.data)
+    
 class SharedCartCheckoutAPI(APIView):
     """
     GET /api/shared-carts/{pk}/checkout/
@@ -140,4 +173,125 @@ class SharedCartCheckoutAPI(APIView):
         return Response({
             'shared_items': shared_data,
             'leftover_items': leftover_data,
+        })
+    
+# Add user as pickup volunteer
+class AddPickupVolunteerAPI(generics.CreateAPIView):
+    """
+    POST: Add a user as pickup volunteer to a cart
+    URL: /carts/{cart_id}/volunteers/add/
+    Body: {"user_id": 123}
+    """
+    queryset = SharedCart.objects.all()
+    serializer_class = SharedCartSerializer
+    lookup_url_kwarg = 'cart_id'
+    
+    def create(self, request, *args, **kwargs):
+        cart = self.get_object()
+        user_id = request.data.get('user_id')
+        
+        if not user_id:
+            return Response({'error': 'user_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            user = User.objects.get(id=user_id)
+        except User.DoesNotExist:
+            return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
+        
+        # Check if user is already a volunteer
+        print(f"Pickup volunteers for this cart {cart.id}, {cart.pickup_volunteers}")
+        if cart.pickup_volunteers.filter(id=user.id).exists():
+            return Response({
+                'message': 'User is already a pickup volunteer for this cart',
+                'cart_id': str(cart.id)
+            }, status=status.HTTP_200_OK)
+        
+        # Add user as volunteer
+        cart.add_pickup_volunteer(user)
+        
+        return Response({
+            'message': f'User {user.username} added as pickup volunteer',
+            'cart_id': str(cart.id),
+            'user_id': user.id,
+            'volunteer_count': cart.pickup_volunteers.count()
+        }, status=status.HTTP_201_CREATED)
+
+# Remove user from pickup volunteers
+class RemovePickupVolunteerAPI(generics.DestroyAPIView):
+    """
+    DELETE: Remove a user from pickup volunteers
+    URL: /carts/{cart_id}/volunteers/remove/
+    Body: {"user_id": 123}
+    """
+    queryset = SharedCart.objects.all()
+    serializer_class = SharedCartSerializer
+    lookup_url_kwarg = 'cart_id'
+    
+    def destroy(self, request, *args, **kwargs):
+        cart = self.get_object()
+        user_id = request.data.get('user_id')
+        
+        if not user_id:
+            return Response({'error': 'user_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            user = User.objects.get(id=user_id)
+        except User.DoesNotExist:
+            return Response({'error': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
+        
+        # Check if user is actually a volunteer
+        if not cart.pickup_volunteers.filter(id=user.id).exists():
+            return Response({
+                'error': 'User is not a pickup volunteer for this cart'
+            }, status=status.HTTP_404_NOT_FOUND)
+        
+        # Remove user from volunteers
+        cart.remove_pickup_volunteer(user)
+        
+        return Response({
+            'message': f'User {user.username} removed from pickup volunteers',
+            'cart_id': str(cart.id),
+            'user_id': user.id,
+            'volunteer_count': cart.pickup_volunteers.count()
+        }, status=status.HTTP_200_OK)
+
+
+class SimulateRebuildSharedItemsAPI(APIView):
+    """
+    POST /api/shared-carts/<uuid:pk>/simulate-rebuild/
+    Body: { "base_names": ["Eggs", "Chicken"] }
+
+    Returns JSON:
+    {
+      "to_be_deleted": [ ... ],
+      "remaining": [ ... ]
+    }
+    """
+    def post(self, request, pk):
+        shared_cart = get_object_or_404(SharedCart, pk=pk)
+        base_names = request.data.get("base_names", [])
+
+        # 1. Get all current SharedCartItems in this cart
+        all_items = SharedCartItem.objects.filter(shared_cart=shared_cart)
+
+        # 2. Simulate which would be deleted
+        to_be_deleted = all_items.filter(product__base_name__in=base_names)
+        remaining = all_items.exclude(id__in=to_be_deleted.values_list("id", flat=True))
+
+        def serialize(item):
+            return {
+                "id": str(item.id),
+                "product": {
+                    "id": str(item.product.id),
+                    "base_name": item.product.base_name,
+                    "unit_quantity": str(item.product.unit_quantity),
+                    "unit_label": item.product.unit_label
+                },
+                "quantity": str(item.quantity),
+                "unit_price": str(item.unit_price)
+            }
+
+        return Response({
+            "to_be_deleted": [serialize(i) for i in to_be_deleted],
+            "remaining": [serialize(i) for i in remaining]
         })

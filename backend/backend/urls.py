@@ -26,13 +26,23 @@ from group_carts.views import (
     BasketItemDetailAPI,
     BasketListAPI,
     BasketDetailAPI,
-    BasketItemsByBasketAPI
+    BasketItemsByBasketAPI,
+    SharedCartBasketsAPI,
+    SharedCartItemsListAPI,
+    AddPickupVolunteerAPI,
+    RemovePickupVolunteerAPI,
+    UserByNameAPI,
+    SimulateRebuildSharedItemsAPI,
+    SharedCartListAPI,
 )
 from django.contrib import admin
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('users/search/', UserByNameAPI.as_view(), name='user-search'),
 
+    path('shared-carts/', SharedCartListAPI.as_view(), name='sharedcart-list'),
+    path('basket-items/', BasketItemListAPI.as_view(), name='basketitem-list'),
     path('baskets/', BasketListAPI.as_view(), name='basket-list'),
     path('baskets/<uuid:pk>/', BasketDetailAPI.as_view(), name='basket-detail'),
     path('baskets/<uuid:pk>/items', BasketItemsByBasketAPI.as_view(), name="items-by-basket"),
@@ -40,7 +50,12 @@ urlpatterns = [
 
     path('shared-carts/', SharedCartListCreateAPI.as_view(), name='sharedcart-list'),
     path('shared-carts/<uuid:pk>/', SharedCartDetailAPI.as_view(), name='sharedcart-detail'),
+    path('shared-cart/<uuid:pk>/baskets/', SharedCartBasketsAPI.as_view(), name='shared-cart-baskets-api'),
     path('shared-carts/<uuid:pk>/suggestions/', SharedCartSuggestionsAPI.as_view(), name='sharedcart-suggestions'),
     path('shared-carts/<uuid:pk>/rebuild/', SharedCartRebuildAPI.as_view(), name='sharedcart-rebuild'),
     path('shared-carts/<uuid:pk>/checkout/', SharedCartCheckoutAPI.as_view(), name='sharedcart-checkout'),
+    path('shared-carts/<uuid:cart_id>/volunteers/add/', AddPickupVolunteerAPI.as_view(), name='add-pickup-volunteer'),
+    path('shared-carts/<uuid:cart_id>/volunteers/remove/', RemovePickupVolunteerAPI.as_view(), name='remove-pickup-volunteer'),
+    path('shared-carts/<uuid:pk>/shared-items/', SharedCartItemsListAPI.as_view(), name='sharedcart-items'),
+    path('shared-carts/<uuid:pk>/simulate-rebuild/', SimulateRebuildSharedItemsAPI.as_view(), name='sharedcart-simulate-rebuild'),
 ]

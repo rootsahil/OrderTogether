@@ -2,28 +2,25 @@ from decimal import Decimal
 from django.db import transaction
 from group_carts.models import Product, BasketItem, SharedCartItem
 from collections import defaultdict
-
+from django.db.models import Q
 
 def rebuild_shared_items_for_base(shared_cart, base_name):
     """
-    Recompute exactly which SharedCartItem(s) are needed for `base_name`
-    in `shared_cart`. This function:
-      1. Aggregates all BasketItem rows for that base_name → total_grams.
-      2. Finds all SKUs in Product for base_name (with can_share=True), sorted largest→smallest.
-      3. Decomposes total_grams into a combination of those SKUs (greedy).
-      4. Deletes old SharedCartItem rows for base_name and recreates new ones in a single transaction.
+    Recompute which SharedCartItem(s) are needed for `base_name` in `shared_cart`.
+    Assumes all SKUs use countable units (e.g., kg, piece), and skips weight conversion.
     """
-    # 1) Collect all BasketItems for this shared_cart & base_name that are shareable
+
+    # 1. Collect all shareable BasketItems for this base_name
     all_bis = BasketItem.objects.filter(
         basket__shared_cart=shared_cart,
         product__base_name=base_name,
-        product__can_share=True
-    )
+        can_share=True
+    ).select_related('product')
 
-    # 2) Sum up total grams
-    total_grams = Decimal('0')
+    # 2. Sum total quantity in units
+    total_units = Decimal('0')
     for bi in all_bis:
-        prod = bi.product
+        unit_qty = bi.product.unit_quantity
         qty = Decimal(bi.quantity)
         if prod.unit_label == 'g':
             total_grams += prod.unit_quantity * qty
@@ -33,19 +30,18 @@ def rebuild_shared_items_for_base(shared_cart, base_name):
             # Skip non-weight units
             continue
 
-    # If nothing shareable remains, simply delete any old SharedCartItem rows and return
-    if total_grams == 0:
+    if total_units == 0:
         SharedCartItem.objects.filter(
             shared_cart=shared_cart,
             product__base_name=base_name
         ).delete()
         return
 
-    # 3) Find all active SKUs for this base_name, convert to grams_per_unit, and sort descending
-    skus = Product.objects.filter(
-        base_name=base_name,
-        can_share=True,
-        is_active=True
+    # 3. Find all active SKUs for this base_name, sorted largest unit_quantity first
+    sku_list = list(
+        Product.objects
+        .filter(base_name=base_name, is_active=True)
+        .order_by('-unit_quantity')
     )
     sku_list = []
     for sku in skus:
@@ -58,39 +54,37 @@ def rebuild_shared_items_for_base(shared_cart, base_name):
             continue
         sku_list.append((grams_per_unit, sku))
 
-    # Sort by grams_per_unit, largest first
-    sku_list.sort(key=lambda x: x[0], reverse=True)
+    # 4. Greedy decomposition of total_units into SKUs
+    remainder = total_units
+    decomposition = []  # List of (Product, count)
 
-    # 4) Greedy decomposition of total_grams into (sku, count)
-    remainder = total_grams
-    decomposition = []  # List[ (Product sku, int count) ]
-    for grams_per_unit, sku in sku_list:
-        if remainder < grams_per_unit:
+    for sku in sku_list:
+        sku_unit = sku.unit_quantity
+        if remainder < sku_unit:
             continue
-        count = int(remainder // grams_per_unit)
+        count = int(remainder // sku_unit)
         if count > 0:
             decomposition.append((sku, count))
-            remainder -= grams_per_unit * count
+            remainder -= sku_unit * count
         if remainder == 0:
             break
 
-    # If there is any leftover < smallest SKU, force one more of the smallest SKU
+    # If there's still a remainder, add 1 smallest SKU
     if remainder > 0 and sku_list:
-        smallest_sku = sku_list[-1][1]
-        decomposition.append((smallest_sku, 1))
+        decomposition.append((sku_list[-1], 1))
 
-    # 5) In one transaction, delete old and create new SharedCartItem rows
+    # 5. Delete old and insert new SharedCartItems
     with transaction.atomic():
         SharedCartItem.objects.filter(
             shared_cart=shared_cart,
             product__base_name=base_name
         ).delete()
 
-        for sku, cnt in decomposition:
+        for sku, count in decomposition:
             SharedCartItem.objects.create(
                 shared_cart=shared_cart,
                 product=sku,
-                quantity=Decimal(cnt),
+                quantity=Decimal(count),
                 unit_price=sku.base_price
             )
 
@@ -145,24 +139,26 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
       - user_lines
     """
     
-    # Query all shareable BasketItems
-    shareable_items = BasketItem.objects.filter(
-        basket__shared_cart=shared_cart,
-        can_share=True
-    ).select_related('product')
-
     groups = defaultdict(lambda: {
         'ids': [],
         'total_units': Decimal(0),
         'normal_cost': Decimal(0)
     })
 
+    # More efficient - single database query
+    shareable_items = BasketItem.objects.filter(
+        Q(basket__shared_cart=shared_cart) | Q(basket__id=basket_id),
+        can_share=True
+    ).select_related('product').distinct()
+    print("Cart with user:", shareable_items)
     # Sum total units and normal cost
     for item in shareable_items:
         key = (item.product.base_name, item.product.unit_label)
         groups[key]['ids'].append(item.id)
         groups[key]['total_units'] += item.quantity * item.product.unit_quantity
         groups[key]['normal_cost'] += item.unit_price * item.quantity
+
+
 
     suggestions = []
     # Product group e.g. Egg, Milk, etc.
@@ -184,12 +180,14 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
             )
             print(f"Found bulk SKU: {bulk_sku}")
         except Product.DoesNotExist:
+            print("No bulk purchase found.")
             continue
 
         bulk_cost = bulk_sku.base_price
 
         # If bulk is NOT cheaper than the sum of individual lines, skip
         if normal_cost <= bulk_cost:
+            print("No cheaper order found")
             continue
         rows = (
             shareable_items
@@ -227,7 +225,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
             product__base_name=base_name,
         )
         
-        print (user_bis)
+        print (f"User basket items: {user_bis}")
 
         # Compute this user’s total “units” and “normal cost”
         user_units = Decimal('0')
@@ -251,6 +249,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
 
         # If this user had nothing in that group, skip
         if user_units == 0:
+            print(f"User did not purchase {group}")
             continue
 
         # 5) Compute this user’s share of the bulk cost:
@@ -264,6 +263,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
             'normal_cost'           : normal_cost,
 
             'bulk_sku_id'           : bulk_sku.id,
+            'bulk_sku_unit_quantity': bulk_sku.unit_quantity,
             'bulk_sku_name'         : str(bulk_sku),
             'bulk_cost'             : bulk_cost,
             'bulk_sku_image_url'    : bulk_sku.image_url,
@@ -277,6 +277,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
             'sharer_basket_id'      : basket_ids, 
             'sharer_usernames'      : usernames,
             'other_basket_items'    : basket_item_ids, 
+            'user_basket_id'        : basket_id,
         })
 
     return suggestions

@@ -24,10 +24,11 @@
   }
 
   // Debug logging
-  $: console.log("Page object:", page);
-  $: console.log("Page params:", page?.params);
-  $: console.log("Cart ID:", cartId);
-
+  $: console.log('Page object:', page);
+  $: console.log('Page params:', page?.params);
+  $: console.log('Cart ID:', cartId);
+  $: console.log('Basket ID:', $basketId);
+  
   let suggestions = [];
   let loading = true;
   let error = false;
@@ -66,16 +67,13 @@
       const params = new URLSearchParams({
         basket_id: $basketId ?? "",
       });
-      const response = await fetch(
-        `${baseURL}/shared-carts/${cartId}/suggestions?${params.toString()}`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        },
-      );
-
+      const response = await fetch(`${baseURL}/shared-carts/${cartId}/suggestions?${params.toString()}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+    });
+      
       if (!response.ok) {
         throw new Error("Failed to fetch savings");
       }
@@ -91,8 +89,8 @@
     }
   }
 
-  async function confirmGroupBuy() {
-    goto("/sharing-cart");
+  async function confirmGroupBuy(){
+      goto(`/sharing-cart/${cartId}`)
   }
   function calculateMyProportion({ user_units, total_units }) {
     const num = +user_units; // coerce string → number

@@ -40,18 +40,13 @@ else:
 
 
 # ENVIRONMENT VARIABLES
-# env = environ.Env()
-# environ.Env.read_env(env_file=os.path.join(BASE_DIR, ".env"))
-
-SUPABASE_URL = os.environ['SUPABASE_URL']
-SUPABASE_KEY = os.environ['SUPABASE_KEY']
-
-SUPABASE_USER = os.environ['SUPABASE_USER']
-SUPABASE_PASSWORD = os.environ['SUPABASE_PASSWORD']
-SUPABASE_HOST = os.environ['SUPABASE_HOST']
-
+env = environ.Env()
+environ.Env.read_env(env_file=os.path.join(BASE_DIR, ".env"))
+SUPABASE_URL = env('SUPABASE_URL')
+SUPABASE_KEY = env('SUPABASE_KEY')
 
 # Application definition
+
 INSTALLED_APPS = [
     'django.contrib.admin',
     "corsheaders",  
@@ -62,6 +57,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'group_carts',
     'rest_framework',
+
 ]
 
 MIDDLEWARE = [
@@ -99,50 +95,23 @@ WSGI_APPLICATION = 'backend.wsgi.application'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 
-# Use Supabase for production
-if IS_HEROKU_APP:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': 'postgres',
-            'USER': SUPABASE_USER, 
-            'PASSWORD': SUPABASE_PASSWORD, 
-            'HOST': SUPABASE_HOST, 
-            'PORT': '5432',
-        }
-    }
-else:
-# Use SQLite for local development
-    DATABASES = {
+# DATABASES = {
+#     "default": env.db_url(
+#         "SUPABASE_URL",
+#         default="sqlite:///" + str(BASE_DIR / "db.sqlite3"), # fallback option
+#         engine="django.db.backends.postgresql"
+#     )
+# }
+DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR / 'db.sqlite3',
         }
     }
-
-# DATABASES = {
-#         'default': env.db_url(
-#             "SUPABASE_URL",
-#             default="sqlite:///" + str(BASE_DIR / "db.sqlite3"),  # fallback option
-#             engine="django.db.backends.postgresql"
-#         )
-#     }
-
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.postgresql',
-#         'NAME': 'postgres',
-#         'USER': SUPABASE_USER, 
-#         'PASSWORD': SUPABASE_PASSWORD, 
-#         'HOST': SUPABASE_HOST, 
-#         'PORT': '5432',
-#     }
-# }
-
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",  # or whatever port your frontend is on
-    "https://drp54.vercel.app",
 ]
+
 
 CORS_ALLOW_ALL_ORIGINS = True  # 🔥 Development only! Not for production
 

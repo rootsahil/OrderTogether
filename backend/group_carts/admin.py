@@ -1,7 +1,7 @@
 # group_carts/admin.py
 from django.contrib import admin
 from .models import (
-    Product, IndividualBasket, BasketItem, SharedCart
+    Product, IndividualBasket, BasketItem, SharedCart, SharedCartItem
 )
 
 @admin.register(Product)
@@ -33,4 +33,12 @@ class BasketItemAdmin(admin.ModelAdmin):
 class SharedCartAdmin(admin.ModelAdmin):
     list_display = ('delivery_at', 'order_at', 'total_amount', 'has_free_delivery', 'id')
     list_filter = ('order_at', 'is_active',)
+    search_fields = ('name', )
+
+@admin.register(SharedCartItem)
+class SharedCartItemAdmin(admin.ModelAdmin):
+    list_display = ('shared_cart', 'product', 'quantity', 'unit_price', 'created_at')
+    list_filter = ('shared_cart', 'product')
+    search_fields = ('product__base_name',)
+  
     # search_fields = ('delivery_at' )
