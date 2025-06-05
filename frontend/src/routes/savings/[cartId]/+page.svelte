@@ -54,6 +54,10 @@
     return colors[colorIndex];
   }
 
+  function isSelected(baseName) {
+    return selected.includes(baseName);
+  }
+
   async function loadSavings() {
     if (!cartId) {
       console.error("No cart ID found in URL");
@@ -199,7 +203,11 @@
       {#each suggestions as suggestion (suggestion.base_name)}
         <div class="bg-white rounded-xl shadow-sm overflow-hidden">
           <!-- Group Buy Suggestion -->
-          <div class="p-4 bg-gradient-to-r from-green-50 to-emerald-50">
+          <div class={`p-4 rounded-xl transition-colors duration-300 ${
+            isSelected(suggestion.base_name)
+              ? 'bg-gradient-to-r from-green-50 to-emerald-50'
+              : 'bg-red-50'
+          }`}>
             <div class="flex items-center space-x-2 mb-3">
               <svg
                 class="w-7 h-7 text-green-600"
@@ -252,12 +260,13 @@
                   </div>
 
                   <!-- Price -->
-                  <div class="text-right">
-                    <p class="text-sm font-semibold text-gray-900">
+                  <div class="text-center min-w-[60px]">
+                    <p class="text-s font-bold text-gray-900 leading-snug line-through decoration-green-800">
                       £{line.subtotal.toFixed(2)}
                     </p>
-                    <p class="text-xs text-green-600">Subtotal</p>
+                    <p class="text-xs text-green-700">Subtotal</p>
                   </div>
+                  
                 </div>
               </div>
             {/each}
@@ -293,76 +302,67 @@
 
             <!-- Bulk Product Info -->
             <div class="bg-white rounded-lg p-3 mb-4">
-              <div class="flex items-center space-x-3">
-                <!-- Replace SVG icon with product image -->
-                <div
-                  class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center overflow-hidden"
-                >
-                  {#if suggestion.bulk_sku_image_url}
-                    <img
-                      src={suggestion.bulk_sku_image_url}
-                      alt={suggestion.bulk_sku_name}
-                      class="object-cover w-10 h-10"
-                    />
-                  {:else}
-                    <svg
-                      class="w-5 h-5 text-green-600"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-                      />
-                    </svg>
-                  {/if}
+              <div class="flex items-center gap-2">
+                <!-- Icon -->
+                <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                  <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                  </svg>
                 </div>
+            
+                <!-- Product info -->
                 <div class="flex-1">
                   <p class="text-sm font-medium text-gray-900">
                     {suggestion.bulk_sku_name}
                   </p>
                   <p class="text-xs text-gray-500">Qty 1</p>
                 </div>
-                <div class="text-right">
-                  <p class="text-sm font-semibold text-gray-900">
-                    £{suggestion.bulk_cost}
-                  </p>
-                  <p class="text-xs text-green-600">Group Total Price</p>
+            
+                <!-- Group Price -->
+                <div class="flex flex-col items-center min-w-[60px] text-center">
+                  <p class="text-sm font-semibold text-gray-900 leading-none">£{suggestion.bulk_cost}</p>
+                  <p class="text-xs text-gray-500 leading-tight">Group<br />Price</p>
+                </div>
+            
+                <!-- Arrow -->
+                <div class="text-gray-400 text-sm px-0.5">→</div>
+            
+                <!-- Your Share -->
+                <div class="flex flex-col items-center min-w-[50px] text-center">
+                  <p class="text-sm font-medium text-gray-900 leading-none">{calculateMyProportion(suggestion)}</p>
+                  <p class="text-xs text-gray-500 leading-tight">Your<br />Share</p>
+                </div>
+            
+                <!-- Equals -->
+                <div class="text-gray-400 text-sm px-0.5">=</div>
+            
+                <!-- You Pay -->
+                <div class="flex flex-col items-center min-w-[60px] text-center">
+                  <p class="text-s font-bold text-green-700 leading-none">£{calculateMyShare(suggestion)}</p>
+                  <p class="text-xs text-green-800 leading-tight">You Pay</p>
                 </div>
               </div>
-            </div>
+            </div>            
+            
+            
 
-            <!-- Cost Breakdown -->
-            <div class="border-t border-green-200 pt-2 space-y-2 mb-4">
-              <div class="flex justify-between text-sm">
-                <span class="text-gray-600">Your current subtotal:</span>
-                <span class="font-medium"
-                  >£{calculateTotalIndividualCost(suggestion)}</span
-                >
-              </div>
-              <div class="flex justify-between text-sm">
-                <span class="text-gray-600"
-                  >Your share of group order ({calculateMyProportion(
-                    suggestion,
-                  )}):</span
-                >
-                <span class="font-medium">£{calculateMyShare(suggestion)}</span>
-              </div>
-            </div>
+
             <!-- ONE flex row ---------------------------------------------------------->
-            <div class="border-t border-green-200 pt-2 flex items-center">
+            <div class="pt-2 flex items-center">
               <!-- left-hand pair (text + value) -->
               <div class="flex items-center gap-1">
-                <span class="text-base font-semibold text-green-800">
-                  Your savings:
-                </span>
-                <span class="text-base font-bold text-green-600">
-                  £{suggestion.user_savings}
-                </span>
+                {#if isSelected(suggestion.base_name)}
+                  <span class="text-base font-semibold text-green-800">
+                    Your savings: <span class="font-bold text-green-800">£{suggestion.user_savings}</span>
+                  </span>
+                {:else}
+                <div class="text-base font-semibold text-red-700">
+                  Missed Savings: <span class="font-bold">£{suggestion.user_savings}</span>
+                </div>
+                {/if}
               </div>
+              
 
               <!-- right-hand tick button --------------------------------------------->
               <label
