@@ -6,6 +6,7 @@
     import { get } from 'svelte/store';
     import { onMount } from 'svelte';
     $: cartId = page?.params?.cartId  
+    const totalSteps = 4;
     // Mocked cart data
     let cart = {
       id: 1,
@@ -23,6 +24,7 @@
     let confirmed = false;
     let toBeDeleted = [];
     let remainingSharedItems = [];
+    let currentStep = 3; 
 
     $: myBasket = participants.find(p => p.id === $basketId);
     $: otherParticipants = participants.filter(p => p.id !== $basketId);
@@ -78,20 +80,20 @@
         if (!rebuildRes.ok) throw new Error("Failed to simulate rebuild");
         const sim = await rebuildRes.json();
 
-        console.log("🔴 SharedCartItems that WOULD BE DELETED:");
+        console.log("SharedCartItems that WOULD BE DELETED:");
         sim.to_be_deleted.forEach(item => {
           const p = item.product;
-          console.log(`❌ ${p.base_name} (${p.unit_quantity}${p.unit_label}) × ${item.quantity}`);
+          console.log(`${p.base_name} (${p.unit_quantity}${p.unit_label}) × ${item.quantity}`);
         });
 
-        console.log("🟢 SharedCartItems that WOULD REMAIN:");
+        console.log("SharedCartItems that WOULD REMAIN:");
         sim.remaining.forEach(item => {
           const p = item.product;
-          console.log(`✅ ${p.base_name} (${p.unit_quantity}${p.unit_label}) × ${item.quantity}`);
+          console.log(`${p.base_name} (${p.unit_quantity}${p.unit_label}) × ${item.quantity}`);
         });
 
       } catch (err) {
-        console.error("❌ Error during shared items loading or simulation:", err);
+        console.error("Error during shared items loading or simulation:", err);
       }
     });
     async function getItemsInBasket(basketId) {
@@ -117,12 +119,12 @@
           });
 
           if (!response.ok) {
-            console.error(`❌ Failed to rebuild for ${base_name}:`, await response.text());
+            console.error(`Failed to rebuild for ${base_name}:`, await response.text());
           } else {
-            console.log(`✅ Rebuilt shared items for: ${base_name}`);
+            console.log(`Rebuilt shared items for: ${base_name}`);
           }
         } catch (err) {
-          console.error(`❌ Error rebuilding ${base_name}:`, err);
+          console.error(`Error rebuilding ${base_name}:`, err);
         }
       }
 
@@ -157,6 +159,8 @@
         console.log('Basket Updated:', data);
 
         confirmed = true;
+
+        currentStep = 4;
 
         return data;
     }
@@ -252,12 +256,13 @@
   </script>
  
   <div class="min-h-screen bg-gray-50 pb-24">
-    <!-- Header -->
+    <!-- ================= HEADER (Sticky) + PROGRESS BAR ================= -->
     <div class="bg-white shadow-sm sticky top-0 z-10">
-      <div class="px-4 py-4 flex items-center">
+      <!-- top row: back arrow + title -->
+      <div class="px-4 py-3 flex items-center">
         <button on:click={goBack} class="p-2">
           <svg class="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
           </svg>
         </button>
         <h1 class="flex-1 text-center text-lg font-semibold text-gray-900">
@@ -265,7 +270,50 @@
         </h1>
         <div class="w-6"></div>
       </div>
+    
+      <!-- second row: progress bar + dots -->
+      <div class="px-4 pb-3">
+        <!-- 1) Bar container: no overflow-hidden, so circles aren’t clipped -->
+        <div class="relative w-full h-3 bg-gray-200 rounded-full">
+          <!-- 2) Green fill: width = ((currentStep-1)/(totalSteps-1))*100% -->
+          <div
+            class="absolute top-0 left-0 h-full bg-green-300 rounded-full transition-all duration-300"
+            style="width: {
+              currentStep === totalSteps 
+                ? 100                        /* 100% when on the last step */
+                : ((currentStep - 0.5) / totalSteps) * 100
+            }%;"
+          ></div>
+    
+          <!-- 3) Four step-circles, correctly positioned via style="left: …%" -->
+          {#each Array(totalSteps) as _, idx}
+            <div
+              class="absolute top-1/2 transform -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
+              style="left: {((idx + 0.5) / totalSteps) * 100}%;"
+            >
+              <!-- Outer white ring with gray border -->
+              <div class="w-5 h-5 rounded-full bg-white border-2 border-gray-300 flex items-center justify-center">
+                <!-- Inner dot: green if idx < currentStep, otherwise gray -->
+                <div
+                  class="w-2 h-2 rounded-full {idx + 1 <= currentStep ? 'bg-green-500' : 'bg-gray-300'}"
+                ></div>
+              </div>
+            </div>
+          {/each}
+        </div>
+    
+        <!-- 4) Labels: use a 4-column grid so each text sits right under its circle -->
+        <div class="grid grid-cols-4 mt-1 text-xs text-gray-800 font-semi">
+          <div class="text-center font-bold">Your Shopping</div>
+          <div class="text-center font-bold">Choose Cart</div>
+          <div class="text-center font-bold">Savings</div>
+          <div class="text-center font-bold">Confirm</div>
+        </div>
+      </div>
     </div>
+<!-- ========== end header + progress bar ========== -->
+
+    
  
     <!-- Cart Summary -->
     <div class="bg-white rounded-xl shadow p-4 mx-4 mt-4">
