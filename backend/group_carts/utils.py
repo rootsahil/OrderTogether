@@ -245,6 +245,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
             'total_units'           : total_units,
             'normal_cost'           : normal_cost,
             'bulk_sku_id'           : bulk_sku.id,
+            'bulk_sku_unit_quantity': bulk_sku.unit_quantity,
             'bulk_sku_name'         : str(bulk_sku),
             'bulk_cost'             : bulk_cost,
 
