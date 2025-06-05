@@ -76,7 +76,7 @@ heroku-deploy:
     - backend-test
   before_script:
     - cd ${CI_PROJECT_DIR}/backend
-    - apt-get update -y && apt-get install -y ruby-full build-essential
+    - apt-get update -y && apt-get install -y ruby-dev build-essential
     - gem install dpl
 
     - python -m venv .venv
@@ -85,7 +85,7 @@ heroku-deploy:
     - pip install -r requirements.txt
   script:
     - python manage.py migrate
-    - dpl --provider=heroku --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY
+    - dpl heroku api --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY
   artifacts:
     expire_in: 1 day
   environment: staging
