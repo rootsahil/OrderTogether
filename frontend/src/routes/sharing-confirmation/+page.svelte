@@ -8,13 +8,13 @@
 
   onMount(async () => {
     try {
-      const response = await fetch(`${baseURL}/baskets/`);
-      if (!response.ok) throw new Error('Failed to fetch baskets');
+      const response = await fetch(`${baseURL}/shopping-lists/`);
+      if (!response.ok) throw new Error('Failed to fetch shopping lists');
 
       const data = await response.json();
       cartItems = data; // Assuming the API returns an array of cart items
     } catch (error) {
-      console.error('Error fetching baskets:', error);
+      console.error('Error fetching shopping lists:', error);
     }
   });
 
