@@ -105,7 +105,7 @@ function handleFilter() {
  <div class="bg-white shadow-sm sticky top-0 z-10">
   <div class="px-4 py-4">
     <div class="flex items-center justify-between">
-      <button class="p-2 -ml-2">
+      <button class="p-2 -ml-2" on:click={() => goto("/")}>
         <svg
           class="w-6 h-6"
           fill="none"
