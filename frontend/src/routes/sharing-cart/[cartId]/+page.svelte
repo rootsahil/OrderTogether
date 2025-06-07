@@ -471,6 +471,14 @@
           Confirm Order
         </button>
       {/if}
+      {#if confirmed}
+        <button
+          on:click={() => goto('/carts')}
+          class="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition"
+        >
+          Back to Carts
+        </button>
+      {/if}
     </div>
   </div>
   </div>
