@@ -7,6 +7,6 @@ if (import.meta.env.MODE === "production") {
   console.log("Local")
   baseURL = "http://localhost:8000";
 }
-console.log("BASE URL:",baseURL)
+console.log("BASE URL:", baseURL)
 
 export { baseURL };
