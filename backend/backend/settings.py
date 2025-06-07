@@ -113,7 +113,8 @@ DATABASES = {
 #     }
 
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",  # or whatever port your frontend is on
+    "https://drp54.vercel.app", # production URL
+    "http://localhost:5173",    # or whatever port your frontend is on
 ]
 
 
