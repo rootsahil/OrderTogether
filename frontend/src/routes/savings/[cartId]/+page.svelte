@@ -2,7 +2,7 @@
   import { page } from "$app/state";
   import { goto } from "$app/navigation";
   import { onMount } from "svelte";
-  import { basketId, acceptedSavings } from "$lib/stores.js";
+  import { shoppingListId, acceptedSavings } from "$lib/stores.js";
   import { baseURL } from "$lib/constants";
 
   $: acceptedSavings.set(
@@ -27,7 +27,7 @@
   $: console.log('Page object:', page);
   $: console.log('Page params:', page?.params);
   $: console.log('Cart ID:', cartId);
-  $: console.log('Basket ID:', $basketId);
+  $: console.log('Shopping List ID:', $shoppingListId);
   
   let suggestions = [];
   let loading = true;
@@ -69,7 +69,7 @@
 
     try {
       const params = new URLSearchParams({
-        basket_id: $basketId ?? "",
+        shopping_list_id: $shoppingListId ?? "",
       });
       const response = await fetch(`${baseURL}/shared-carts/${cartId}/suggestions?${params.toString()}`, {
         method: 'GET',
@@ -227,7 +227,7 @@
             </div>
 
             <!-- User-line list -->
-            {#each suggestion.user_basket_items as line, i (line.product_id)}
+            {#each suggestion.user_shopping_list_items as line, i (line.product_id)}
               <div class="bg-white rounded-lg p-3 mb-4">
                 <div class="flex items-center space-x-3">
                   <!-- Left icon -->
@@ -294,7 +294,7 @@
                 <p class="text-sm text-gray-600">
                   With&nbsp;
                   {#each suggestion.sharer_usernames as sharer, i (sharer)}
-                    {sharer}{#if i < suggestion.sharer_basket_id.length - 1},&nbsp;{/if}
+                    {sharer}{#if i < suggestion.sharer_shopping_list_id.length - 1},&nbsp;{/if}
                   {/each}
                 </p>
               </div>

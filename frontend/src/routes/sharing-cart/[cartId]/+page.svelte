@@ -2,14 +2,14 @@
     import { goto } from "$app/navigation";
     import { page } from "$app/state";
     import { base } from "$app/paths";
-    import { acceptedSavings, basketId, cart, userId} from "$lib/stores"
+    import { acceptedSavings, shoppingListId, cart, userId} from "$lib/stores"
     import { get } from 'svelte/store';
     import { baseURL } from "$lib/constants";
     import { onMount } from 'svelte';
     import AvatarRow from "$lib/AvatarRow.svelte";
     $: cartId = page?.params?.cartId  
-    let user_basket = [];
-    let other_baskets = [];
+    let user_shopping_list = [];
+    let other_shopping_lists = [];
     let participants = [];
     let showParticipants = false;
     let confirmed = false;
@@ -20,8 +20,8 @@
     const free_delivery_threshold = 40;
 
 
-    $: myBasket = participants.find(p => p.id === $basketId);
-    $: otherParticipants = participants.filter(p => p.id !== $basketId);
+    $: myShoppingList = participants.find(p => p.id === $shoppingListId);
+    $: otherParticipants = participants.filter(p => p.id !== $shoppingListId);
     $: sharedItemsCombined = [
       ...remainingSharedItems.map(item => ({
         product: item.product,
@@ -43,14 +43,14 @@
         cart.set(fetchedCart); // <-- this triggers reactivity
 
         console.log("CART:",$cart, "amount", $cart.total_amount);
-        await createSharedViewForUser($basketId);
-        const all_baskets = await (await fetch (`${baseURL}/shared-cart/${cartId}/baskets`)).json();
-        other_baskets = all_baskets.filter(basket => basket.id != $basketId);
-        console.log(other_baskets, $basketId);
+        await createSharedViewForUser($shoppingListId);
+        const all_shopping_lists = await (await fetch (`${baseURL}/shared-cart/${cartId}/shopping-lists`)).json();
+        other_shopping_lists = all_shopping_lists.filter(shopping_list => shopping_list.id != $shoppingListId);
+        console.log(other_shopping_lists, $shoppingListId);
 
 
-        other_baskets.forEach(basket => {
-          createSharedViewForUser(basket.id)
+        other_shopping_lists.forEach(shopping_list => {
+          createSharedViewForUser(shopping_list.id)
         });
         console.log("Participants:", participants);
         
@@ -94,8 +94,8 @@
         console.error("Error during shared items loading or simulation:", err);
       }
     });
-    async function getItemsInBasket(basketId) {
-      const response = await fetch(`${baseURL}/baskets/${basketId}/items`)
+    async function getItemsInShoppingList(shoppingListId) {
+      const response = await fetch(`${baseURL}/shopping-lists/${shoppingListId}/items`)
       return await response.json();
 
 
@@ -138,7 +138,7 @@
     }
 
       async function handleConfirmOrder(){
-        const response = await fetch(`${baseURL}/baskets/${$basketId}/`, {
+        const response = await fetch(`${baseURL}/shopping-lists/${$shoppingListId}/`, {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json'
@@ -155,7 +155,7 @@
         // 2. Rebuild shared items based on acceptedSavings
         await rebuildSharedItemsFromAcceptedSavings();
 
-        console.log('Basket Updated:', data);
+        console.log('Shopping List Updated:', data);
 
         confirmed = true;
 
@@ -183,25 +183,25 @@
       console.log("🧺 Would remain:", remainingSharedItems);
       console.log("✅ AcceptedSavings:", acceptedSavings);
     }
-    async function createSharedViewForUser(basketId){
-      const basket = await(await fetch(`${baseURL}/baskets/${basketId}`)).json();
-      const user_name = basket.user;
-      user_basket = await getItemsInBasket(basketId);
-      console.log(`Original user_basket ${user_name}:`, user_basket);
+    async function createSharedViewForUser(shoppingListId){
+      const shopping_list = await(await fetch(`${baseURL}/shopping-lists/${shoppingListId}`)).json();
+      const user_name = shopping_list.user;
+      user_shopping_list = await getItemsInShoppingList(shoppingListId);
+      console.log(`Original user_shopping_list ${user_name}:`, user_shopping_list);
      
-      const filteredBasket = user_basket.filter(item =>
+      const filteredShoppingList = user_shopping_list.filter(item =>
         !$acceptedSavings.some(suggestion =>
-            suggestion.other_basket_items.some(basketItemId=>
-                basketItemId=== item.id
+            suggestion.other_shopping_list_items.some(shoppingListItemId=>
+                shoppingListItemId=== item.id
             )
         )
       );
      
-      console.log("Filtered basket:", filteredBasket);
-      const filteredBasketWithSharedItems = [
-      ...filteredBasket,
+      console.log("Filtered Shopping List:", filteredShoppingList);
+      const filteredShoppingListWithSharedItems = [
+      ...filteredShoppingList,
       ...$acceptedSavings
-      .filter(suggestion => suggestion.sharer_basket_id.includes(basketId) || basketId == suggestion.user_basket_id)
+      .filter(suggestion => suggestion.sharer_shopping_list_id.includes(shoppingListId) || shoppingListId == suggestion.user_shopping_list_id)
       .map(suggestion => ({
         id: suggestion.bulk_sku_id,
         quantity: 1, // TODO: this is hard coded to 1 because most of the time we combine into a single large order
@@ -216,17 +216,17 @@
         }
       }))
       ];    
-      console.log("New basket:",filteredBasketWithSharedItems)
+      console.log("New shopping list:",filteredShoppingListWithSharedItems)
 
 
       // Calculate total for the participant
-      const participantTotal = filteredBasketWithSharedItems.reduce((sum, item) => {
+      const participantTotal = filteredShoppingListWithSharedItems.reduce((sum, item) => {
         return sum + (parseFloat(item.unit_price) * item.quantity);
       }, 0);
       participants.push({
         name: user_name,
-        id: basketId,
-        items: filteredBasketWithSharedItems,
+        id: shoppingListId,
+        items: filteredShoppingListWithSharedItems,
         total: participantTotal,
       });
 
@@ -359,14 +359,14 @@
       </p>
 
     </div>
-    <!-- My Basket (always shown) -->
-    {#if myBasket}
+    <!-- My Shopping List (always shown) -->
+    {#if myShoppingList}
     <div class="bg-white rounded-xl shadow p-4 mx-4 mt-6">
-      <h2 class="font-semibold text-gray-800 mb-2">{myBasket.name}</h2>
+      <h2 class="font-semibold text-gray-800 mb-2">{myShoppingList.name}</h2>
 
-      {#if myBasket.items.length > 0}
+      {#if myShoppingList.items.length > 0}
         <ul class="space-y-1">
-          {#each myBasket.items as item}
+          {#each myShoppingList.items as item}
             <li class="flex justify-between text-gray-700">
               <span>
                 {item.quantity} x {item.product.base_name} ({item.product.unit_quantity}{item.product.unit_label})
@@ -382,13 +382,13 @@
 
       <div class="border-t border-gray-200 pt-2 mt-2 flex justify-between font-semibold">
         <span>Individual total:</span>
-        <span>£{myBasket.total.toFixed(2)}</span>
+        <span>£{myShoppingList.total.toFixed(2)}</span>
       </div>
     </div>
     {/if}
 
  
-    <!-- Each Participant’s personal basket -->
+    <!-- Each Participant’s personal shopping list -->
     <div class="bg-white p-4 mx-4 mt-6 rounded-xl shadow ">
       <button
         class="w-full text-left font-semibold text-gray-800 flex justify-between items-center py-3"
