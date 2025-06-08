@@ -53,8 +53,6 @@ frontend-test:
     - cd ${CI_PROJECT_DIR}/frontend
     - npm install
   script:
-    # Test for frontend logic
-    # - npm run test
     # Build the frontend application
     - npm run build
   artifacts:
