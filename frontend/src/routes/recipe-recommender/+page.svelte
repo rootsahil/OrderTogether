@@ -69,10 +69,12 @@
         font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
     }
     .chatbox {
+        max-height: 70%;
+        min-height: 50%; /* Ensures the chatbox has a minimum height */
         max-width: 80%;
         margin: 2rem auto;
         background: #fafafa;
-        border-radius: 8px;
+        border-radius: 16px;
         padding: 1rem;
         box-shadow: 0 2px 8px rgba(0,0,0,0.05);
         font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;

@@ -16,16 +16,15 @@
 
 <style>
     .chat-log {
-        max-height: 500px;      /* Increased height */
-        min-height: 300px;      /* Optional: ensures some height even with few messages */
-        width: 100%;            /* Take full width of parent */
+        height: 100%;
+        width: 100%;
         overflow-y: auto;
         margin-bottom: 1rem;
         padding: 1rem;          /* More padding for readability */
         box-sizing: border-box;
         font-family: inherit;
         background: #f5f5f5;    /* Optional: subtle background */
-        border-radius: 8px;     /* Optional: rounded corners */
+        border-radius: 16px;      /* Optional: rounded corners */
     }
     .user {
         text-align: right;
