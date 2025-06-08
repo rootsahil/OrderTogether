@@ -57,6 +57,9 @@
             <div class="loading">Thinking...</div>
         {/if}
     </div>
+    <footer class="footer">
+        Powered by Groq
+    </footer>
 </main>
 
 <style>
@@ -100,5 +103,12 @@
     .loading {
         margin-top: 1rem;
         color: #888;
+    }
+    .footer {
+        margin-top: 2rem;
+        color: #888;
+        font-size: 0.95rem;
+        text-align: center;
+        letter-spacing: 0.5px;
     }
 </style>
