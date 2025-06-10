@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import { baseURL } from "$lib/constants";
-  import { basketId } from "$lib/stores.js";
+  import { shoppingListId } from "$lib/stores.js";
 
   /* ────────── state ────────── */
   let deliveryDate = "";      // "YYYY-MM-DD"
@@ -10,7 +10,7 @@
   let minFreeDelivery = 40.0;
   let loading = false;
   let error = "";
-  let basket: any[] = [];
+  let shopping_list: any[] = [];
 
   /* ────────── derived values (reactive) ────────── */
   let orderCutoffDisplay = "";
@@ -25,12 +25,12 @@
     }
   }
 
-  /* ────────── initial load – user’s basket ────────── */
+  /* ────────── initial load – user’s shopping list ────────── */
   onMount(async () => {
     try {
-      const r = await fetch(`${baseURL}/baskets/${$basketId}/items`);
-      if (!r.ok) throw new Error("Failed to load basket");
-      basket = await r.json();
+      const r = await fetch(`${baseURL}/shopping-lists/${$shoppingListId}/items`);
+      if (!r.ok) throw new Error("Failed to load shopping list");
+      shopping_list = await r.json();
     } catch (e) {
       error = (e as Error).message;
     }
@@ -38,7 +38,7 @@
 
   /* ────────── submit ────────── */
   async function createSharedCart() {
-    if (loading || basket.length === 0) return;
+    if (loading || shopping_list.length === 0) return;
     loading = true; 
     error = "";
 
@@ -119,7 +119,7 @@
 
     <button type="submit"
             class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg"
-            disabled={loading || basket.length === 0 || !deliveryDate}>
+            disabled={loading || shopping_list.length === 0 || !deliveryDate}>
       {loading ? "Creating…" : "Confirm & Create"}
     </button>
   </form>

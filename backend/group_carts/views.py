@@ -8,8 +8,13 @@ from django.shortcuts import get_object_or_404
 from django.contrib.auth import get_user_model
 from decimal import Decimal
 
-from .models import SharedCart, SharedCartItem, BasketItem, IndividualBasket
+<<<<<<< HEAD
+from .models import SharedCart, SharedCartItem, BasketItem, IndividualBasket, Product
 from .serializers import SharedCartSerializer, BasketItemSerializer, BasketSerializer, ProductSerializer, SharedCartItemSerializer, UserSerializer
+=======
+from .models import SharedCart, SharedCartItem, ShoppingListItem, IndividualShoppingList
+from .serializers import SharedCartSerializer, ShoppingListItemSerializer, ShoppingListSerializer, ProductSerializer, SharedCartItemSerializer, UserSerializer
+>>>>>>> ed1b9f508aadbcbfd4e5e0a8a3bf8f8974c5b8c4
 
 # Import our utils
 from group_carts.utils import (
@@ -26,52 +31,106 @@ class UserByNameAPI(generics.ListAPIView):
        name = self.request.query_params.get('name', '')
        User = get_user_model()
        return User.objects.filter(username__icontains=name)
+<<<<<<< HEAD
+
 class BasketListAPI(generics.ListAPIView):
     queryset = IndividualBasket.objects.all()
     serializer_class = BasketSerializer
 
-class BasketDetailAPI(generics.RetrieveUpdateDestroyAPIView):
-    
+class BasketDetailAPI(generics.RetrieveUpdateDestroyAPIView):    
     queryset = IndividualBasket.objects.all()
     serializer_class = BasketSerializer
+=======
+class ShoppingListListAPI(generics.ListAPIView):
+    queryset = IndividualShoppingList.objects.all()
+    serializer_class = ShoppingListSerializer
 
+class ShoppingListDetailAPI(generics.RetrieveUpdateDestroyAPIView):
+    
+    queryset = IndividualShoppingList.objects.all()
+    serializer_class = ShoppingListSerializer
+>>>>>>> ed1b9f508aadbcbfd4e5e0a8a3bf8f8974c5b8c4
 
-class BasketItemListAPI(generics.ListAPIView):
-    queryset = BasketItem.objects.all()
+class ProductListAPI(generics.ListAPIView):
+    queryset = Product.objects.all()
+    serializer_class = ProductSerializer
+
+class ProductDetailAPI(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Product.objects.all()
+    serializer_class = ProductSerializer
+
+class ShoppingListItemListAPI(generics.ListAPIView):
+    queryset = ShoppingListItem.objects.all()
+    serializer_class = ShoppingListItemSerializer
+
+<<<<<<< HEAD
+class BasketItemListCreateAPI(generics.ListCreateAPIView):
     serializer_class = BasketItemSerializer
 
+    def get_queryset(self):
+        # only items for this basket
+        print("HERE query ")
+        return BasketItem.objects.filter(basket_id=self.kwargs['pk'])
+
+    # def perform_create(self, serializer):
+    # # Get the basket instance instead of just the ID
+    #     print(f"POST request - basket_id from URL: {self.kwargs.get('pk')}")
+    #     print(f"Request data: {self.request.data}")
+    #     basket = get_object_or_404(IndividualBasket, pk=self.kwargs['pk'])
+    #     serializer.save(basket=basket)
+class BasketItemByBasketProductAPI(APIView):
+    """
+    GET /api/baskets/{basket_id}/products/{product_id}/item/
+    
+    Returns the basket item for the specified basket and product combination.
+    """
+    def get(self, request, basket_id, product_id):
+        basket_item = get_object_or_404(
+            BasketItem, 
+            basket_id=basket_id, 
+            product_id=product_id
+        )
+        
+        serializer = BasketItemSerializer(basket_item)
+        return Response(serializer.data)
 class BasketItemDetailAPI(generics.RetrieveUpdateDestroyAPIView):
     queryset = BasketItem.objects.all()
     serializer_class = BasketItemSerializer
+=======
+class ShoppingListItemDetailAPI(generics.RetrieveUpdateDestroyAPIView):
+    queryset = ShoppingListItem.objects.all()
+    serializer_class = ShoppingListItemSerializer
+>>>>>>> ed1b9f508aadbcbfd4e5e0a8a3bf8f8974c5b8c4
 
-class BasketItemsByBasketAPI(APIView):
+class ShoppingListItemsByShoppingListAPI(APIView):
     """
-    GET /api/baskets/{basket_id}/items/
+    GET /api/shopping-lists/{shopping_list_id}/items/
     
-    Returns all basket items belonging to the specified basket.
+    Returns all shopping list items belonging to the specified shopping list.
     """
     def get(self, request, pk):
-        basket = get_object_or_404(IndividualBasket, pk=pk)
-        basket_items = BasketItem.objects.filter(basket=basket).select_related('product')
+        shopping_list = get_object_or_404(IndividualShoppingList, pk=pk)
+        shopping_list_items = ShoppingListItem.objects.filter(shopping_list=shopping_list).select_related('product')
         
-        data = [{**BasketItemSerializer(item).data, 'product': ProductSerializer(item.product).data} for item in basket_items]
+        data = [{**ShoppingListItemSerializer(item).data, 'product': ProductSerializer(item.product).data} for item in shopping_list_items]
         
         return Response(data)
     
-class SharedCartBasketsAPI(APIView):
+class SharedCartShoppingListsAPI(APIView):
    
     def get(self, request, pk):
         shared_cart = get_object_or_404(SharedCart, pk=pk)
         
-        # Get all active baskets for this shared cart
-        baskets = IndividualBasket.objects.filter(
+        # Get all active shopping lists for this shared cart
+        shopping_lists = IndividualShoppingList.objects.filter(
             shared_cart=shared_cart,
             is_active=True
         ).order_by('-updated_at')
         
-        serializer = BasketSerializer(baskets, many=True)
+        serializer = ShoppingListSerializer(shopping_lists, many=True)
         
         return Response(serializer.data)
+
 class SharedCartListAPI(generics.ListAPIView):
     queryset = SharedCart.objects.all()
     serializer_class = SharedCartSerializer
@@ -80,9 +139,9 @@ class SharedCartListCreateAPI(generics.ListCreateAPIView):
     serializer_class = SharedCartSerializer
     queryset = (
         SharedCart.objects
-        .prefetch_related(                   # 1 query for carts + 1 for baskets+users
-            Prefetch("individualbasket_set",
-                     queryset=IndividualBasket.objects.select_related("user"))
+        .prefetch_related(                   # 1 query for carts + 1 for shopping_lists+users
+            Prefetch("individualshoppinglist_set",
+                     queryset=IndividualShoppingList.objects.select_related("user"))
         )
     )
 
@@ -93,9 +152,9 @@ class SharedCartDetailAPI(generics.RetrieveUpdateDestroyAPIView):
 class SharedCartSuggestionsAPI(APIView):
     def get(self, request, pk):
         shared_cart = get_object_or_404(SharedCart, pk=pk)
-        basket_id = request.query_params.get('basket_id', None)
-        print(f"Basket ID: {basket_id}")    
-        suggestions = get_grouped_buy_suggestions_for_user(shared_cart, basket_id)
+        shopping_list_id = request.query_params.get('shopping_list_id', None)
+        print(f"Shopping List ID: {shopping_list_id}")    
+        suggestions = get_grouped_buy_suggestions_for_user(shared_cart, shopping_list_id)
 
         # def _dec(v: Decimal) -> str:
         #     return format(v, 'f') if isinstance(v, Decimal) else v
@@ -136,7 +195,7 @@ class SharedCartCheckoutAPI(APIView):
 
     Returns a JSON object with two keys:
       - "shared_items": [ ... ]  ← all SharedCartItem lines (bulk orders)
-      - "leftover_items": [ ... ]  ← all BasketItem not aggregated
+      - "leftover_items": [ ... ]  ← all ShoppingListItem not aggregated
     """
     def get(self, request, pk):
         shared_cart = get_object_or_404(SharedCart, pk=pk)
@@ -156,11 +215,11 @@ class SharedCartCheckoutAPI(APIView):
             for sci in shared_qs
         ]
 
-        # Serialize BasketItem queryset:
+        # Serialize ShoppingListItem queryset:
         leftover_data = [
             {
-                'basketitem_id': bi.id,
-                'basket_id': bi.basket.id,
+                'shopping_list_item_id': bi.id,
+                'shopping_list_id': bi.shopping_list.id,
                 'product_id': bi.product.id,
                 'product_name': str(bi.product),
                 'quantity': bi.quantity,
@@ -295,3 +354,22 @@ class SimulateRebuildSharedItemsAPI(APIView):
             "to_be_deleted": [serialize(i) for i in to_be_deleted],
             "remaining": [serialize(i) for i in remaining]
         })
+
+
+class SharedCartBasketItemsAPI(APIView):
+    """
+    GET /shared-carts/{pk}/items/
+    
+    Returns all basket items from all active baskets belonging to the specified shared cart.
+    """
+    def get(self, request, pk):
+        shared_cart = get_object_or_404(SharedCart, pk=pk)
+        
+        # Get all basket items from active baskets in this shared cart
+        basket_items = BasketItem.objects.filter(
+            basket__shared_cart=shared_cart,
+            basket__is_active=True
+        ).select_related('product', 'basket', 'basket__user')
+        
+        serializer = BasketItemSerializer(basket_items, many=True)
+        return Response(serializer.data)

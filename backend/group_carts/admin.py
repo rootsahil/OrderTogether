@@ -1,7 +1,7 @@
 # group_carts/admin.py
 from django.contrib import admin
 from .models import (
-    Product, IndividualBasket, BasketItem, SharedCart, SharedCartItem
+    Product, IndividualShoppingList, ShoppingListItem, SharedCart, SharedCartItem
 )
 
 @admin.register(Product)
@@ -11,21 +11,27 @@ class ProductAdmin(admin.ModelAdmin):
     search_fields = ('title',)
     list_editable = ('is_active',)
 
-class BasketItemInline(admin.TabularInline):
-    model = BasketItem
+class ShoppingListItemInline(admin.TabularInline):
+    model = ShoppingListItem
     extra = 0
     readonly_fields = ('total_price',)
 
+<<<<<<< HEAD
 @admin.register(IndividualBasket)
 class IndividualBasketAdmin(admin.ModelAdmin):
+    list_display = ('name', 'user', 'total_amount', 'items', 'item_count', 'is_active', 'id')
+=======
+@admin.register(IndividualShoppingList)
+class IndividualShoppingListAdmin(admin.ModelAdmin):
     list_display = ('name', 'user', 'total_amount', 'items', 'item_count', 'is_active')
+>>>>>>> ed1b9f508aadbcbfd4e5e0a8a3bf8f8974c5b8c4
     list_filter = ('is_active', 'created_at')
     search_fields = ('name', )
-    inlines = [BasketItemInline]
+    inlines = [ShoppingListItemInline]
 
-@admin.register(BasketItem)
-class BasketItemAdmin(admin.ModelAdmin):
-    list_display = ('product', 'basket', 'quantity', 'unit_price', 'total_price', 'can_share', 'added_at')
+@admin.register(ShoppingListItem)
+class ShoppingListItemAdmin(admin.ModelAdmin):
+    list_display = ('product', 'shopping_list', 'quantity', 'unit_price', 'total_price', 'can_share', 'added_at')
     list_filter = ('added_at',)
     search_fields = ('product__title',)
 

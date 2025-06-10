@@ -1,6 +1,6 @@
 # serializers.py
 from rest_framework import serializers
-from .models import SharedCart, BasketItem, IndividualBasket, Product, SharedCartItem
+from .models import SharedCart, ShoppingListItem, IndividualShoppingList, Product, SharedCartItem
 from django.contrib.auth import get_user_model
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
@@ -29,9 +29,9 @@ class SharedCartSerializer(serializers.ModelSerializer):
 
     def get_users(self, cart):
         """
-        Return distinct users that have at least one basket in this cart.
+        Return distinct users that have at least one shopping list in this cart.
         """
-        qs = (cart.individualbasket_set            # FK default related_name
+        qs = (cart.individualshoppinglist_set            # FK default related_name
                     .select_related("user")
                     .exclude(user__isnull=True)
                     .values_list("user", flat=True)
@@ -42,21 +42,40 @@ class SharedCartSerializer(serializers.ModelSerializer):
 
 
 
-class BasketItemSerializer(serializers.ModelSerializer):
+<<<<<<< HEAD
+
+=======
+class ShoppingListItemSerializer(serializers.ModelSerializer):
     class Meta:
-        model = BasketItem # Assuming BasketItem is related to SharedCart
+        model = ShoppingListItem # Assuming ShoppingListItem is related to SharedCart
         fields = '__all__'  # or list fields explicitly
+>>>>>>> ed1b9f508aadbcbfd4e5e0a8a3bf8f8974c5b8c4
 class ProductSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Product # Assuming BasketItem is related to SharedCart
+        model = Product # Assuming ShoppingListItem is related to SharedCart
         fields = '__all__'  # or list fields explicitly
 
-
+<<<<<<< HEAD
+class BasketItemSerializer(serializers.ModelSerializer):
+    product = ProductSerializer(read_only=True)
+    product_id = serializers.PrimaryKeyRelatedField(
+        queryset=Product.objects.all(), 
+        source='product', 
+        write_only=True
+    )
+    
+    class Meta:
+        model = BasketItem
+        fields = '__all__'
 class BasketSerializer(serializers.ModelSerializer):
+=======
+
+class ShoppingListSerializer(serializers.ModelSerializer):
+>>>>>>> ed1b9f508aadbcbfd4e5e0a8a3bf8f8974c5b8c4
     user = serializers.StringRelatedField()  # Uses the User model's __str__ method
 
     class Meta:
-        model = IndividualBasket  # Assuming IndividualBasket is the model for baskets
+        model = IndividualShoppingList  # Assuming IndividualShoppingList is the model for shopping lists
         fields = '__all__'  # or list fields explicitly
 
 class SharedCartItemSerializer(serializers.ModelSerializer):
