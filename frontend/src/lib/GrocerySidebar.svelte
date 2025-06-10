@@ -1,37 +1,67 @@
-<!-- GrocerySidebar.svelte -->
 <script>
   import { onMount } from 'svelte';
   import { baseURL } from '$lib/constants';
   import { cartId, basketId, cart } from '$lib/stores.js';
-  // Props
 
+  // Props
   export let sidebarIsVisible = true; // Control sidebar visibility
   export let basketInfo = {};
   export let sharedCartInfo = {};
-  // State
   export let userBasketItems = [];
-  export let sharedCartItems = [];
+  export let otherUserItems = []; // Kept for calculating overall group total
+  export let otherParticipants = [];
+
   let loading = false;
   let error = null;
   let activeTab = 'user'; // 'user' or 'group'
-  
-  // Computed values
-  $: userTotal = userBasketItems.reduce((sum, item) => sum + (item.unit_price * item.quantity), 0);
-  $: sharedTotal = sharedCartItems.reduce((sum, item) => sum + (item.unit_price * item.quantity), 0);
+
+  // Computed values - now using discounted prices when available
+  $: userTotal = userBasketItems.reduce((sum, item) => {
+    const price = item.discounted_unit_price || item.unit_price;
+    return sum + (price * item.quantity);
+  }, 0);
+
+  // This now calculates the grand total of ALL other participants.
+  $: sharedTotal = otherParticipants.reduce((sum, participant) => sum + participant.total, 0);
+
   $: userItemCount = userBasketItems.reduce((sum, item) => sum + item.quantity, 0);
-  $: sharedItemCount = sharedCartItems.reduce((sum, item) => sum + item.quantity, 0);
   
+  // This calculates the total item count for all other participants.
+  $: sharedItemCount = otherParticipants.reduce((participantSum, participant) => {
+      return participantSum + participant.items.reduce((itemSum, item) => itemSum + item.quantity, 0);
+  }, 0);
+
+  // Calculate savings
+  $: userSavings = userBasketItems.reduce((sum, item) => {
+    if (item.discounted_unit_price && item.discounted_unit_price < item.unit_price) {
+      return sum + ((item.unit_price - item.discounted_unit_price) * item.quantity);
+    }
+    return sum;
+  }, 0);
+
+  // Calculate total savings across all other participants
+  $: sharedSavings = otherParticipants.reduce((participantSum, participant) => {
+      return participantSum + participant.items.reduce((itemSum, item) => {
+          if (item.discounted_unit_price && item.discounted_unit_price < item.unit_price) {
+              return itemSum + ((item.unit_price - item.discounted_unit_price) * item.quantity);
+          }
+          return itemSum;
+      }, 0);
+  }, 0);
+
+
   onMount(() => {
     console.log("Cart id and basket id:", $basketId, $cartId);
-
+    console.log("Sidebar received otherParticipants:", otherParticipants);
   });
-  
-  
+
   function formatPrice(price) {
+    if (price === undefined || price === null) return '£0.00';
     return `£${parseFloat(price).toFixed(2)}`;
   }
-  
+
   function formatDateTime(dateString) {
+    if (!dateString) return "Not set";
     const date = new Date(dateString);
     return date.toLocaleDateString('en-GB', {
       weekday: 'short',
@@ -41,12 +71,23 @@
       minute: '2-digit'
     });
   }
-  
+
+  function hasDiscount(item) {
+    return item.discounted_unit_price && item.discounted_unit_price < item.unit_price;
+  }
+
+  function getItemTotalPrice(item) {
+    const price = item.discounted_unit_price || item.unit_price;
+    return price * item.quantity;
+  }
+
+  function getOriginalItemTotalPrice(item) {
+    return item.unit_price * item.quantity;
+  }
 </script>
 
 <div class="right-0 top-0 h-full w-96 bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 z-50 {sidebarIsVisible ? 'translate-x-0' : 'translate-x-full'}">
   <div class="flex flex-col h-full">
-    <!-- Header -->
     <div class="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-4">
       <div class="flex items-center justify-between mb-2">
         <h2 class="text-xl font-bold">Order Summary</h2>
@@ -56,7 +97,7 @@
           </svg>
         </button>
       </div>
-      
+
       {#if sharedCartInfo}
         <div class="text-sm opacity-90">
           <div>Delivery: {formatDateTime(sharedCartInfo.delivery_at)}</div>
@@ -65,7 +106,6 @@
       {/if}
     </div>
 
-    <!-- Tab Navigation -->
     <div class="flex border-b border-gray-200">
       <button
         class="flex-1 py-3 px-4 text-sm font-medium border-b-2 transition-colors {
@@ -73,12 +113,9 @@
             ? 'border-blue-600 text-blue-600 bg-blue-50' 
             : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'
         }"
-        on:click={() => activeTab = 'user'}
-      >
+        on:click={() => activeTab = 'user'}>
         <div class="flex items-center justify-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-          </svg>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
           My Basket
           {#if userItemCount > 0}
             <span class="bg-blue-600 text-white text-xs rounded-full px-2 py-0.5 min-w-[1.25rem] h-5 flex items-center justify-center">
@@ -94,13 +131,10 @@
             ? 'border-blue-600 text-blue-600 bg-blue-50' 
             : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'
         }"
-        on:click={() => activeTab = 'group'}
-      >
+        on:click={() => activeTab = 'group'}>
         <div class="flex items-center justify-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-          </svg>
-          Group Order
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          Everyone's Baskets
           {#if sharedItemCount > 0}
             <span class="bg-green-600 text-white text-xs rounded-full px-2 py-0.5 min-w-[1.25rem] h-5 flex items-center justify-center">
               {sharedItemCount}
@@ -110,62 +144,56 @@
       </button>
     </div>
 
-    <!-- Content -->
-    <div class="flex-1 overflow-y-auto">
+    <div class="flex-1 overflow-y-auto bg-gray-50">
       {#if loading}
-        <div class="flex items-center justify-center h-32">
-          <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-        </div>
+        <div class="flex items-center justify-center h-32"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div></div>
       {:else if error}
-        <div class="p-4 text-center">
-          <div class="text-red-600 text-sm mb-2">Error loading data</div>
-        </div>
+        <div class="p-4 text-center"><div class="text-red-600 text-sm mb-2">Error loading data</div></div>
       {:else}
-        <!-- User's Basket Tab -->
         {#if activeTab === 'user'}
           <div class="p-4">
             {#if basketInfo}
-              <div class="mb-4 p-3 bg-blue-50 rounded-lg">
-                <h3 class="font-semibold text-gray-900">{basketInfo.name}</h3>
+              <div class="mb-4 p-3 bg-white rounded-lg shadow-sm">
+                <h3 class="font-semibold text-gray-900">{basketInfo.user}'s Basket</h3>
                 <div class="text-sm text-gray-600 mt-1">
-                  {userItemCount} items • {formatPrice(userTotal)}
+                  {userItemCount} {userItemCount === 1 ? 'item' : 'items'} • <span class="font-bold">{formatPrice(userTotal)}</span>
+                  {#if userSavings > 0}
+                    <span class="text-green-600 font-medium ml-2">
+                      (You save {formatPrice(userSavings)})
+                    </span>
+                  {/if}
                 </div>
               </div>
             {/if}
             
             {#if userBasketItems.length === 0}
-              <div class="text-center py-8 text-gray-500">
-                <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M3 3h2l.401 2M7 13h10l4-8H5.401m2.593 0L5 3M7 13L5.401 3M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17M17 13v4a2 2 0 01-2 2H9a2 2 0 01-2-2v-4m8 0V9a2 2 0 00-2-2H9a2 2 0 00-2 2v4.01"/>
-                </svg>
-                <p>Your basket is empty</p>
-                <p class="text-xs mt-1">Add items to get started</p>
+              <div class="text-center py-8 text-gray-500"><svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M3 3h2l.401 2M7 13h10l4-8H5.401m2.593 0L5 3M7 13L5.401 3M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17M17 13v4a2 2 0 01-2 2H9a2 2 0 01-2-2v-4m8 0V9a2 2 0 00-2-2H9a2 2 0 00-2 2v4.01"/></svg>
+                <p>Your basket is empty</p><p class="text-xs mt-1">Add items to get started</p>
               </div>
             {:else}
               <div class="space-y-3">
                 {#each userBasketItems as item}
-                  <div class="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
-                    <img 
-                      src={item.product.image_url || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=100&h=100&fit=crop'} 
-                      alt={item.product.base_name}
-                      class="w-12 h-12 object-cover rounded-md flex-shrink-0"
-                    />
+                  <div class="flex items-start gap-3 p-3 bg-white rounded-lg shadow-sm {hasDiscount(item) ? 'ring-2 ring-green-200' : ''}">
+                    <img src={item.product.image_url || "https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&h=200&fit=crop"} alt={item.product.base_name} class="w-12 h-12 object-cover rounded-md flex-shrink-0"/>
                     <div class="flex-1 min-w-0">
-                      <h4 class="font-medium text-gray-900 text-sm">{item.product.base_name}</h4>
-                      <p class="text-xs text-gray-500 mb-1">
-                        {item.product.unit_quantity}{item.product.unit_label === 'kg' ? 'g' : item.product.unit_label}
-                      </p>
-                      <div class="flex items-center justify-between">
-                        <span class="text-sm text-gray-600">×{item.quantity}</span>
-                        <span class="font-semibold text-sm">{formatPrice(item.unit_price * item.quantity)}</span>
-                      </div>
-                      {#if item.can_share}
-                        <div class="mt-1">
-                          <span class="inline-block px-2 py-0.5 bg-green-100 text-green-800 text-xs rounded-full">
-                            Shareable
-                          </span>
+                      <div class="flex items-start justify-between">
+                        <div>
+                          <h4 class="font-medium text-gray-900 text-sm">{item.product.base_name}</h4>
+                          <p class="text-xs text-gray-500 mb-1">{item.product.unit_quantity}{item.product.unit_label === 'kg' ? 'g' : item.product.unit_label}</p>
                         </div>
-                      {/if}
+                        {#if hasDiscount(item)}<div class="bg-green-500 text-white px-2 py-1 rounded-full text-xs font-bold ml-2">OFFER</div>{/if}
+                      </div>
+                      <div class="flex items-center justify-between mt-2">
+                        <span class="text-sm text-gray-600">×{item.quantity}</span>
+                        <div class="text-right">
+                          {#if hasDiscount(item)}
+                            <div class="text-xs text-gray-500 line-through">{formatPrice(getOriginalItemTotalPrice(item))}</div>
+                            <div class="font-semibold text-sm text-green-600">{formatPrice(getItemTotalPrice(item))}</div>
+                          {:else}
+                            <span class="font-semibold text-sm">{formatPrice(getItemTotalPrice(item))}</span>
+                          {/if}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 {/each}
@@ -174,117 +202,100 @@
           </div>
         {/if}
 
-        <!-- Group Order Tab -->
         {#if activeTab === 'group'}
           <div class="p-4">
-            {#if sharedCartInfo}
-              <div class="mb-4 p-3 bg-green-50 rounded-lg">
-                <h3 class="font-semibold text-gray-900">Group Order</h3>
-                <div class="text-sm text-gray-600 mt-1">
-                  {sharedItemCount} items • {formatPrice(sharedTotal)}
-                </div>
-                {#if sharedCartInfo.free_delivery_threshold}
-                  <div class="mt-2">
-                    {#if sharedTotal >= sharedCartInfo.free_delivery_threshold}
-                      <div class="flex items-center gap-1 text-green-600 text-sm">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                        Free delivery unlocked!
-                      </div>
-                    {:else}
-                      <div class="text-sm text-gray-600">
-                        {formatPrice(sharedCartInfo.free_delivery_threshold - sharedTotal)} more for free delivery
-                      </div>
-                      <div class="w-full bg-gray-200 rounded-full h-2 mt-1">
-                        <div 
-                          class="bg-green-500 h-2 rounded-full transition-all duration-300" 
-                          style="width: {Math.min((sharedTotal / sharedCartInfo.free_delivery_threshold) * 100, 100)}%"
-                        ></div>
-                      </div>
-                    {/if}
-                  </div>
-                {/if}
-              </div>
-            {/if}
-            
-            {#if sharedCartItems.length === 0}
-              <div class="text-center py-8 text-gray-500">
-                <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-                </svg>
-                <p>No group orders yet</p>
-                <p class="text-xs mt-1">Items will appear here when aggregated</p>
+            {#if otherParticipants.length === 0}
+               <div class="text-center py-8 text-gray-500"><svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                <p>No one else has added items yet.</p>
               </div>
             {:else}
-              <div class="space-y-3">
-                {#each sharedCartItems as item}
-                  <div class="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
-                    <img 
-                      src={item.product.image_url || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=100&h=100&fit=crop'} 
-                      alt={item.product.base_name}
-                      class="w-12 h-12 object-cover rounded-md flex-shrink-0"
-                    />
-                    <div class="flex-1 min-w-0">
-                      <h4 class="font-medium text-gray-900 text-sm">{item.product.base_name}</h4>
-                      <p class="text-xs text-gray-500 mb-1">
-                        {item.product.unit_quantity}{item.product.unit_label === 'kg' ? 'g' : item.product.unit_label}
-                      </p>
-                      <div class="flex items-center justify-between">
-                        <span class="text-sm text-gray-600">×{item.quantity}</span>
-                        <span class="font-semibold text-sm">{formatPrice(item.unit_price * item.quantity)}</span>
+              <div class="space-y-6">
+                {#each otherParticipants as participant (participant.id)}
+                  <div>
+                     <div class="mb-3 p-3 bg-white rounded-lg shadow-sm">
+                      <h3 class="font-semibold text-gray-900">{participant.name}'s Basket</h3>
+                       <div class="text-sm text-gray-600 mt-1">
+                         {participant.items.reduce((sum, i) => sum + i.quantity, 0)} items • <span class="font-bold">{formatPrice(participant.total)}</span>
                       </div>
-                      <div class="mt-1">
-                        <span class="inline-block px-2 py-0.5 bg-purple-100 text-purple-800 text-xs rounded-full">
-                          Group Buy
-                        </span>
-                      </div>
+                    </div>
+                    
+                    <div class="space-y-3">
+                      {#each participant.items as item (item.id)}
+                        <div class="flex items-start gap-3 p-3 bg-white rounded-lg shadow-sm {hasDiscount(item) ? 'ring-2 ring-green-200' : ''}">
+                          <img src={item.product.image_url || "https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&h=200&fit=crop"} alt={item.product.base_name} class="w-12 h-12 object-cover rounded-md flex-shrink-0"/>
+                          <div class="flex-1 min-w-0">
+                            <div class="flex items-start justify-between">
+                              <div>
+                                <h4 class="font-medium text-gray-900 text-sm">{item.product.base_name}</h4>
+                                <p class="text-xs text-gray-500 mb-1">{item.product.unit_quantity}{item.product.unit_label === 'kg' ? 'g' : item.product.unit_label}</p>
+                              </div>
+                              {#if hasDiscount(item)}<div class="bg-green-500 text-white px-2 py-1 rounded-full text-xs font-bold ml-2">OFFER</div>{/if}
+                            </div>
+                            <div class="flex items-center justify-between mt-2">
+                              <span class="text-sm text-gray-600">×{item.quantity}</span>
+                              <div class="text-right">
+                                {#if hasDiscount(item)}
+                                  <div class="text-xs text-gray-500 line-through">{formatPrice(getOriginalItemTotalPrice(item))}</div>
+                                  <div class="font-semibold text-sm text-green-600">{formatPrice(getItemTotalPrice(item))}</div>
+                                {:else}
+                                  <span class="font-semibold text-sm">{formatPrice(getItemTotalPrice(item))}</span>
+                                {/if}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      {/each}
                     </div>
                   </div>
                 {/each}
-              </div>
+                </div>
             {/if}
           </div>
         {/if}
       {/if}
     </div>
 
-    <!-- Footer -->
     {#if !loading && !error}
-      <div class="border-t border-gray-200 p-4 bg-gray-50">
+      <div class="border-t border-gray-200 p-4 bg-gray-100">
         {#if activeTab === 'user' && userTotal > 0}
           <div class="text-center">
-            <div class="text-lg font-bold text-gray-900 mb-2">
-              Personal Total: {formatPrice(userTotal)}
-            </div>
-            <button class="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors">
-              Update Basket
-            </button>
+            <div class="text-lg font-bold text-gray-900 mb-1">Personal Total: {formatPrice(userTotal)}</div>
+            {#if userSavings > 0}<div class="text-sm text-green-600 font-medium mb-2">You saved {formatPrice(userSavings)}!</div>{/if}
+            <button class="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 transition-colors font-semibold">Update Basket</button>
           </div>
-        {:else if activeTab === 'group' && sharedTotal > 0}
-          <div class="text-center">
-            <div class="text-lg font-bold text-gray-900 mb-2">
-              Group Total: {formatPrice(sharedTotal)}
-            </div>
-            <button class="w-full bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors">
-              View Checkout
-            </button>
+        {:else if activeTab === 'group'}
+           <div class="text-center">
+            <div class="text-lg font-bold text-gray-900 mb-1">Group Total: {formatPrice(sharedTotal)}</div>
+            {#if sharedSavings > 0}<div class="text-sm text-green-600 font-medium mb-2">Total group savings: {formatPrice(sharedSavings)}!</div>{/if}
+            {#if sharedCartInfo && sharedCartInfo.free_delivery_threshold}
+              <div class="my-3">
+                {#if (userTotal + sharedTotal) >= sharedCartInfo.free_delivery_threshold}
+                  <div class="flex items-center justify-center gap-1 text-green-600 text-sm font-semibold">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                    Free delivery unlocked!
+                  </div>
+                {:else}
+                  <div class="text-sm text-gray-600">
+                    Add <span class="font-bold">{formatPrice(sharedCartInfo.free_delivery_threshold - (userTotal + sharedTotal))}</span> for free delivery
+                  </div>
+                  <div class="w-full bg-gray-200 rounded-full h-2 mt-1">
+                    <div class="bg-green-500 h-2 rounded-full transition-all duration-300" style="width: {Math.min(((userTotal + sharedTotal) / sharedCartInfo.free_delivery_threshold) * 100, 100)}%"></div>
+                  </div>
+                {/if}
+              </div>
+            {/if}
+            <button class="w-full bg-green-600 text-white py-3 px-4 rounded-lg hover:bg-green-700 transition-colors font-semibold">Proceed to Checkout</button>
           </div>
         {/if}
-        
       </div>
     {/if}
   </div>
 </div>
 
-<!-- Toggle button when sidebar is hidden -->
 {#if !sidebarIsVisible}
   <button
     class="fixed right-4 top-4 bg-blue-600 text-white p-3 rounded-full shadow-lg hover:bg-blue-700 transition-colors z-40"
-    on:click={() => sidebarIsVisible = true}
-  >
-    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.401 2M7 13h10l4-8H5.401m2.593 0L5 3M7 13L5.401 3M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17M17 13v4a2 2 0 01-2 2H9a2 2 0 01-2-2v-4m8 0V9a2 2 0 00-2-2H9a2 2 0 00-2 2v4.01"/>
-    </svg>
+    on:click={() => sidebarIsVisible = true}>
+    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.401 2M7 13h10l4-8H5.401m2.593 0L5 3M7 13L5.401 3M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17M17 13v4a2 2 0 01-2 2H9a2 2 0 01-2-2v-4m8 0V9a2 2 0 00-2-2H9a2 2 0 00-2 2v4.01"/></svg>
   </button>
 {/if}

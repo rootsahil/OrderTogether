@@ -1,31 +1,33 @@
 <script>
   import { baseURL } from "$lib/constants";
   import { onMount } from "svelte";
-  import GrocerySummary from "$lib/GrocerySummary.svelte";
   import GrocerySidebar from "$lib/GrocerySidebar.svelte";
+  import sidebarIsVisible from "$lib/GrocerySidebar.svelte";
   import { cartId, userId, basketId } from "$lib/stores";
 
   // Sample data - replace with actual API call
   let products = [];
   let filteredProducts = [];
   let selectedCategory = "All";
+  let selectedcategories = [];
   let showOffersOnly = false;
-  let quantities = {};
+  $: quantities = {};
 
   let basketInfo = null;
   let sharedCartInfo = null;
   let userBasketItems = [];
-  let sharedCartItems = [];
+  let otherUserItems = [];
+  let allParticipants = []; // Renamed from 'participants' for clarity in this context
+  let otherParticipants = [];
+  $: cartItems = applyDiscountsToCartItems([...userBasketItems, ...otherUserItems]);
+  $: {
+    otherParticipants = allParticipants.filter((p) => p.id !== $basketId);
+    updateParticipantData(cartItems);
+    console.log("Current otherParticipants:", otherParticipants);
+    
+  }
 
-  const categories = [
-    "All",
-    "Dairy",
-    "Poultry",
-    "Greens",
-    "Fruits",
-    "Sauces",
-    "Miscellaneous",
-  ];
+  let categories = [];
 
   async function searchUsers(name) {
     const res = await fetch(`${baseURL}/users/search/?name=${name}`);
@@ -38,52 +40,279 @@
     const response = await fetch(`${baseURL}/baskets/${basketId}/items`);
     return await response.json();
   }
-  async function getBasketItem(productId, basketId){
+  async function getBasketItem(productId, basketId) {
     const response = await fetch(`${baseURL}/baskets/${basketId}/items`);
+  }
+  async function createParticipantView(basketId) {
+    try {
+      // Fetch basket details (to get user name)
+      const basketResponse = await fetch(`${baseURL}/baskets/${basketId}`);
+      if (!basketResponse.ok) {
+        throw new Error(`Failed to fetch basket details for ${basketId}`);
+      }
+      const basket = await basketResponse.json();
+      const userName = basket.user;
 
+      const items = await getItemsInBasket(basketId);
+
+      // Calculate total for this participant's personal items
+      const participantTotal = items.reduce((sum, item) => {
+        return sum + parseFloat(item.unit_price) * item.quantity;
+      }, 0);
+
+      // Add this participant's data to the main 'allParticipants' array
+      allParticipants = [
+        ...allParticipants,
+        {
+          name: userName,
+          id: basketId,
+          items: items,
+          total: participantTotal,
+        },
+      ];
+    } catch (error) {
+      console.error(`Error creating participant view for ${basketId}:`, error);
+    }
   }
 
-  onMount(async () => {
-    cartId.set("85315d1d-b0f9-46b5-9283-db4ad6762e06"); // TODO: Fetch cart id
-    const superuser = await searchUsers("kelly");
-    userId.set(superuser.id);
-    console.log(`Setting userId to: ${superuser.id}`);
-    const basketData = await (await fetch(`${baseURL}/baskets/`)).json();
-    basketId.set(basketData[0].id); // Set the first basket ID as default TODO: add user id
-    console.log("Basket ID set:", $basketId);
+  function applyDiscountsToCartItems(cartItems) {
+    // Group items by product ID
+    const itemsByProduct = {};
 
-    fetchUserBasket();
-    fetchSharedCart();
-
-    try {
-      const response = await fetch(`${baseURL}/shared-carts/`);
-      console.log(response);
-      if (!response.ok) throw new Error("Failed to fetch carts");
-
-      const data = await response.json();
-      let shoppingCarts = data;
-      console.log("CARTS", shoppingCarts);
-      cartId.set(shoppingCarts[0].id);
-    } catch (error) {
-      console.error("Error fetching carts:", error);
-    }
-
-    try {
-      const res = await fetch(`${baseURL}/products/`);
-      if (!res.ok) throw new Error(`fetch error ${res.status}`);
-      products = await res.json();
-    } catch (err) {
-      console.error("Failed to load products:", err);
-      products = [];
-    }
-
-    filteredProducts = products;
-
-    // Initialize quantities
-    products.forEach((product) => {
-      quantities[product.id] = 0;
+    cartItems.forEach((item) => {
+      const productId = item.product.id;
+      if (!itemsByProduct[productId]) {
+        itemsByProduct[productId] = [];
+      }
+      itemsByProduct[productId].push(item);
     });
-  });
+
+    // Apply discounts for each product group
+    Object.keys(itemsByProduct).forEach((productId) => {
+      const items = itemsByProduct[productId];
+      const product = items[0].product;
+      console.log("Processing: ", product.base_name);
+      // Skip if no offer
+      if (!product.offer) return;
+
+      // Parse offer (e.g., "4 for £3" -> buy 4, pay £3 total)
+      const offerMatch = product.offer.match(/(\d+)\s+for\s+£?(\d+(?:\.\d+)?)/);
+      if (!offerMatch) return;
+
+      const buyQuantity = parseInt(offerMatch[1]);
+      const totalPayAmount = parseFloat(offerMatch[2]);
+
+      // Sort items by added_at (earliest first) to apply discount fairly
+      items.sort((a, b) => new Date(a.added_at) - new Date(b.added_at));
+
+      // Calculate total quantity across all items for this product
+      const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
+
+      // Calculate how many complete discount sets we can apply
+      const discountSets = Math.floor(totalQuantity / buyQuantity);
+      const discountedItems = discountSets * buyQuantity;
+
+      // Only log if discount will be applied
+      if (discountSets > 0) {
+        console.log(`\n🎯 APPLYING DISCOUNT: ${product.base_name}`);
+        console.log(`   Offer: ${product.offer}`);
+        console.log(`   Total quantity: ${totalQuantity}`);
+        console.log(
+          `   Discount sets: ${discountSets} (${discountedItems} items get discount)`,
+        );
+        console.log(`   Original price: £${product.base_price} each`);
+        console.log(
+          `   Discounted price: £${(totalPayAmount / buyQuantity).toFixed(2)} each`,
+        );
+      }
+
+      // Apply discounts by updating unit prices
+      let processedQuantity = 0;
+
+      items.forEach((item, index) => {
+        const itemStartPos = processedQuantity;
+        const itemEndPos = processedQuantity + item.quantity;
+        const originalPrice = parseFloat(item.unit_price);
+        item.discounted_unit_price = originalPrice;
+
+
+        if (itemStartPos >= discountedItems) {
+          // No discount for this item - all discount slots used
+          item.discounted_unit_price = originalPrice;
+        } else if (itemEndPos <= discountedItems) {
+          // Entire item gets discount
+          const discountedUnitPrice = totalPayAmount / buyQuantity;
+          item.discounted_unit_price = discountedUnitPrice;
+
+          if (discountSets > 0) {
+            console.log(
+              `   Item ${index + 1}: Qty ${item.quantity} - FULL DISCOUNT`,
+            );
+            console.log(
+              `     Before: £${originalPrice.toFixed(2)} each = £${(originalPrice * item.quantity).toFixed(2)} total`,
+            );
+            console.log(
+              `     After:  £${item.discounted_unit_price.toFixed(2)} each = £${(item.discounted_unit_price * item.quantity).toFixed(2)} total`,
+            );
+            console.log(
+              `     Saved:  £${((originalPrice - item.discounted_unit_price) * item.quantity).toFixed(2)}`,
+            );
+          }
+        } else {
+          // Partial discount - some quantity gets discount, some doesn't
+          const discountedQty = discountedItems - itemStartPos;
+          const regularQty = item.quantity - discountedQty;
+
+          const discountedUnitPrice = totalPayAmount / buyQuantity;
+          const regularPrice = originalPrice;
+
+          // Weighted average price
+          const totalCost =
+            discountedQty * discountedUnitPrice + regularQty * regularPrice;
+          item.discounted_unit_price = totalCost / item.quantity;
+
+          if (discountSets > 0) {
+            console.log(
+              `   Item ${index + 1}: Qty ${item.quantity} - PARTIAL DISCOUNT`,
+            );
+            console.log(
+              `     ${discountedQty} items at £${discountedUnitPrice.toFixed(2)} each = £${(discountedQty * discountedUnitPrice).toFixed(2)}`,
+            );
+            console.log(
+              `     ${regularQty} items at £${regularPrice.toFixed(2)} each = £${(regularQty * regularPrice).toFixed(2)}`,
+            );
+            console.log(
+              `     Before: £${originalPrice.toFixed(2)} each = £${(originalPrice * item.quantity).toFixed(2)} total`,
+            );
+            console.log(
+              `     After:  £${item.discounted_unit_price.toFixed(2)} each = £${(item.discounted_unit_price * item.quantity).toFixed(2)} total`,
+            );
+            console.log(
+              `     Saved:  £${(originalPrice * item.quantity - item.discounted_unit_price * item.quantity).toFixed(2)}`,
+            );
+          }
+        }
+
+        processedQuantity += item.quantity;
+      });
+
+      if (discountSets > 0) {
+        const totalOriginalCost = items.reduce(
+          (sum, item) => sum + parseFloat(item.unit_price) * item.quantity,
+          0,
+        );
+        const totalDiscountedCost = items.reduce(
+          (sum, item) => sum + item.discounted_unit_price * item.quantity,
+          0,
+        );
+        const totalSavings = totalOriginalCost - totalDiscountedCost;
+
+        console.log(`   📊 SUMMARY for ${product.base_name}:`);
+        console.log(
+          `     Total before discount: £${totalOriginalCost.toFixed(2)}`,
+        );
+        console.log(
+          `     Total after discount:  £${totalDiscountedCost.toFixed(2)}`,
+        );
+        console.log(`     Total savings:         £${totalSavings.toFixed(2)}`);
+        console.log(`   ✅ Discount applied successfully!\n`);
+      }
+    });
+    console.log("New cart items:", cartItems);
+    return cartItems;
+  }
+
+  // Usage in your component:
+  // cartItems = applyDiscountsToCartItems(cartItems);
+
+  // Usage in your component:
+  // cartItems = applyDiscountsToCartItems(cartItems);
+
+// In your parent component's <script>
+
+    onMount(async () => {
+      // --- Initial Setup (unchanged) ---
+      categories = await (await fetch(`${baseURL}/products/categories/`)).json();
+      const superuser = await searchUsers("kelly");
+      userId.set(superuser.id);
+      const cartResponse = await (await fetch(`${baseURL}/shared-carts/`)).json();
+      cartId.set(cartResponse[0].id);
+      
+      // --- Data Fetching with Promise.all ---
+
+      // Get the list of baskets first
+      const basketData = await (await fetch(`${baseURL}/baskets/`)).json();
+      basketId.set(basketData[0].id); // Set the first basket ID
+
+      // 1. Create an array to hold all our data-fetching promises
+      const initialFetchPromises = [];
+
+      // Add the promise for fetching the user's own basket and the shared cart info
+      initialFetchPromises.push(fetchUserBasket());
+      initialFetchPromises.push(fetchSharedCart());
+
+      // Add a promise for each participant's basket
+      for (const basket of basketData) {
+        initialFetchPromises.push(createParticipantView(basket.id));
+      }
+      
+      // Add the promise for fetching all products
+      initialFetchPromises.push((async () => {
+        const res = await fetch(`${baseURL}/products/`);
+        if (!res.ok) throw new Error(`fetch error ${res.status}`);
+        products = await res.json();
+        filteredProducts = products;
+      })());
+
+
+      // 2. Wait for ALL of the above fetches to complete
+      try {
+        await Promise.all(initialFetchPromises);
+        console.log("✅ All initial data has been fetched successfully.");
+      } catch (err) {
+        console.error("Error during initial data fetch:", err);
+        // Handle error state if necessary
+        return;
+      }
+
+      // 3. NOW, all data is loaded. Manually trigger the discount logic.
+      // The reactive `cartItems` variable is now guaranteed to be complete.
+      cartItems = applyDiscountsToCartItems(cartItems);
+      updateParticipantData(cartItems);
+      // 4. Trigger Svelte's reactivity by re-assigning the source arrays.
+      // This ensures the sidebar and other components update with the initial discounted values.
+      userBasketItems = [...userBasketItems];
+      allParticipants = [...allParticipants];
+
+      // Initialize quantities for the UI after products and basket items are loaded
+      products.forEach((product) => {
+        const currentItem = findItem(product.id);
+        quantities[product.id] = currentItem ? currentItem.quantity : 0;
+      });
+    });
+  /*
+  // Multi-select categories version
+  function filterProducts() {
+    let filtered = products;
+
+    // Multi-category filter (ignore "All" if present)
+    if (selectedcategories.length > 0 && !selectedcategories.includes("All")) {
+      filtered = filtered.filter((product) =>
+        selectedcategories.includes(product.category)
+      );
+    }
+
+    // Filter by offers
+    if (showOffersOnly) {
+      filtered = filtered.filter((product) => product.offer);
+    }
+
+    // De-duplicate by product.id
+    const unique = new Map();
+    filtered.forEach((p) => unique.set(p.id, p));
+    filteredProducts = Array.from(unique.values());
+  }
+  */
 
   function filterProducts() {
     let filtered = products;
@@ -100,11 +329,28 @@
       filtered = filtered.filter((product) => product.offer);
     }
 
-    filteredProducts = filtered;
+    // De-duplicate by product.id
+    const unique = new Map();
+    filtered.forEach((p) => unique.set(p.id, p));
+    filteredProducts = Array.from(unique.values());
   }
 
   function selectCategory(category) {
     selectedCategory = category;
+    filterProducts();
+  }
+
+  function togglecategory(category) {
+    if (category === "All") {
+      selectedcategories = ["All"];
+    } else {
+      selectedcategories = selectedcategories.filter((t) => t !== "All");
+      if (selectedcategories.includes(category)) {
+        selectedcategories = selectedcategories.filter((t) => t !== category);
+      } else {
+        selectedcategories = [...selectedcategories, category];
+      }
+    }
     filterProducts();
   }
 
@@ -113,40 +359,56 @@
     filterProducts();
   }
 
-  // function increaseQuantity(productId) {
-  //   quantities[productId] = (quantities[productId] || 0) + 1;
-  // }
-
   function findItem(productId) {
-    return userBasketItems.find(i => i.product.id === productId);
+    return userBasketItems.find((i) => i.product.id === productId);
   }
+
+  function getParticipantsWithProduct(productId) {
+  if (!otherParticipants) return [];
+  return otherParticipants.filter((participant) =>
+    participant.items.some((item) => item.product.id === productId),
+  );
+}
+
+function getTotalQuantityFromOthers(productId) {
+  if (!otherParticipants) return 0;
   
+  // Use reduce to sum up the quantities from each participant
+  return otherParticipants.reduce((totalQty, participant) => {
+    const itemInCart = participant.items.find(item => item.product.id === productId);
+    // Add the item's quantity to the total, or 0 if they don't have it
+    return totalQty + (itemInCart ? itemInCart.quantity : 0);
+  }, 0);
+}
+
+
   async function increaseQuantity(product) {
     // compute the new quantity
     const currentItem = findItem(product.id);
     const newQty = currentItem ? currentItem.quantity + 1 : 1;
-
+    console.log("Current item:", currentItem, "New quantity:", newQty);
     try {
       const updated = await updateBasketItem(product.id, newQty);
+      console.log("Updated:", updated);
       // update quantities map (for your totals UI)
       quantities[product.id] = updated.quantity;
 
       // merge into userBasketItems
       if (currentItem) {
         // replace the old item
-        userBasketItems = userBasketItems.map(i =>
-          i.id === updated.id ? updated : i
+        userBasketItems = userBasketItems.map((i) =>
+          i.id === updated.id ? updated : i,
         );
       } else {
         // add brand new
         userBasketItems = [...userBasketItems, updated];
       }
       console.log(
-        `[Basket] + 1 ${product.base_name}: now quantity=${updated.quantity}`
+        `[Basket] + 1 ${product.base_name}: now quantity=${updated.quantity}`,
       );
     } catch (err) {
       console.error(err);
-      console.log("bad request here")
+      console.log("bad request here");
       // optional: show a toast or rollback your optimistic UI change
     }
   }
@@ -161,26 +423,26 @@
       if (newQty <= 0) {
         // delete on backend, then drop locally
         await deleteBasketItem(currentItem.id);
+        // Trigger button reactivity by setting to 0
+        quantities[product.id] = 0;
+        // Force Svelte reactivity
+        quantities = { ...quantities };
         delete quantities[product.id];
-        userBasketItems = userBasketItems.filter(i => i.id !== currentItem.id);
+        userBasketItems = userBasketItems.filter(
+          (i) => i.id !== currentItem.id,
+        );
       } else {
         // just update the quantity
         const updated = await updateBasketItem(product.id, newQty);
         quantities[product.id] = updated.quantity;
-        userBasketItems = userBasketItems.map(i =>
-          i.id === updated.id ? updated : i
+        userBasketItems = userBasketItems.map((i) =>
+          i.id === updated.id ? updated : i,
         );
       }
     } catch (err) {
       console.error(err);
     }
   }
-
-  // function decreaseQuantity(productId) {
-  //   if (quantities[productId] > 0) {
-  //     quantities[productId] = quantities[productId] - 1;
-  //   }
-  // }
 
   function getOfferBadgeColor(offer) {
     switch (offer) {
@@ -225,8 +487,9 @@
 
       if (!itemsResponse.ok)
         throw new Error("Failed to fetch shared cart items");
-      sharedCartItems = await itemsResponse.json();
-      console.log("Shared cart:", sharedCartItems);
+      otherUserItems = (await itemsResponse.json()).filter(item => item.basket != $basketId);
+      
+      console.log("Other user items cart:", otherUserItems);
       // Fetch shared cart info
       const cartResponse = await fetch(`${baseURL}/shared-carts/${$cartId}/`);
       if (!cartResponse.ok) throw new Error("Failed to fetch shared cart info");
@@ -236,296 +499,345 @@
       throw err;
     }
   }
-
   async function updateBasketItem(productId, itemQuantity) {
-  // see if we already have an item in our local list
-    console.log(userBasketItems, productId)
-    const existing = userBasketItems.find(i => i.product.id === productId);
-    console.log("EXISTING basket item:", existing)
+    // see if we already have an item in our local list
+    console.log(userBasketItems, productId);
+    const existing = userBasketItems.find((i) => i.product.id === productId);
+    console.log("EXISTING basket item:", existing);
     if (existing) {
       // PATCH to update quantity
-      const res = await fetch(
-        `${baseURL}/basket-items/${existing.id}/`,
-        {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ itemQuantity })
-        }
-      );
-      if (!res.ok) throw new Error('Failed to update item');
+      const res = await fetch(`${baseURL}/basket-items/${existing.id}/`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ quantity: itemQuantity }),
+      });
+      if (!res.ok) throw new Error("Failed to update item");
       return await res.json();
     } else {
       // POST to create a brand-new BasketItem
-      
-      const res = await fetch(
-        `${baseURL}/baskets/${$basketId}/itemscreate/`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            basket: $basketId,
-            product_id: productId, 
-            quantity: itemQuantity })
-        }
-      );
+
+      const res = await fetch(`${baseURL}/baskets/${$basketId}/itemscreate/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          basket: $basketId,
+          product_id: productId,
+          quantity: itemQuantity,
+        }),
+      });
       if (!res.ok) {
-          const errorData = await res.json();
-          console.error('Full error response:', errorData);
-          console.error('Status:', res.status);
-          console.error('Status text:', res.statusText);
-          throw new Error(`Failed to create item: ${JSON.stringify(errorData)}`);
-      };
+        const errorData = await res.json();
+        console.error("Full error response:", errorData);
+        console.error("Status:", res.status);
+        console.error("Status text:", res.statusText);
+        throw new Error(`Failed to create item: ${JSON.stringify(errorData)}`);
+      }
       return await res.json();
     }
   }
 
   async function deleteBasketItem(itemId) {
-    const res = await fetch(
-      `${baseURL}/basket-items/${itemId}/`,
-      { method: 'DELETE' }
-    );
-    if (!res.ok) throw new Error('Failed to delete item');
+    const res = await fetch(`${baseURL}/basket-items/${itemId}/`, {
+      method: "DELETE",
+    });
+    if (!res.ok) throw new Error("Failed to delete item");
   }
+  // NEW FUNCTION TO UPDATE PARTICIPANT DATA
+function updateParticipantData(discountedCartItems) {
+  // Create a map of item IDs to their new discounted prices for easy lookup
+  const discountedPriceMap = new Map();
+  discountedCartItems.forEach(item => {
+    if (item.discounted_unit_price) {
+      discountedPriceMap.set(item.id, item.discounted_unit_price);
+    }
+  });
 
+  // Now, update the allParticipants array
+  allParticipants = allParticipants.map(participant => {
+    let newTotal = 0;
+    const updatedItems = participant.items.map(item => {
+      const discountedPrice = discountedPriceMap.get(item.id);
+      
+      // Create a copied item to avoid unintended side-effects if needed,
+      // though direct mutation is fine here since we are recalculating the total.
+      const updatedItem = { ...item }; 
+
+      if (discountedPrice !== undefined) {
+        // If a discount was applied, update the item
+        updatedItem.discounted_unit_price = discountedPrice;
+        newTotal += discountedPrice * item.quantity;
+      } else {
+        // Otherwise, use the original price for the total calculation
+        newTotal += parseFloat(item.unit_price) * item.quantity;
+      }
+      return updatedItem;
+    });
+
+    // Return the updated participant object with the new items and total
+    return {
+      ...participant,
+      items: updatedItems,
+      total: newTotal,
+    };
+  });
+  
+  console.log("Updated allParticipants with discounts:", allParticipants);
+}
 </script>
 
+<div class="flex min-h-screen">
+  <div class="flex-1 bg-gray-50 p-4">
+    <div class="max-w-7xl mx-auto">
+      <!-- Header -->
+      <div class="mb-8">
+        <h1 class="text-4xl font-bold text-gray-900 mb-2">Fresh Groceries</h1>
+        <p class="text-gray-600">Quality products delivered to your door</p>
+      </div>
 
-
-<div class="flex items-center" >
-  
-<div class="min-h-screen bg-gray-50 p-4">
-  <div class="max-w-7xl mx-auto">
-    
-    <!-- Header -->
-    <div class="mb-8">
-      <h1 class="text-4xl font-bold text-gray-900 mb-2">Fresh Groceries</h1>
-      <p class="text-gray-600">Quality products delivered to your door</p>
-    </div>
-
-    <!-- Filter Section -->
-    <div class="mb-8 bg-white rounded-lg shadow-sm p-6">
-      <div
-        class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
-      >
-        <!-- Category Filters -->
-        <div class="flex flex-wrap gap-2">
-          <span class="text-sm font-medium text-gray-700 mr-3 py-2"
-            >Categories:</span
-          >
-          {#each categories as category}
-            <button
-              class="px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 {selectedCategory ===
-              category
-                ? 'bg-blue-600 text-white shadow-md'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}"
-              on:click={() => selectCategory(category)}
+      <!-- Filter Section -->
+      <div class="mb-8 bg-white rounded-lg shadow-sm p-6">
+        <div
+          class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
+        >
+          <!-- Category Filters -->
+          <div class="flex flex-wrap gap-2">
+            <span class="text-sm font-medium text-gray-700 mr-3 py-2"
+              >Categories:</span
             >
-              {category}
-            </button>
-          {/each}
-        </div>
+            {#each categories as category}
+              <button
+                class="px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 {selectedCategory ===
+                category
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}"
+                on:click={() => selectCategory(category)}
+              >
+                {category}
+              </button>
+            {/each}
+          </div>
 
-        <!-- Offers Toggle -->
-        <div class="flex items-center gap-3">
-          <span class="text-sm font-medium text-gray-700"
-            >Show offers only:</span
-          >
-          <button
-            class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors {showOffersOnly
-              ? 'bg-blue-600'
-              : 'bg-gray-200'}"
-            on:click={toggleOffers}
-          >
-            <span
-              class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform {showOffersOnly
-                ? 'translate-x-6'
-                : 'translate-x-1'}"
-            ></span>
-          </button>
+          <!-- Offers Toggle -->
+          <div class="flex items-center gap-3">
+            <span class="text-sm font-medium text-gray-700"
+              >Show offers only:</span
+            >
+            <button
+              class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors {showOffersOnly
+                ? 'bg-blue-600'
+                : 'bg-gray-200'}"
+              on:click={toggleOffers}
+            >
+              <span
+                class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform {showOffersOnly
+                  ? 'translate-x-6'
+                  : 'translate-x-1'}"
+              ></span>
+            </button>
+          </div>
         </div>
       </div>
-    </div>
 
-    <!-- Products Grid -->
-    <div
-      class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
-    >
-      {#each filteredProducts as product (product.id)}
-        <div
-          class="bg-white rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden {product.offer
-            ? 'ring-2 ring-orange-200'
-            : ''}"
-        >
-          <!-- Offer Badge -->
-          {#if product.offer}
-            <div class="relative">
+      <!-- Products Grid -->
+      <div
+        class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+      >
+        {#each filteredProducts as product (product.id)}
+
+          {@const participants = getParticipantsWithProduct(product.id)}
+
+          <div
+            class="bg-white rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden {product.offer
+              ? 'ring-2 ring-orange-200'
+              : ''}"
+          >
+            {#if product.offer}
+              <div class="relative">
+                <img
+                  src={product.image_url ||
+                    "https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&h=200&fit=crop"}
+                  alt={product.base_name}
+                  class="w-full h-48 object-cover"
+                />
+                <div
+                  class="absolute top-3 right-3 {getOfferBadgeColor(
+                    product.offer,
+                  )} text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg"
+                >
+                  {product.offer}
+                </div>
+              </div>
+            {:else}
               <img
                 src={product.image_url ||
                   "https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&h=200&fit=crop"}
                 alt={product.base_name}
                 class="w-full h-48 object-cover"
               />
-              <div
-                class="absolute top-3 right-3 {getOfferBadgeColor(
-                  product.offer,
-                )} text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg"
-              >
-                {product.offer}
-              </div>
-            </div>
-          {:else}
-            <img
-              src={product.image_url ||
-                "https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&h=200&fit=crop"}
-              alt={product.base_name}
-              class="w-full h-48 object-cover"
-            />
-          {/if}
+            {/if}
 
-          <!-- Product Info -->
-          <div class="p-5">
-            <div class="mb-3">
-              <h3 class="text-lg font-semibold text-gray-900 mb-1">
-                {product.base_name}
-              </h3>
-              <p class="text-sm text-gray-500">
-                {product.unit_quantity}{product.unit_label === "kg"
-                  ? "g"
-                  : " " + product.unit_label}
-              </p>
-              <span
-                class="inline-block px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded-full mt-2"
-              >
-                {product.category}
-              </span>
-            </div>
-
-            <div class="flex items-center justify-between mb-4">
-              <div class="text-2xl font-bold text-gray-900">
-                £{product.base_price}
-              </div>
-            </div>
-
-            <!-- Quantity Controls -->
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <button
-                  class="w-8 h-8 rounded-full flex items-center justify-center transition-colors
-                  {quantities[product.id] === 0
-                    ? 'bg-gray-100 opacity-50 cursor-not-allowed'
-                    : 'bg-blue-600 hover:bg-blue-700'}"
-                  on:click={() => decreaseQuantity(product)}
-                  disabled={quantities[product.id] === 0}
-                >
-                  <svg
-                    class="w-4 h-4 {quantities[product.id] === 0 ? 'text-gray-600' : 'text-white'}"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M20 12H4"
-                    />
-                  </svg>
-                </button>
-
+            <div class="p-5">
+              <div class="mb-3">
+                <h3 class="text-lg font-semibold text-gray-900 mb-1">
+                  {product.base_name}
+                </h3>
+                <p class="text-sm text-gray-500">
+                  {product.unit_quantity}{product.unit_label === "kg"
+                    ? "g"
+                    : " " + product.unit_label}
+                </p>
                 <span
-                  class="text-lg font-semibold text-gray-900 min-w-[2rem] text-center"
+                  class="inline-block px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded-full mt-2"
                 >
-                  {quantities[product.id] || 0}
+                  {product.category}
                 </span>
-
-                <button
-                  class="w-8 h-8 rounded-full bg-blue-600 hover:bg-blue-700 flex items-center justify-center transition-colors"
-                  on:click={() => increaseQuantity(product)}
-                >
-                  <svg
-                    class="w-4 h-4 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                    />
-                  </svg>
-                </button>
               </div>
 
-              {#if quantities[product.id] > 0}
-                <div class="text-sm text-gray-600">
-                  Total: £{(
-                    product.base_price * quantities[product.id]
-                  ).toFixed(2)}
+              <div class="flex items-center justify-between mb-4">
+                <div class="text-2xl font-bold text-gray-900">
+                  £{product.base_price}
                 </div>
+              </div>
+
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <button
+                    class="w-8 h-8 rounded-full flex items-center justify-center transition-colors
+                  {quantities[product.id] === 0
+                      ? 'bg-gray-100 opacity-50 cursor-not-allowed'
+                      : 'bg-blue-600 hover:bg-blue-700'}"
+                    on:click={() => decreaseQuantity(product)}
+                    disabled={quantities[product.id] === 0}
+                  >
+                    <svg
+                      class="w-4 h-4 {quantities[product.id] === 0
+                        ? 'text-gray-600'
+                        : 'text-white'}"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M20 12H4"
+                      />
+                    </svg>
+                  </button>
+
+                  <span
+                    class="text-lg font-semibold text-gray-900 min-w-[2rem] text-center"
+                  >
+                    {quantities[product.id] || 0}
+                  </span>
+
+                  <button
+                    class="w-8 h-8 rounded-full bg-blue-600 hover:bg-blue-700 flex items-center justify-center transition-colors"
+                    on:click={() => increaseQuantity(product)}
+                  >
+                    <svg
+                      class="w-4 h-4 text-white"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                      />
+                    </svg>
+                  </button>
+                </div>
+
+                {#if quantities[product.id] > 0}
+                  <div class="text-sm text-gray-600">
+                    Total: £{(
+                      product.base_price * quantities[product.id]
+                    ).toFixed(2)}
+                  </div>
+                {/if}
+              </div>
+
+              {#if participants.length > 0}
+                <div class="flex items-center gap-3 mt-2 h-8">
+                  <div class="flex -space-x-2" title="{participants.map(p => p.name).join(', ')}">
+                    {#each participants as participant (participant.id)}
+                      <div
+                        class="w-7 h-7 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center border-2 border-white font-bold text-xs"
+                      >
+                        {participant.name.charAt(0).toUpperCase()}
+                      </div>
+                    {/each}
+                  </div>
+                  <span class="text-xs text-gray-600">
+                    {getTotalQuantityFromOthers(product.id)} more in other carts
+                  </span>
+                </div>
+              {:else}
+                <div class="h-8 mt-2"></div>
               {/if}
-            </div>
+
+            </div> </div> {/each} </div>
+
+      <!-- Empty State -->
+      {#if filteredProducts.length === 0}
+        <div class="text-center py-12">
+          <div class="text-gray-400 mb-4">
+            <svg
+              class="w-16 h-16 mx-auto"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1"
+                d="M20 7l-8-4-8 4m16 0l-8 4.01L4 7m16 0v10l-8 4-8-4V7"
+              />
+            </svg>
+          </div>
+          <h3 class="text-lg font-medium text-gray-900 mb-2">
+            No products found
+          </h3>
+          <p class="text-gray-500">
+            Try adjusting your filters to see more products.
+          </p>
+        </div>
+      {/if}
+
+      <!-- Cart Summary (if items selected) -->
+      {#if Object.values(quantities).some((qty) => qty > 0)}
+        <div
+          class="fixed bottom-6 right-6 bg-blue-600 text-white p-4 rounded-lg shadow-lg"
+        >
+          <div class="text-sm font-medium">
+            Items in cart: {Object.values(quantities).reduce(
+              (sum, qty) => sum + qty,
+              0,
+            )}
+          </div>
+          <div class="text-lg font-bold">
+            Total: £{Object.entries(quantities)
+              .reduce((total, [productId, qty]) => {
+                const product = products.find((p) => p.id === productId);
+                return total + (product ? product.unit_price * qty : 0);
+              }, 0)
+              .toFixed(2)}
           </div>
         </div>
-      {/each}
+      {/if}
     </div>
-
-    <!-- Empty State -->
-    {#if filteredProducts.length === 0}
-      <div class="text-center py-12">
-        <div class="text-gray-400 mb-4">
-          <svg
-            class="w-16 h-16 mx-auto"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="1"
-              d="M20 7l-8-4-8 4m16 0l-8 4.01L4 7m16 0v10l-8 4-8-4V7"
-            />
-          </svg>
-        </div>
-        <h3 class="text-lg font-medium text-gray-900 mb-2">
-          No products found
-        </h3>
-        <p class="text-gray-500">
-          Try adjusting your filters to see more products.
-        </p>
-      </div>
-    {/if}
-
-    <!-- Cart Summary (if items selected) -->
-    {#if Object.values(quantities).some((qty) => qty > 0)}
-      <div
-        class="fixed bottom-6 right-6 bg-blue-600 text-white p-4 rounded-lg shadow-lg"
-      >
-        <div class="text-sm font-medium">
-          Items in cart: {Object.values(quantities).reduce(
-            (sum, qty) => sum + qty,
-            0,
-          )}
-        </div>
-        <div class="text-lg font-bold">
-          Total: £{Object.entries(quantities)
-            .reduce((total, [productId, qty]) => {
-              const product = products.find((p) => p.id === productId);
-              return total + (product ? product.base_price * qty : 0);
-            }, 0)
-            .toFixed(2)}
-        </div>
-      </div>
-    {/if}
   </div>
-</div>
-<GrocerySidebar
-  {userBasketItems}
-  {sharedCartItems}
-  {basketInfo}
-  {sharedCartInfo}
-/>
-
+  <GrocerySidebar
+    {userBasketItems}
+    {otherUserItems}
+    {otherParticipants}
+    {cartItems}
+    {basketInfo}
+    {sharedCartInfo}
+  />
 </div>

@@ -48,8 +48,10 @@ class Product(models.Model):
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='Miscellaneous')
 
     OFFER_CHOICES = [
-        ("4 for 3", "4 for 3"),
-        ("3 for 2", "3 for 2"),
+        ("2 for £6", "2 for 6"),
+        ("4 for £3", "4 for 3"),
+        ("3 for £2", "3 for 2"),
+
     ]
     offer = models.CharField(max_length=20, choices=OFFER_CHOICES, blank=True, null=True)
     UNIT_CHOICES = [

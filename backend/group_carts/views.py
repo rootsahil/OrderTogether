@@ -52,7 +52,6 @@ class BasketItemListCreateAPI(generics.ListCreateAPIView):
 
     def get_queryset(self):
         # only items for this basket
-        print("HERE query ")
         return BasketItem.objects.filter(basket_id=self.kwargs['pk'])
 
     # def perform_create(self, serializer):
@@ -351,3 +350,21 @@ class SharedCartBasketItemsAPI(APIView):
         
         serializer = BasketItemSerializer(basket_items, many=True)
         return Response(serializer.data)
+    
+    # views.py
+
+
+class ProductCategoryListAPI(APIView):
+    """
+    GET /products/categories/
+    
+    Returns a list of all available product categories.
+    """
+    def get(self, request, *args, **kwargs):
+        # Get the category choices defined in the Product model
+        categories = Product.CATEGORY_CHOICES
+        
+        # Extract the value (e.g., "Dairy", "Poultry") from each choice tuple
+        category_list = [category[0] for category in categories]
+        
+        return Response(category_list)
