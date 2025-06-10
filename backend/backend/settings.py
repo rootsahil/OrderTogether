@@ -95,6 +95,7 @@ WSGI_APPLICATION = 'backend.wsgi.application'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 
+# Supabase
 # DATABASES = {
 #     "default": env.db_url(
 #         "SUPABASE_URL",
@@ -102,14 +103,18 @@ WSGI_APPLICATION = 'backend.wsgi.application'
 #         engine="django.db.backends.postgresql"
 #     )
 # }
+
+# Local SQLite
 DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR / 'db.sqlite3',
         }
     }
+
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",  # or whatever port your frontend is on
+    "https://drp54.vercel.app", # production URL
+    "http://localhost:5173",    # or whatever port your frontend is on
 ]
 
 

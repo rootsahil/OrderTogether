@@ -9,13 +9,16 @@
   let showFilterDropdown = false;
     onMount(
       async () => {
-        const superuser = await searchUsers("kelly");
+        const superuser = await searchUsers("testuser");
         userId.set(superuser.id);
         console.log(`Setting userId to: ${superuser.id}`)
+
         const response = await fetch(`${baseURL}/baskets/`)
         const data = await response.json();
+
         basketId.set(data[0].id); // Set the first basket ID as default TODO: add user id
-        console.log('Basket ID set:', $basketId);
+        console.log('basket ID set:', $basketId);
+
         try {
           const response = await fetch(`${baseURL}/shared-carts/`);
           console.log(response)
@@ -105,7 +108,7 @@ function handleFilter() {
  <div class="bg-white shadow-sm sticky top-0 z-10">
   <div class="px-4 py-4">
     <div class="flex items-center justify-between">
-      <button class="p-2 -ml-2">
+      <button class="p-2 -ml-2" on:click={() => goto("/")}>
         <svg
           class="w-6 h-6"
           fill="none"

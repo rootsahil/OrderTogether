@@ -27,7 +27,7 @@
   $: console.log('Page object:', page);
   $: console.log('Page params:', page?.params);
   $: console.log('Cart ID:', cartId);
-  $: console.log('Basket ID:', $basketId);
+  $: console.log('basket ID:', $basketId);
   
   let suggestions = [];
   let loading = true;

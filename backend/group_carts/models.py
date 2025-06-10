@@ -36,7 +36,22 @@ class Product(models.Model):
 
     base_name = models.CharField(max_length=200)
     unit_quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)], blank=False, null=False, default=1)
+    CATEGORY_CHOICES = [
+        ("Dairy", "Dairy"),
+        ("Poultry", "Poultry"),
+        ("Greens", "Greens"),
+        ("Fruits", "Fruits"),
+        ("Sauces", "Sauces"),
+        ("Miscellaneous", "Miscellaneous"),
+    ]
 
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='Miscellaneous')
+
+    OFFER_CHOICES = [
+        ("4 for 3", "4 for 3"),
+        ("3 for 2", "3 for 2"),
+    ]
+    offer = models.CharField(max_length=20, choices=OFFER_CHOICES, blank=True, null=True)
     UNIT_CHOICES = [
         ('kg', 'kilogram'),
         ('pc', 'piece'),
@@ -175,7 +190,7 @@ class IndividualBasket(models.Model):
         related_name='baskets'
     )
     shared_cart = models.ForeignKey(SharedCart, on_delete=models.CASCADE, blank=True, null=True)
-    name = models.CharField(max_length=200, default="My Basket")
+    name = models.CharField(max_length=200, default="My basket")
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

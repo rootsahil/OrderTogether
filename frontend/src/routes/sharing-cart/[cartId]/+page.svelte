@@ -97,8 +97,6 @@
     async function getItemsInBasket(basketId) {
       const response = await fetch(`${baseURL}/baskets/${basketId}/items`)
       return await response.json();
-
-
     }
 
     async function rebuildSharedItemsFromAcceptedSavings() {
@@ -155,7 +153,7 @@
         // 2. Rebuild shared items based on acceptedSavings
         await rebuildSharedItemsFromAcceptedSavings();
 
-        console.log('Basket Updated:', data);
+        console.log('basket Updated:', data);
 
         confirmed = true;
 
@@ -359,7 +357,7 @@
       </p>
 
     </div>
-    <!-- My Basket (always shown) -->
+    <!-- My basket (always shown) -->
     {#if myBasket}
     <div class="bg-white rounded-xl shadow p-4 mx-4 mt-6">
       <h2 class="font-semibold text-gray-800 mb-2">{myBasket.name}</h2>
@@ -469,6 +467,14 @@
           class="flex-1 py-3 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition"
         >
           Confirm Order
+        </button>
+      {/if}
+      {#if confirmed}
+        <button
+          on:click={() => goto('/carts')}
+          class="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition"
+        >
+          Back to Carts
         </button>
       {/if}
     </div>

@@ -42,16 +42,22 @@ class SharedCartSerializer(serializers.ModelSerializer):
 
 
 
-class BasketItemSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = BasketItem # Assuming BasketItem is related to SharedCart
-        fields = '__all__'  # or list fields explicitly
 class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product # Assuming BasketItem is related to SharedCart
         fields = '__all__'  # or list fields explicitly
 
-
+class BasketItemSerializer(serializers.ModelSerializer):
+    product = ProductSerializer(read_only=True)
+    product_id = serializers.PrimaryKeyRelatedField(
+        queryset=Product.objects.all(), 
+        source='product', 
+        write_only=True
+    )
+    
+    class Meta:
+        model = BasketItem
+        fields = '__all__'
 class BasketSerializer(serializers.ModelSerializer):
     user = serializers.StringRelatedField()  # Uses the User model's __str__ method
 

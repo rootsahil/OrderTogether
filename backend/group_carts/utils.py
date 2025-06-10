@@ -209,15 +209,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
             usernames    = list(usernames)
         else:
             basket_ids, usernames = [], []
-        # basket_ids = list(
-        #     shareable_items
-        #     .filter(
-        #         product__base_name=base_name,
-        #         product__unit_label=unit_label,)
-        #     .exclude(basket_id=basket_id)
-        #     .values_list('basket_id', 'basket__user__username')   
-        #     # .values_list('basket_id', flat=True)
-        # )
+
         # 4) Pull out this user’s own shareable lines in that group
         user_bis = shareable_items.filter(
             basket_id=basket_id,

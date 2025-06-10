@@ -22,18 +22,22 @@ from group_carts.views import (
     SharedCartSuggestionsAPI,
     SharedCartRebuildAPI,
     SharedCartCheckoutAPI,
-    BasketItemListAPI,
+    
+    BasketItemListCreateAPI,
     BasketItemDetailAPI,
     BasketListAPI,
     BasketDetailAPI,
     BasketItemsByBasketAPI,
     SharedCartBasketsAPI,
     SharedCartItemsListAPI,
+    SharedCartBasketItemsAPI,
     AddPickupVolunteerAPI,
     RemovePickupVolunteerAPI,
     UserByNameAPI,
     SimulateRebuildSharedItemsAPI,
     SharedCartListAPI,
+    ProductDetailAPI,
+    ProductListAPI,
 )
 from django.contrib import admin
 
@@ -41,15 +45,19 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('users/search/', UserByNameAPI.as_view(), name='user-search'),
 
-    path('basket-items/', BasketItemListAPI.as_view(), name='basketitem-list'),
+    path('products/', ProductListAPI.as_view(), name='product-list'),
+    path('products/<uuid:pk>/', ProductDetailAPI.as_view(), name='product-detail'),
+
+    path('baskets/<uuid:pk>/itemscreate/', BasketItemListCreateAPI.as_view(),name='basket-item-list'),
     path('baskets/', BasketListAPI.as_view(), name='basket-list'),
     path('baskets/<uuid:pk>/', BasketDetailAPI.as_view(), name='basket-detail'),
     path('baskets/<uuid:pk>/items', BasketItemsByBasketAPI.as_view(), name="items-by-basket"),
     path('basket-items/<uuid:pk>/', BasketItemDetailAPI.as_view(), name='basketitem-detail'),
 
     path('shared-carts/', SharedCartListCreateAPI.as_view(), name='sharedcart-list'),
+    path('shared-carts/<uuid:pk>/items', SharedCartBasketItemsAPI.as_view(), name='sharedcart-basketitems'),
     path('shared-carts/<uuid:pk>/', SharedCartDetailAPI.as_view(), name='sharedcart-detail'),
-    path('shared-cart/<uuid:pk>/baskets/', SharedCartBasketsAPI.as_view(), name='shared-cart-baskets-api'),
+    path('shared-cart/<uuid:pk>/items/', SharedCartBasketItemsAPI.as_view(), name='shared-cart-basket-items-api'),
     path('shared-carts/<uuid:pk>/suggestions/', SharedCartSuggestionsAPI.as_view(), name='sharedcart-suggestions'),
     path('shared-carts/<uuid:pk>/rebuild/', SharedCartRebuildAPI.as_view(), name='sharedcart-rebuild'),
     path('shared-carts/<uuid:pk>/checkout/', SharedCartCheckoutAPI.as_view(), name='sharedcart-checkout'),
