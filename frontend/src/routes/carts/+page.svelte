@@ -1,7 +1,7 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { onMount } from "svelte";
-  import { userId, shoppingListId, cart } from "$lib/stores.js";
+  import { userId, basketId, cart } from "$lib/stores.js";
   import AvatarRow  from "$lib/AvatarRow.svelte";
   import { baseURL } from "$lib/constants";
 
@@ -13,11 +13,11 @@
         userId.set(superuser.id);
         console.log(`Setting userId to: ${superuser.id}`)
 
-        const response = await fetch(`${baseURL}/shopping-lists/`)
+        const response = await fetch(`${baseURL}/baskets/`)
         const data = await response.json();
 
-        shoppingListId.set(data[0].id); // Set the first shopping list ID as default TODO: add user id
-        console.log('Shopping List ID set:', $shoppingListId);
+        basketId.set(data[0].id); // Set the first basket ID as default TODO: add user id
+        console.log('basket ID set:', $basketId);
 
         try {
           const response = await fetch(`${baseURL}/shared-carts/`);

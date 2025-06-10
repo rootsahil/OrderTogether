@@ -96,21 +96,21 @@ WSGI_APPLICATION = 'backend.wsgi.application'
 
 
 # Supabase
-DATABASES = {
-    "default": env.db_url(
-        "SUPABASE_URL",
-        default="sqlite:///" + str(BASE_DIR / "db.sqlite3"), # fallback option
-        engine="django.db.backends.postgresql"
-    )
-}
+# DATABASES = {
+#     "default": env.db_url(
+#         "SUPABASE_URL",
+#         default="sqlite:///" + str(BASE_DIR / "db.sqlite3"), # fallback option
+#         engine="django.db.backends.postgresql"
+#     )
+# }
 
 # Local SQLite
-# DATABASES = {
-#         'default': {
-#             'ENGINE': 'django.db.backends.sqlite3',
-#             'NAME': BASE_DIR / 'db.sqlite3',
-#         }
-#     }
+DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 CORS_ALLOWED_ORIGINS = [
     "https://drp54.vercel.app", # production URL

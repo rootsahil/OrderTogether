@@ -23,7 +23,7 @@ def default_order_time():
     )
 
 
-# Models for products, individual shopping lists and group carts 
+# Models for products, individual baskets and group carts 
 class Product(models.Model):
     """
     Single table holding every SKU.
@@ -76,7 +76,7 @@ class Product(models.Model):
 
 class SharedCart(models.Model):
     """
-    Represents a group-order “container” to which multiple IndividualShoppingLists belong.
+    Represents a group-order “container” to which multiple IndividualBaskets belong.
     """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     delivery_at = models.DateTimeField(default=default_delivery_time)
@@ -150,7 +150,7 @@ class SharedCart(models.Model):
 class SharedCartItem(models.Model):
     """
     An “aggregated” line in the shared cart. Whenever the group decides to combine
-    all ShoppingListItem quantities of a given base_name into one or more SKUs,
+    all BasketItem quantities of a given base_name into one or more SKUs,
     we delete any old SharedCartItem rows for that base_name and recreate exactly
     what’s needed. Each SharedCartItem is one SKU + quantity.
     """
@@ -177,20 +177,20 @@ class SharedCartItem(models.Model):
         return f"{self.product.base_name} ({self.product.unit_quantity}{self.product.unit_label}) ×{self.quantity}"
 
 
-class IndividualShoppingList(models.Model):
+class IndividualBasket(models.Model):
     """
-    A single user’s shopping list, belonging to a SharedCart.
+    A single user’s basket, belonging to a SharedCart.
     We keep these intact for history and in order to let users pull out or see their own items.
     """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.ForeignKey(     #   every shopping list row points to *one* user row
+    user = models.ForeignKey(     #   every basket row points to *one* user row
         get_user_model(),         #   (many-to-one relationship)
         null=True,  #   null=True allows for anonymous users
         on_delete=models.CASCADE,
-        related_name='shopping_lists'
+        related_name='baskets'
     )
     shared_cart = models.ForeignKey(SharedCart, on_delete=models.CASCADE, blank=True, null=True)
-    name = models.CharField(max_length=200, default="My Shopping List")
+    name = models.CharField(max_length=200, default="My basket")
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -200,7 +200,7 @@ class IndividualShoppingList(models.Model):
             models.UniqueConstraint(
                 fields=['user', 'shared_cart'],
                 condition=models.Q(shared_cart__isnull=False),
-                name='unique_user_shopping_list_per_cart'
+                name='unique_user_basket_per_cart'
             )
         ]
 
@@ -211,34 +211,34 @@ class IndividualShoppingList(models.Model):
     @property
     def total_amount(self):
         total = Decimal('0.00')
-        for item in self.shopping_list_items.all():
+        for item in self.basket_items.all():
             total += item.total_price
         return total
 
     @property
     def item_count(self):
-        return sum(item.quantity for item in self.shopping_list_items.all())
+        return sum(item.quantity for item in self.basket_items.all())
     
     @property
     def items(self):
         """
-        Returns a list of ShoppingListItem objects in this shopping list.
+        Returns a list of BasketItem objects in this basket.
         """
-        return (str(item) for item in self.shopping_list_items.all())
+        return (str(item) for item in self.basket_items.all())
 
 
-class ShoppingListItem(models.Model):
+class BasketItem(models.Model):
     """
-    A single line in an IndividualShoppingList. Points to one SKU in Product and a quantity.
+    A single line in an IndividualBasket. Points to one SKU in Product and a quantity.
     We never delete these unconditionally—if a user pulls out, we remove this row, and
     trigger a rebuild of SharedCartItem for that base_name.
     """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    shopping_list = models.ForeignKey(
-        IndividualShoppingList,
+    basket = models.ForeignKey(
+        IndividualBasket,
         on_delete=models.CASCADE,
-        related_name='shopping_list_items'
+        related_name='basket_items'
     )
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
@@ -247,10 +247,10 @@ class ShoppingListItem(models.Model):
     can_share = models.BooleanField(default=False)
 
     class Meta:
-        unique_together = ('shopping_list', 'product')
+        unique_together = ('basket', 'product')
 
     def __str__(self):
-        return f"{self.product.base_name} ({self.product.unit_quantity}{self.product.unit_label}) ×{self.quantity} in {self.shopping_list.name}"
+        return f"{self.product.base_name} ({self.product.unit_quantity}{self.product.unit_label}) ×{self.quantity} in {self.basket.name}"
 
     @property
     def total_price(self):

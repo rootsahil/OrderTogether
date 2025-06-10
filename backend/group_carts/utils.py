@@ -1,6 +1,6 @@
 from decimal import Decimal
 from django.db import transaction
-from group_carts.models import Product, ShoppingListItem, SharedCartItem
+from group_carts.models import Product, BasketItem, SharedCartItem
 from collections import defaultdict
 from django.db.models import Q
 
@@ -10,9 +10,9 @@ def rebuild_shared_items_for_base(shared_cart, base_name):
     Assumes all SKUs use countable units (e.g., kg, piece), and skips weight conversion.
     """
 
-    # 1. Collect all shareable ShoppingListItems for this base_name
-    all_bis = ShoppingListItem.objects.filter(
-        shopping_list__shared_cart=shared_cart,
+    # 1. Collect all shareable BasketItems for this base_name
+    all_bis = BasketItem.objects.filter(
+        basket__shared_cart=shared_cart,
         product__base_name=base_name,
         can_share=True
     ).select_related('product')
@@ -93,7 +93,7 @@ def get_checkout_lines_for_shared_cart(shared_cart):
     """
     Returns two querysets:
       1) shared_qs   → all SharedCartItem for this cart (these are the bulk lines to order)
-      2) leftover_bis → all ShoppingListItem whose product.base_name is NOT covered by any SharedCartItem
+      2) leftover_bis → all BasketItem whose product.base_name is NOT covered by any SharedCartItem
 
     Use this at checkout so that you only send the “combined” lines plus any unaggregated items.
     """
@@ -105,9 +105,9 @@ def get_checkout_lines_for_shared_cart(shared_cart):
     # 2) All SharedCartItem rows (must send these to fulfillment):
     shared_qs = SharedCartItem.objects.filter(shared_cart=shared_cart)
 
-    # 3) All ShoppingListItem rows in this cart whose product.base_name is not in covered_base_names
-    leftover_bis = ShoppingListItem.objects.filter(
-        shopping_list__sharedCart=shared_cart
+    # 3) All BasketItem rows in this cart whose product.base_name is not in covered_base_names
+    leftover_bis = BasketItem.objects.filter(
+        basket__sharedCart=shared_cart
     ).exclude(
         product__base_name__in=covered_base_names
     )
@@ -119,7 +119,7 @@ def get_checkout_lines_for_shared_cart(shared_cart):
 
 from django.db.models import Sum, F, DecimalField
     
-def get_grouped_buy_suggestions_for_user(shared_cart, shopping_list_id):
+def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
     """
       • Find each (base_name, unit_label) where a bulk SKU exists and is cheaper than group-normal.
       • Compute this user’s own units, normal cost, share of bulk cost, and user savings.
@@ -146,8 +146,8 @@ def get_grouped_buy_suggestions_for_user(shared_cart, shopping_list_id):
     })
 
     # More efficient - single database query
-    shareable_items = ShoppingListItem.objects.filter(
-        Q(shopping_list__shared_cart=shared_cart) | Q(shopping_list__id=shopping_list_id),
+    shareable_items = BasketItem.objects.filter(
+        Q(basket__shared_cart=shared_cart) | Q(basket__id=basket_id),
         can_share=True
     ).select_related('product').distinct()
     print("Cart with user:", shareable_items)
@@ -165,7 +165,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, shopping_list_id):
     for (base_name, unit_label), group in groups.items():
         total_units = group['total_units'] or Decimal('0')
         normal_cost = group['normal_cost'] or Decimal('0.00')
-        shopping_list_item_ids = group['ids']
+        basket_item_ids = group['ids']
         print(f"Processing group: {base_name}, total_units: {total_units}, normal_cost: {normal_cost}")
         # Skip if no “units” in group
         if total_units == 0:
@@ -195,29 +195,29 @@ def get_grouped_buy_suggestions_for_user(shared_cart, shopping_list_id):
                 product__base_name=base_name,
                 product__unit_label=unit_label,
             )
-            .exclude(shopping_list_id=shopping_list_id)                      # skip the caller’s shopping list
-            .select_related('shopping_list__user')                    # 1 SQL join instead of N
-            .values_list('shopping_list_id', 'shopping_list__user__username')
-            .distinct()                                        # in case multiple items per shopping list
-            .order_by('shopping_list_id')                             # deterministic ordering
+            .exclude(basket_id=basket_id)                      # skip the caller’s basket
+            .select_related('basket__user')                    # 1 SQL join instead of N
+            .values_list('basket_id', 'basket__user__username')
+            .distinct()                                        # in case multiple items per basket
+            .order_by('basket_id')                             # deterministic ordering
         )
 
         # rows is a list of tuples → [(UUID1, "alex"), (UUID2, "kelly"), …]
         if rows:
-            shopping_list_ids, usernames = zip(*rows)                # two parallel tuples
-            shopping_list_ids   = list(shopping_list_ids)
+            basket_ids, usernames = zip(*rows)                # two parallel tuples
+            basket_ids   = list(basket_ids)
             usernames    = list(usernames)
         else:
-            shopping_list_ids, usernames = [], []
+            basket_ids, usernames = [], []
 
         # 4) Pull out this user’s own shareable lines in that group
         user_bis = shareable_items.filter(
-            shopping_list_id=shopping_list_id,
+            basket_id=basket_id,
             product__unit_label=unit_label,
             product__base_name=base_name,
         )
         
-        print (f"User shopping list items: {user_bis}")
+        print (f"User basket items: {user_bis}")
 
         # Compute this user’s total “units” and “normal cost”
         user_units = Decimal('0')
@@ -231,7 +231,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, shopping_list_id):
             user_normal_cost += (bi.unit_price * bi.quantity)
 
             user_lines.append({
-                'shopping_list_item_id' : bi.id,
+                'basket_item_id' : bi.id,
                 'product_id'     : bi.product.id,
                 'product_name'   : str(bi.product),
                 'quantity'       : bi.quantity,
@@ -265,11 +265,11 @@ def get_grouped_buy_suggestions_for_user(shared_cart, shopping_list_id):
             'user_normal_cost'      : user_normal_cost,
             'user_share_of_bulk_cost': share_of_bulk_cost.quantize(Decimal('0.01')),
             'user_savings'          : user_savings.quantize(Decimal('0.01')),
-            'user_shopping_list_items'     : user_lines,
-            'sharer_shopping_list_id'      : shopping_list_ids, 
+            'user_basket_items'     : user_lines,
+            'sharer_basket_id'      : basket_ids, 
             'sharer_usernames'      : usernames,
-            'other_shopping_list_items'    : shopping_list_item_ids, 
-            'user_shopping_list_id'        : shopping_list_id,
+            'other_basket_items'    : basket_item_ids, 
+            'user_basket_id'        : basket_id,
         })
 
     return suggestions
