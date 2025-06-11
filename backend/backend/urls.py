@@ -41,7 +41,7 @@ from group_carts.views import (
     ProductListAPI,
 )
 
-from kitchen.views import (
+from users.views import (
     UserRegistrationView, 
     UserLoginView
 )
