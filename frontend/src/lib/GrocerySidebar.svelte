@@ -19,6 +19,10 @@
 
   // Helper function to get shared pricing info for a basket item
   function getSharedPricingInfo(basketItemId) {
+      if (!suggestions || !Array.isArray(suggestions) || suggestions.length === 0) {
+      return [];
+    }
+    
     for (const suggestion of suggestions) {
       const bulkItem = suggestion.suggested_bulk_items.find(
         item => item.original_basket_item_id === basketItemId
@@ -50,6 +54,10 @@
 
   // Helper function to get bulk product explanations for a basket item
   function getBulkExplanation(basketItemId) {
+    if (!suggestions || !Array.isArray(suggestions) || suggestions.length === 0) {
+    return [];
+  }
+  
     for (const suggestion of suggestions) {
       const bulkItem = suggestion.suggested_bulk_items.find(
         item => item.original_basket_item_id === basketItemId

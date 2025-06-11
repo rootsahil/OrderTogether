@@ -70,12 +70,13 @@ def get_suggestion_on_quantity_increase(shared_cart_id):
                     share = Decimal(units_to_take) / new_sku.unit_quantity
                     units_contributed = (Decimal(units_to_take) / original_item.product.unit_quantity)
                     original_cost_of_contribution = units_contributed * original_item.unit_price
-
-                    new_cost_of_contribution = Decimal('0.00')
-                    if new_sku.unit_quantity > original_item.product.unit_quantity:
-                        new_cost_of_contribution = share * new_sku.base_price
-                    else:
-                        new_cost_of_contribution = original_cost_of_contribution
+                    
+                    new_cost_of_contribution = share * new_sku.base_price
+                    # new_cost_of_contribution = Decimal('0.00')
+                    # if new_sku.unit_quantity > original_item.product.unit_quantity:
+                    #     new_cost_of_contribution = share * new_sku.base_price
+                    # else:
+                    #     new_cost_of_contribution = original_cost_of_contribution
 
                     new_total_cost_accumulator += new_cost_of_contribution
                     
@@ -99,6 +100,9 @@ def get_suggestion_on_quantity_increase(shared_cart_id):
                         item_idx += 1
                         if item_idx < len(items_in_group):
                             units_left_in_current_item = items_in_group[item_idx].quantity * items_in_group[item_idx].product.unit_quantity
+        print(f"Debug: new_total_cost_accumulator = {new_total_cost_accumulator}")
+        print(f"Debug: original_total_cost = {original_total_cost}")
+        print(f"Debug: Comparison result = {new_total_cost_accumulator >= original_total_cost}")
 
         if new_total_cost_accumulator >= original_total_cost:
             continue

@@ -931,7 +931,7 @@ function applyDiscountsToCartItems(cartItems) {
         {cartItems}
         {basketInfo}
         {sharedCartInfo}
-        {suggestions}
+        suggestions={suggestions || []}
       />
     </div>
   {/if}
