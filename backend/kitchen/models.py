@@ -13,12 +13,17 @@ class Kitchen(models.Model):
         return self.name
 
 class User(AbstractUser):
+    is_customer = models.BooleanField(default=False)
+
     # Roles
     ROLE_CHOICES = (
         ('ADMIN', 'Kitchen Admin'),
         ('MEMBER', 'Kitchen Member'),
     )
-    role = models.CharField(max_length=10, choices=ROLE_CHOICES)
+    role = models.CharField(
+        max_length=10, 
+        choices=ROLE_CHOICES
+    )
     kitchen = models.ForeignKey(
         Kitchen, on_delete=models.SET_NULL, null=True, blank=True, related_name='members'
     )
