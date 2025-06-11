@@ -1,6 +1,5 @@
 <script>
   import { onMount } from "svelte";
-  import Icon from "@iconify/svelte";
   import { baseURL } from "$lib/constants";
   import GrocerySidebar from "$lib/GrocerySidebar.svelte";
   import { cartId, userId, basketId, sidebarIsVisible } from "$lib/stores";
@@ -583,13 +582,30 @@
       class="fixed right-4 top-4 bg-blue-600 text-white p-3 rounded-full shadow-lg hover:bg-blue-700 transition-colors z-40"
       on:click={() => sidebarIsVisible.set(true)}
     >
-      <Icon icon="tabler:shopping-cart" class="w-6 h-6" />
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+      >
+        <g
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+        >
+          <path
+            d="M4 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0m11 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0"
+          />
+          <path d="M17 17H6V3H4" />
+          <path d="m6 5l14 1l-1 7H6" />
+        </g>
+      </svg>
     </button>
   {/if}
 
-  <div
-    class="flex-1 bg-gray-50 p-4 transition-all duration-300"
-  >
+  <div class="flex-1 bg-gray-50 p-4 transition-all duration-300">
     <div class="max-w-7xl mx-auto">
       <!-- Header -->
       <div class="mb-8">
@@ -840,7 +856,9 @@
     </div>
   </div>
   {#if $sidebarIsVisible}
-    <div class="w-96 shrink-0 border-l border-gray-200 bg-white h-screen overflow-y-auto sticky top-0">
+    <div
+      class="w-96 shrink-0 border-l border-gray-200 bg-white h-screen overflow-y-auto sticky top-0"
+    >
       <GrocerySidebar
         {userBasketItems}
         {otherUserItems}
