@@ -40,11 +40,20 @@ from group_carts.views import (
     ProductCategoryListAPI,
     ProductListAPI,
 )
+
+from kitchen.views import (
+    UserRegistrationView, 
+    UserLoginView
+)
+
 from django.contrib import admin
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+
     path('users/search/', UserByNameAPI.as_view(), name='user-search'),
+    path('users/register/', UserRegistrationView.as_view(), name='user-register'),
+    path('users/login/', UserLoginView.as_view(), name='user-login'),
 
     path('products/', ProductListAPI.as_view(), name='product-list'),
     path('products/<uuid:pk>/', ProductDetailAPI.as_view(), name='product-detail'),
