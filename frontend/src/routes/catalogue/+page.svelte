@@ -17,6 +17,7 @@
   let otherUserItems = [];
   let allParticipants = []; // Renamed from 'participants' for clarity in this context
   let otherParticipants = [];
+  let suggestionsBreakdown = {};
   $: cartItems = applyDiscountsToCartItems([
     ...userBasketItems,
     ...otherUserItems,
@@ -72,6 +73,37 @@
       console.error(`Error creating participant view for ${basketId}:`, error);
     }
   }
+
+  async function fetchSuggestions() {
+    if (!$cartId) return;
+    try {
+      // This endpoint now returns the item-centric breakdown directly
+      const response = await fetch(`${baseURL}/suggestions/check-on-update/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cart_id: $cartId }),
+      });
+
+      if (!response.ok) {
+        console.error("Suggestion check API call failed:", response.status);
+        suggestionsBreakdown = {}; // Clear out old suggestions on failure
+        return;
+      }
+      
+      const breakdown = await response.json();
+      
+      if (breakdown && Object.keys(breakdown).length > 0) {
+        suggestionsBreakdown = breakdown;
+        console.log("Updated Suggestions Breakdown:", suggestionsBreakdown);
+      } else {
+        suggestionsBreakdown = {}; // Clear old suggestions if none are found
+        console.log("No new suggestions found.");
+      }
+    } catch (error) {
+      console.error("Error during fetchSuggestions:", error);
+      suggestionsBreakdown = {}; // Ensure clean state on error
+    }
+}
 
 function applyDiscountsToCartItems(cartItems) {
   // Group items by product ID
@@ -300,6 +332,7 @@ function applyDiscountsToCartItems(cartItems) {
     // The reactive `cartItems` variable is now guaranteed to be complete.
     cartItems = applyDiscountsToCartItems(cartItems);
     updateParticipantData(cartItems);
+    await fetchSuggestions();
     // 4. Trigger Svelte's reactivity by re-assigning the source arrays.
     // This ensures the sidebar and other components update with the initial discounted values.
     userBasketItems = [...userBasketItems];
@@ -456,7 +489,7 @@ function applyDiscountsToCartItems(cartItems) {
       console.log(
         `[Basket] + 1 ${product.base_name}: now quantity=${updated.quantity}`,
       );
-      await checkForGroupedBuySuggestion(product.id);
+      await fetchSuggestions();
     } catch (err) {
       console.error(err);
       console.log("bad request here");
@@ -490,7 +523,7 @@ function applyDiscountsToCartItems(cartItems) {
           i.id === updated.id ? updated : i,
         );
       }
-      await checkForGroupedBuySuggestion(product.id);
+      await fetchSuggestions();
     } catch (err) {
       console.error(err);
     }
@@ -930,6 +963,7 @@ function applyDiscountsToCartItems(cartItems) {
         {cartItems}
         {basketInfo}
         {sharedCartInfo}
+        {suggestionsBreakdown}
       />
     </div>
   {/if}

@@ -11,7 +11,7 @@ from decimal import Decimal
 
 from .models import SharedCart, SharedCartItem, BasketItem, IndividualBasket, Product
 from .serializers import SharedCartSerializer, BasketItemSerializer, BasketSerializer, ProductSerializer, SharedCartItemSerializer, UserSerializer
-from group_carts.utils2 import (get_suggestion_on_quantity_increase)
+from group_carts.utils2 import (get_suggestion_on_quantity_increase, get_suggestions_and_breakdown)
 
 # Import our utils
 from group_carts.utils import (
@@ -159,7 +159,7 @@ class ProductSuggestionCheckAPI(APIView):
             )
 
         # Call the utility function with the provided IDs
-        suggestion = get_suggestion_on_quantity_increase(
+        suggestion = get_suggestions_and_breakdown(
             shared_cart_id=cart_id
         )
 
