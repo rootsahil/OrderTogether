@@ -1,15 +1,14 @@
 <script>
-  import { baseURL } from "$lib/constants";
   import { onMount } from "svelte";
+  import Icon from "@iconify/svelte";
+  import { baseURL } from "$lib/constants";
   import GrocerySidebar from "$lib/GrocerySidebar.svelte";
-  import sidebarIsVisible from "$lib/GrocerySidebar.svelte";
-  import { cartId, userId, basketId } from "$lib/stores";
+  import { cartId, userId, basketId, sidebarIsVisible } from "$lib/stores";
 
   // Sample data - replace with actual API call
   let products = [];
   let filteredProducts = [];
   let selectedCategory = "All";
-  let selectedcategories = [];
   let showOffersOnly = false;
   $: quantities = {};
 
@@ -19,12 +18,14 @@
   let otherUserItems = [];
   let allParticipants = []; // Renamed from 'participants' for clarity in this context
   let otherParticipants = [];
-  $: cartItems = applyDiscountsToCartItems([...userBasketItems, ...otherUserItems]);
+  $: cartItems = applyDiscountsToCartItems([
+    ...userBasketItems,
+    ...otherUserItems,
+  ]);
   $: {
     otherParticipants = allParticipants.filter((p) => p.id !== $basketId);
     updateParticipantData(cartItems);
     console.log("Current otherParticipants:", otherParticipants);
-    
   }
 
   let categories = [];
@@ -40,9 +41,7 @@
     const response = await fetch(`${baseURL}/baskets/${basketId}/items`);
     return await response.json();
   }
-  async function getBasketItem(productId, basketId) {
-    const response = await fetch(`${baseURL}/baskets/${basketId}/items`);
-  }
+
   async function createParticipantView(basketId) {
     try {
       // Fetch basket details (to get user name)
@@ -134,7 +133,6 @@
         const itemEndPos = processedQuantity + item.quantity;
         const originalPrice = parseFloat(item.unit_price);
         item.discounted_unit_price = originalPrice;
-
 
         if (itemStartPos >= discountedItems) {
           // No discount for this item - all discount slots used
@@ -228,68 +226,69 @@
   // Usage in your component:
   // cartItems = applyDiscountsToCartItems(cartItems);
 
-// In your parent component's <script>
+  // In your parent component's <script>
 
-    onMount(async () => {
-      // --- Initial Setup (unchanged) ---
-      categories = await (await fetch(`${baseURL}/products/categories/`)).json();
-      const superuser = await searchUsers("kelly");
-      userId.set(superuser.id);
-      const cartResponse = await (await fetch(`${baseURL}/shared-carts/`)).json();
-      cartId.set(cartResponse[0].id);
-      
-      // --- Data Fetching with Promise.all ---
+  onMount(async () => {
+    // --- Initial Setup (unchanged) ---
+    categories = await (await fetch(`${baseURL}/products/categories/`)).json();
+    const superuser = await searchUsers("kelly");
+    userId.set(superuser.id);
+    const cartResponse = await (await fetch(`${baseURL}/shared-carts/`)).json();
+    cartId.set(cartResponse[0].id);
 
-      // Get the list of baskets first
-      const basketData = await (await fetch(`${baseURL}/baskets/`)).json();
-      basketId.set(basketData[0].id); // Set the first basket ID
+    // --- Data Fetching with Promise.all ---
 
-      // 1. Create an array to hold all our data-fetching promises
-      const initialFetchPromises = [];
+    // Get the list of baskets first
+    const basketData = await (await fetch(`${baseURL}/baskets/`)).json();
+    basketId.set(basketData[0].id); // Set the first basket ID
 
-      // Add the promise for fetching the user's own basket and the shared cart info
-      initialFetchPromises.push(fetchUserBasket());
-      initialFetchPromises.push(fetchSharedCart());
+    // 1. Create an array to hold all our data-fetching promises
+    const initialFetchPromises = [];
 
-      // Add a promise for each participant's basket
-      for (const basket of basketData) {
-        initialFetchPromises.push(createParticipantView(basket.id));
-      }
-      
-      // Add the promise for fetching all products
-      initialFetchPromises.push((async () => {
+    // Add the promise for fetching the user's own basket and the shared cart info
+    initialFetchPromises.push(fetchUserBasket());
+    initialFetchPromises.push(fetchSharedCart());
+
+    // Add a promise for each participant's basket
+    for (const basket of basketData) {
+      initialFetchPromises.push(createParticipantView(basket.id));
+    }
+
+    // Add the promise for fetching all products
+    initialFetchPromises.push(
+      (async () => {
         const res = await fetch(`${baseURL}/products/`);
         if (!res.ok) throw new Error(`fetch error ${res.status}`);
         products = await res.json();
         filteredProducts = products;
-      })());
+      })(),
+    );
 
+    // 2. Wait for ALL of the above fetches to complete
+    try {
+      await Promise.all(initialFetchPromises);
+      console.log("✅ All initial data has been fetched successfully.");
+    } catch (err) {
+      console.error("Error during initial data fetch:", err);
+      // Handle error state if necessary
+      return;
+    }
 
-      // 2. Wait for ALL of the above fetches to complete
-      try {
-        await Promise.all(initialFetchPromises);
-        console.log("✅ All initial data has been fetched successfully.");
-      } catch (err) {
-        console.error("Error during initial data fetch:", err);
-        // Handle error state if necessary
-        return;
-      }
+    // 3. NOW, all data is loaded. Manually trigger the discount logic.
+    // The reactive `cartItems` variable is now guaranteed to be complete.
+    cartItems = applyDiscountsToCartItems(cartItems);
+    updateParticipantData(cartItems);
+    // 4. Trigger Svelte's reactivity by re-assigning the source arrays.
+    // This ensures the sidebar and other components update with the initial discounted values.
+    userBasketItems = [...userBasketItems];
+    allParticipants = [...allParticipants];
 
-      // 3. NOW, all data is loaded. Manually trigger the discount logic.
-      // The reactive `cartItems` variable is now guaranteed to be complete.
-      cartItems = applyDiscountsToCartItems(cartItems);
-      updateParticipantData(cartItems);
-      // 4. Trigger Svelte's reactivity by re-assigning the source arrays.
-      // This ensures the sidebar and other components update with the initial discounted values.
-      userBasketItems = [...userBasketItems];
-      allParticipants = [...allParticipants];
-
-      // Initialize quantities for the UI after products and basket items are loaded
-      products.forEach((product) => {
-        const currentItem = findItem(product.id);
-        quantities[product.id] = currentItem ? currentItem.quantity : 0;
-      });
+    // Initialize quantities for the UI after products and basket items are loaded
+    products.forEach((product) => {
+      const currentItem = findItem(product.id);
+      quantities[product.id] = currentItem ? currentItem.quantity : 0;
     });
+  });
   /*
   // Multi-select categories version
   function filterProducts() {
@@ -336,20 +335,10 @@
   }
 
   function selectCategory(category) {
-    selectedCategory = category;
-    filterProducts();
-  }
-
-  function togglecategory(category) {
-    if (category === "All") {
-      selectedcategories = ["All"];
+    if (selectedCategory === category) {
+      selectedCategory = "All"; // Deselect if already selected
     } else {
-      selectedcategories = selectedcategories.filter((t) => t !== "All");
-      if (selectedcategories.includes(category)) {
-        selectedcategories = selectedcategories.filter((t) => t !== category);
-      } else {
-        selectedcategories = [...selectedcategories, category];
-      }
+      selectedCategory = category;
     }
     filterProducts();
   }
@@ -364,23 +353,24 @@
   }
 
   function getParticipantsWithProduct(productId) {
-  if (!otherParticipants) return [];
-  return otherParticipants.filter((participant) =>
-    participant.items.some((item) => item.product.id === productId),
-  );
-}
+    if (!otherParticipants) return [];
+    return otherParticipants.filter((participant) =>
+      participant.items.some((item) => item.product.id === productId),
+    );
+  }
 
-function getTotalQuantityFromOthers(productId) {
-  if (!otherParticipants) return 0;
-  
-  // Use reduce to sum up the quantities from each participant
-  return otherParticipants.reduce((totalQty, participant) => {
-    const itemInCart = participant.items.find(item => item.product.id === productId);
-    // Add the item's quantity to the total, or 0 if they don't have it
-    return totalQty + (itemInCart ? itemInCart.quantity : 0);
-  }, 0);
-}
+  function getTotalQuantityFromOthers(productId) {
+    if (!otherParticipants) return 0;
 
+    // Use reduce to sum up the quantities from each participant
+    return otherParticipants.reduce((totalQty, participant) => {
+      const itemInCart = participant.items.find(
+        (item) => item.product.id === productId,
+      );
+      // Add the item's quantity to the total, or 0 if they don't have it
+      return totalQty + (itemInCart ? itemInCart.quantity : 0);
+    }, 0);
+  }
 
   async function increaseQuantity(product) {
     // compute the new quantity
@@ -487,8 +477,10 @@ function getTotalQuantityFromOthers(productId) {
 
       if (!itemsResponse.ok)
         throw new Error("Failed to fetch shared cart items");
-      otherUserItems = (await itemsResponse.json()).filter(item => item.basket != $basketId);
-      
+      otherUserItems = (await itemsResponse.json()).filter(
+        (item) => item.basket != $basketId,
+      );
+
       console.log("Other user items cart:", otherUserItems);
       // Fetch shared cart info
       const cartResponse = await fetch(`${baseURL}/shared-carts/${$cartId}/`);
@@ -543,50 +535,61 @@ function getTotalQuantityFromOthers(productId) {
     if (!res.ok) throw new Error("Failed to delete item");
   }
   // NEW FUNCTION TO UPDATE PARTICIPANT DATA
-function updateParticipantData(discountedCartItems) {
-  // Create a map of item IDs to their new discounted prices for easy lookup
-  const discountedPriceMap = new Map();
-  discountedCartItems.forEach(item => {
-    if (item.discounted_unit_price) {
-      discountedPriceMap.set(item.id, item.discounted_unit_price);
-    }
-  });
-
-  // Now, update the allParticipants array
-  allParticipants = allParticipants.map(participant => {
-    let newTotal = 0;
-    const updatedItems = participant.items.map(item => {
-      const discountedPrice = discountedPriceMap.get(item.id);
-      
-      // Create a copied item to avoid unintended side-effects if needed,
-      // though direct mutation is fine here since we are recalculating the total.
-      const updatedItem = { ...item }; 
-
-      if (discountedPrice !== undefined) {
-        // If a discount was applied, update the item
-        updatedItem.discounted_unit_price = discountedPrice;
-        newTotal += discountedPrice * item.quantity;
-      } else {
-        // Otherwise, use the original price for the total calculation
-        newTotal += parseFloat(item.unit_price) * item.quantity;
+  function updateParticipantData(discountedCartItems) {
+    // Create a map of item IDs to their new discounted prices for easy lookup
+    const discountedPriceMap = new Map();
+    discountedCartItems.forEach((item) => {
+      if (item.discounted_unit_price) {
+        discountedPriceMap.set(item.id, item.discounted_unit_price);
       }
-      return updatedItem;
     });
 
-    // Return the updated participant object with the new items and total
-    return {
-      ...participant,
-      items: updatedItems,
-      total: newTotal,
-    };
-  });
-  
-  console.log("Updated allParticipants with discounts:", allParticipants);
-}
+    // Now, update the allParticipants array
+    allParticipants = allParticipants.map((participant) => {
+      let newTotal = 0;
+      const updatedItems = participant.items.map((item) => {
+        const discountedPrice = discountedPriceMap.get(item.id);
+
+        // Create a copied item to avoid unintended side-effects if needed,
+        // though direct mutation is fine here since we are recalculating the total.
+        const updatedItem = { ...item };
+
+        if (discountedPrice !== undefined) {
+          // If a discount was applied, update the item
+          updatedItem.discounted_unit_price = discountedPrice;
+          newTotal += discountedPrice * item.quantity;
+        } else {
+          // Otherwise, use the original price for the total calculation
+          newTotal += parseFloat(item.unit_price) * item.quantity;
+        }
+        return updatedItem;
+      });
+
+      // Return the updated participant object with the new items and total
+      return {
+        ...participant,
+        items: updatedItems,
+        total: newTotal,
+      };
+    });
+
+    console.log("Updated allParticipants with discounts:", allParticipants);
+  }
 </script>
 
 <div class="flex min-h-screen">
-  <div class="flex-1 bg-gray-50 p-4">
+  {#if !$sidebarIsVisible}
+    <button
+      class="fixed right-4 top-4 bg-blue-600 text-white p-3 rounded-full shadow-lg hover:bg-blue-700 transition-colors z-40"
+      on:click={() => sidebarIsVisible.set(true)}
+    >
+      <Icon icon="tabler:shopping-cart" class="w-6 h-6" />
+    </button>
+  {/if}
+
+  <div
+    class="flex-1 bg-gray-50 p-4 transition-all duration-300"
+  >
     <div class="max-w-7xl mx-auto">
       <!-- Header -->
       <div class="mb-8">
@@ -643,7 +646,6 @@ function updateParticipantData(discountedCartItems) {
         class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
       >
         {#each filteredProducts as product (product.id)}
-
           {@const participants = getParticipantsWithProduct(product.id)}
 
           <div
@@ -763,7 +765,10 @@ function updateParticipantData(discountedCartItems) {
 
               {#if participants.length > 0}
                 <div class="flex items-center gap-3 mt-2 h-8">
-                  <div class="flex -space-x-2" title="{participants.map(p => p.name).join(', ')}">
+                  <div
+                    class="flex -space-x-2"
+                    title={participants.map((p) => p.name).join(", ")}
+                  >
                     {#each participants as participant (participant.id)}
                       <div
                         class="w-7 h-7 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center border-2 border-white font-bold text-xs"
@@ -779,8 +784,10 @@ function updateParticipantData(discountedCartItems) {
               {:else}
                 <div class="h-8 mt-2"></div>
               {/if}
-
-            </div> </div> {/each} </div>
+            </div>
+          </div>
+        {/each}
+      </div>
 
       <!-- Empty State -->
       {#if filteredProducts.length === 0}
@@ -832,12 +839,16 @@ function updateParticipantData(discountedCartItems) {
       {/if}
     </div>
   </div>
-  <GrocerySidebar
-    {userBasketItems}
-    {otherUserItems}
-    {otherParticipants}
-    {cartItems}
-    {basketInfo}
-    {sharedCartInfo}
-  />
+  {#if $sidebarIsVisible}
+    <div class="w-96 shrink-0 border-l border-gray-200 bg-white">
+      <GrocerySidebar
+        {userBasketItems}
+        {otherUserItems}
+        {otherParticipants}
+        {cartItems}
+        {basketInfo}
+        {sharedCartInfo}
+      />
+    </div>
+  {/if}
 </div>
