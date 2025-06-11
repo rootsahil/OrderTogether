@@ -438,7 +438,7 @@ def get_suggestions_and_breakdown(shared_cart_id):
     cart = SharedCart.objects.get(id=shared_cart_id)
     items = list(
         BasketItem.objects
-          .filter(basket__shared_cart=cart, can_share=True, product__isnull=False), product__offer__isnull=True
+          .filter(basket__shared_cart=cart, can_share=True, product__isnull=False, product__offer__isnull=True)
           .select_related('product','basket__user')
     )
 

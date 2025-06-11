@@ -73,7 +73,22 @@
       console.error(`Error creating participant view for ${basketId}:`, error);
     }
   }
-
+  async function toggleCanShare(product) {
+    const item = findItem(product.id);
+    if (!item) return;
+    const newCanShare = !item.can_share;
+    try {
+      // PATCH just the can_share field
+      const updated = await updateBasketItem(product.id, item.quantity, { can_share: newCanShare });
+      // update local state
+      item.can_share = updated.can_share;
+      userBasketItems = [...userBasketItems];
+      // re-fetch suggestions
+      await fetchSuggestions();
+    } catch (e) {
+      console.error("Failed to toggle sharing:", e);
+    }
+  }
   async function fetchSuggestions() {
     if (!$cartId) return;
     try {
@@ -586,40 +601,30 @@ function applyDiscountsToCartItems(cartItems) {
       throw err;
     }
   }
-  async function updateBasketItem(productId, itemQuantity) {
-    // see if we already have an item in our local list
-    console.log(userBasketItems, productId);
-    const existing = userBasketItems.find((i) => i.product.id === productId);
-    console.log("EXISTING basket item:", existing);
+  async function updateBasketItem(productId, itemQuantity, extraFields = {}) {
+    const existing = userBasketItems.find(i => i.product.id === productId);
     if (existing) {
-      // PATCH to update quantity
+      const body = { quantity: itemQuantity, ...extraFields };
       const res = await fetch(`${baseURL}/basket-items/${existing.id}/`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ quantity: itemQuantity }),
+        body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error("Failed to update item");
       return await res.json();
     } else {
-      // POST to create a brand-new BasketItem
-
+      const body = {
+        basket: $basketId,
+        product_id: productId,
+        quantity: itemQuantity,
+        can_share: extraFields.can_share ?? true,
+      };
       const res = await fetch(`${baseURL}/baskets/${$basketId}/itemscreate/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          basket: $basketId,
-          product_id: productId,
-          quantity: itemQuantity,
-          can_share: true,
-        }),
+        body: JSON.stringify(body),
       });
-      if (!res.ok) {
-        const errorData = await res.json();
-        console.error("Full error response:", errorData);
-        console.error("Status:", res.status);
-        console.error("Status text:", res.statusText);
-        throw new Error(`Failed to create item: ${JSON.stringify(errorData)}`);
-      }
+      if (!res.ok) throw new Error("Failed to create item");
       return await res.json();
     }
   }
@@ -897,6 +902,18 @@ function applyDiscountsToCartItems(cartItems) {
               {:else}
                 <div class="h-8 mt-2"></div>
               {/if}
+              <div class="mt-2 flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  id="share-{product.id}"
+                  checked={!!(findItem(product.id)?.can_share)}
+                  on:change={() => toggleCanShare(product)}
+                  class="h-4 w-4 text-blue-600 border-gray-300 rounded"
+                />
+                <label for="share-{product.id}" class="text-gray-700">
+                  Share this item
+                </label>
+              </div>
             </div>
           </div>
         {/each}
