@@ -55,8 +55,10 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'group_carts',
+    'orders',
     'rest_framework',
+    'users',
+    'kitchens',
 
 ]
 
@@ -114,11 +116,22 @@ DATABASES = {
 
 CORS_ALLOWED_ORIGINS = [
     "https://drp54.vercel.app", # production URL
-    "http://localhost:5173",    # or whatever port your frontend is on
+    "http://localhost:4173",    # or whatever port your frontend is on
+    "http://127.0.0.1:4173",
+    'http://localhost:5173',
+    'http://127.0.0.1:5173', # Good to have both
 ]
 
+CORS_ALLOW_CREDENTIALS = True
 
-CORS_ALLOW_ALL_ORIGINS = True  # 🔥 Development only! Not for production
+CORS_ALLOW_ALL_ORIGINS = False  # 🔥 Development only! Not for production
+
+CSRF_TRUSTED_ORIGINS = [
+    'http://localhost:4173',
+    'http://127.0.0.1:4173', # Good to have both
+    'http://localhost:5173',
+    'http://127.0.0.1:5173', # Good to have both
+]
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
@@ -145,6 +158,7 @@ AUTH_PASSWORD_VALIDATORS = [
 LANGUAGE_CODE = 'en-us'
 
 TIME_ZONE = 'UTC'
+TIME_ZONE = 'Europe/London'
 
 USE_I18N = True
 
@@ -162,6 +176,11 @@ STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# Change it to be conditional
 import django_heroku
-django_heroku.settings(locals())
+if IS_HEROKU_APP:
+    django_heroku.settings(locals())
 
+
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'

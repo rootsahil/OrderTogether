@@ -1,4 +1,6 @@
 .idea/
 __pycache__/
+backend/.venv/
 backend/env/
 backend/group_carts/migrations/
+backend/kitchen/migrations/
