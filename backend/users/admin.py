@@ -12,4 +12,4 @@ class UserAdmin(admin.ModelAdmin):
 
     def get_queryset(self, request):
         queryset = super().get_queryset(request)
-        return queryset.select_related('profile')
+        return queryset.select_related('kitchen')
