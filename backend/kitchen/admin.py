@@ -4,11 +4,12 @@ from .models import Kitchen
 # Register your models here.
 @admin.register(Kitchen)
 class KitchenAdmin(admin.ModelAdmin):
-    list_display = ('name', 'created_at')
-    search_fields = ('name',)
-    ordering = ('name',)
-    readonly_fields = ('created_at',)
+    list_display = ('name', 'admin', 'created_at', 'delivery_day', 'delivery_time_slot')
+    search_fields = ('name', 'admin__username')
+    list_filter = ('delivery_day', 'delivery_time_slot')
+    ordering = ('-created_at',)
 
     def get_queryset(self, request):
-        queryset = super().get_queryset(request)
-        return queryset.select_related()
+        """Limit the queryset to kitchens the user administers."""
+        qs = super().get_queryset(request)
+        return qs.filter(admin=request.user)
