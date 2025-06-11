@@ -4,12 +4,8 @@ from .models import SharedCart, BasketItem, Product
 
 def get_suggestion_on_quantity_increase(shared_cart_id):
     """
-    Generates suggestions with a detailed breakdown within each contributor object,
-    matching the requested JSON format.
-
-    - The top level summarizes the entire product group (e.g., all "Eggs").
-    - Each suggested bulk item lists its contributors.
-    - Each contributor object contains its specific original cost, new cost, and savings.
+    Generates suggestions with inverted structure - each suggested_bulk_item represents
+    an original basket item and shows all bulk products it contributes to.
     """
     try:
         shared_cart = SharedCart.objects.get(id=shared_cart_id)
@@ -17,9 +13,8 @@ def get_suggestion_on_quantity_increase(shared_cart_id):
         return []
 
     all_items = BasketItem.objects.filter(
-        basket__shared_cart=shared_cart, can_share=True, product__isnull=False
+        basket__shared_cart=shared_cart, can_share=True, product__isnull=False, product__offer=None
     ).select_related('product', 'basket__user').order_by('added_at')
-
     product_groups = defaultdict(list)
     for item in all_items:
         key = (item.product.base_name, item.product.unit_label)
@@ -53,34 +48,28 @@ def get_suggestion_on_quantity_increase(shared_cart_id):
         if remaining_units_for_calc != 0:
             continue
         
-        # Part 2: Attribute items and build the detailed contributor list
+        # Part 2: Build contribution mapping - track what each basket item contributes to
         item_idx = 0
         units_left_in_current_item = items_in_group[0].quantity * items_in_group[0].product.unit_quantity
         
-        suggested_bulk_items = []
+        # Dictionary to store contributions for each original basket item
+        basket_item_contributions = defaultdict(list)
         new_total_cost_accumulator = Decimal('0.00')
 
         for target in target_combination:
             new_sku = target['sku']
-            # Create a separate object for each instance of the bulk SKU
-            for _ in range(target['quantity']):
+            # Process each instance of the bulk SKU
+            for bulk_instance in range(target['quantity']):
                 units_needed = new_sku.unit_quantity
-                
-                bulk_item_breakdown = {
-                    'bulk_product_name': str(new_sku),
-                    'product_id': new_sku.id,
-                    'quantity': 1, # Each object represents a single bulk item
-                    'contributors': []
-                }
                 
                 while units_needed > 0 and item_idx < len(items_in_group):
                     original_item = items_in_group[item_idx]
                     units_to_take = min(units_needed, units_left_in_current_item)
 
-                    # --- Part 3: Per-Contributor Calculation (The Core Logic) ---
+                    # Calculate contribution details
                     share = Decimal(units_to_take) / new_sku.unit_quantity
-                    
-                    original_cost_of_contribution = (Decimal(units_to_take) / original_item.product.unit_quantity) * original_item.unit_price
+                    units_contributed = (Decimal(units_to_take) / original_item.product.unit_quantity)
+                    original_cost_of_contribution = units_contributed * original_item.unit_price
 
                     new_cost_of_contribution = Decimal('0.00')
                     if new_sku.unit_quantity > original_item.product.unit_quantity:
@@ -90,17 +79,19 @@ def get_suggestion_on_quantity_increase(shared_cart_id):
 
                     new_total_cost_accumulator += new_cost_of_contribution
                     
-                    contributor_data = {
-                        "user": original_item.basket.user.username if original_item.basket.user else "Anonymous",
-                        "original_basket_item_id": original_item.id,
-                        "original_product_name": str(original_item.product),
-                        "units_contributed":  units_to_take / original_item.product.unit_quantity, 
-                        "share": share, # Format share as a fraction string
+                    # Store the contribution for this basket item
+                    contribution_data = {
+                        "bulk_product_name": str(new_sku),
+                        "bulk_product_id": new_sku.id,
+                        "bulk_instance": bulk_instance,  # Track which instance of the bulk product
+                        "units_contributed": units_contributed,
+                        "share": share,
                         "original_cost": original_cost_of_contribution.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP),
                         "new_cost": new_cost_of_contribution.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP),
                         "savings": (original_cost_of_contribution - new_cost_of_contribution).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
                     }
-                    bulk_item_breakdown['contributors'].append(contributor_data)
+                    
+                    basket_item_contributions[original_item.id].append(contribution_data)
                     
                     units_needed -= units_to_take
                     units_left_in_current_item -= units_to_take
@@ -108,11 +99,37 @@ def get_suggestion_on_quantity_increase(shared_cart_id):
                         item_idx += 1
                         if item_idx < len(items_in_group):
                             units_left_in_current_item = items_in_group[item_idx].quantity * items_in_group[item_idx].product.unit_quantity
-                
-                suggested_bulk_items.append(bulk_item_breakdown)
 
         if new_total_cost_accumulator >= original_total_cost:
             continue
+        
+        # Part 3: Build the inverted structure
+        suggested_bulk_items = []
+        
+        for item in items_in_group:
+            if item.id in basket_item_contributions:
+                # Clean up contributions - remove bulk_instance as it's not needed in final output
+                contributions = []
+                for contrib in basket_item_contributions[item.id]:
+                    clean_contrib = {
+                        "bulk_product_name": contrib["bulk_product_name"],
+                        "bulk_product_id": contrib["bulk_product_id"],
+                        "units_contributed": contrib["units_contributed"],
+                        "share": contrib["share"],
+                        "original_cost": contrib["original_cost"],
+                        "new_cost": contrib["new_cost"],
+                        "savings": contrib["savings"]
+                    }
+                    contributions.append(clean_contrib)
+                
+                basket_item_data = {
+                    "original_basket_item_id": item.id,
+                    "original_product_name": str(item.product),
+                    "quantity": item.quantity,
+                    "user": item.basket.user.username if item.basket.user else "Anonymous",
+                    "contributions": contributions
+                }
+                suggested_bulk_items.append(basket_item_data)
         
         # Part 4: Final Assembly
         final_suggestions.append({

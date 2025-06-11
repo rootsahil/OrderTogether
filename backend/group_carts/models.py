@@ -53,7 +53,7 @@ class Product(models.Model):
         ("3 for £2", "3 for 2"),
 
     ]
-    offer = models.CharField(max_length=20, choices=OFFER_CHOICES, blank=True, null=True)
+    offer = models.CharField(max_length=20, choices=OFFER_CHOICES, blank=True, null=True, default="")
     UNIT_CHOICES = [
         ('kg', 'kilogram'),
         ('pc', 'piece'),

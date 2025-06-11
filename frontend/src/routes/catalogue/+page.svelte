@@ -17,6 +17,7 @@
   let otherUserItems = [];
   let allParticipants = []; // Renamed from 'participants' for clarity in this context
   let otherParticipants = [];
+  let suggestions = [];
   $: cartItems = applyDiscountsToCartItems([
     ...userBasketItems,
     ...otherUserItems,
@@ -285,7 +286,7 @@ function applyDiscountsToCartItems(cartItems) {
         filteredProducts = products;
       })(),
     );
-
+    initialFetchPromises.push(checkForGroupedBuySuggestion())
     // 2. Wait for ALL of the above fetches to complete
     try {
       await Promise.all(initialFetchPromises);
@@ -394,7 +395,7 @@ function applyDiscountsToCartItems(cartItems) {
     }, 0);
   }
 
-  async function checkForGroupedBuySuggestion(productId) {
+  async function checkForGroupedBuySuggestion() {
     // Make sure we have the basketId from the Svelte store before proceeding
     if (!$basketId) return;
 
@@ -414,17 +415,17 @@ function applyDiscountsToCartItems(cartItems) {
         return;
       }
       
-      const suggestion = await response.json();
+      suggestions = await response.json();
 
-      // Your API returns an empty object {} if no suggestion is found.
+      // Your API returns an empty object {} if no suggestions is found.
       // We check if the returned object has any keys.
-      if (suggestion && Object.keys(suggestion).length > 0) {
+      if (suggestions && Object.keys(suggestions).length > 0) {
         // --- THIS IS THE SUCCESS CASE ---
-        // A suggestion was found, so we print it to the console as requested.
-        console.log("Grouped Buy Suggestion Found:", suggestion);
+        // A suggestions was found, so we print it to the console as requested.
+        console.log("Grouped Buy Suggestion Found:", suggestions);
       } else {
         // This is useful for debugging to confirm the check ran but found nothing.
-        console.log("Suggestion check ran successfully, but no new suggestion was found.");
+        console.log("Suggestion check ran successfully, but no new suggestions was found.");
       }
     } catch (error) {
       // This will catch network errors (e.g., server is down)
@@ -456,7 +457,7 @@ function applyDiscountsToCartItems(cartItems) {
       console.log(
         `[Basket] + 1 ${product.base_name}: now quantity=${updated.quantity}`,
       );
-      await checkForGroupedBuySuggestion(product.id);
+      await checkForGroupedBuySuggestion();
     } catch (err) {
       console.error(err);
       console.log("bad request here");
@@ -490,7 +491,7 @@ function applyDiscountsToCartItems(cartItems) {
           i.id === updated.id ? updated : i,
         );
       }
-      await checkForGroupedBuySuggestion(product.id);
+      await checkForGroupedBuySuggestion();
     } catch (err) {
       console.error(err);
     }
@@ -930,6 +931,7 @@ function applyDiscountsToCartItems(cartItems) {
         {cartItems}
         {basketInfo}
         {sharedCartInfo}
+        {suggestions}
       />
     </div>
   {/if}

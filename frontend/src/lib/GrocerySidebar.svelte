@@ -3,6 +3,7 @@
   import { baseURL } from "$lib/constants";
   import { cartId, basketId, cart, sidebarIsVisible } from "$lib/stores.js";
   import { writable } from "svelte/store";
+  import Page from "../routes/+page.svelte";
 
   // Props
   export let basketInfo = {};
@@ -10,14 +11,69 @@
   export let userBasketItems = [];
   export let otherUserItems = []; // Kept for calculating overall group total
   export let otherParticipants = [];
+  export let suggestions = [];
 
   let loading = false;
   let error = null;
   let activeTab = "user"; // 'user' or 'group'
 
-  // Computed values - now using discounted prices when available
+  // Helper function to get shared pricing info for a basket item
+  function getSharedPricingInfo(basketItemId) {
+    for (const suggestion of suggestions) {
+      const bulkItem = suggestion.suggested_bulk_items.find(
+        item => item.original_basket_item_id === basketItemId
+      );
+      if (bulkItem) {
+        if (bulkItem.contributions.length == 1 && bulkItem.original_product_name === bulkItem.contributions[0].bulk_product_name){
+          return { hasSharedPricing: false };
+
+        }
+        // Calculate total shared cost and original cost
+        const totalSharedCost = bulkItem.contributions.reduce(
+          (sum, contrib) => sum + parseFloat(contrib.new_cost), 0
+        );
+        const totalOriginalCost = bulkItem.contributions.reduce(
+          (sum, contrib) => sum + parseFloat(contrib.original_cost), 0
+        );
+        
+        return {
+          hasSharedPricing: true,
+          sharedUnitPrice: totalSharedCost / bulkItem.quantity,
+          originalUnitPrice: totalOriginalCost / bulkItem.quantity,
+          contributions: bulkItem.contributions,
+          totalSavings: totalOriginalCost - totalSharedCost
+        };
+      }
+    }
+    return { hasSharedPricing: false };
+  }
+
+  // Helper function to get bulk product explanations for a basket item
+  function getBulkExplanation(basketItemId) {
+    for (const suggestion of suggestions) {
+      const bulkItem = suggestion.suggested_bulk_items.find(
+        item => item.original_basket_item_id === basketItemId
+      );
+      if (bulkItem) {
+        return bulkItem.contributions.map(contrib => ({
+          bulkProductName: contrib.bulk_product_name,
+          share: contrib.share,
+          unitsContributed: contrib.units_contributed
+        }));
+      }
+    }
+    return [];
+  }
+
+  // Computed values - now using shared pricing when available, then discounted, then regular
   $: userTotal = userBasketItems.reduce((sum, item) => {
-    const price = item.discounted_unit_price || item.unit_price;
+    const sharedInfo = getSharedPricingInfo(item.id);
+    let price;
+    if (sharedInfo.hasSharedPricing) {
+      price = sharedInfo.sharedUnitPrice;
+    } else {
+      price = item.discounted_unit_price || item.unit_price;
+    }
     return sum + price * item.quantity;
   }, 0);
 
@@ -43,9 +99,12 @@
     0,
   );
 
-  // Calculate savings
+  // Calculate savings including shared pricing
   $: userSavings = userBasketItems.reduce((sum, item) => {
-    if (
+    const sharedInfo = getSharedPricingInfo(item.id);
+    if (sharedInfo.hasSharedPricing) {
+      return sum + sharedInfo.totalSavings;
+    } else if (
       item.discounted_unit_price &&
       item.discounted_unit_price < item.unit_price
     ) {
@@ -56,12 +115,15 @@
     return sum;
   }, 0);
 
-  // Calculate total savings across all other participants
+  // Calculate total savings across all other participants including shared pricing
   $: sharedSavings = otherParticipants.reduce((participantSum, participant) => {
     return (
       participantSum +
       participant.items.reduce((itemSum, item) => {
-        if (
+        const sharedInfo = getSharedPricingInfo(item.id);
+        if (sharedInfo.hasSharedPricing) {
+          return itemSum + sharedInfo.totalSavings;
+        } else if (
           item.discounted_unit_price &&
           item.discounted_unit_price < item.unit_price
         ) {
@@ -78,6 +140,7 @@
   onMount(() => {
     console.log("Cart id and basket id:", $basketId, $cartId);
     console.log("Sidebar received otherParticipants:", otherParticipants);
+    console.log("Sidebar received suggestions:", suggestions);
   });
 
   function formatPrice(price) {
@@ -103,13 +166,30 @@
     );
   }
 
+  function hasShared(item) {
+    const sharedInfo = getSharedPricingInfo(item.id);
+    return sharedInfo.hasSharedPricing;
+  }
+
   function getItemTotalPrice(item) {
-    const price = item.discounted_unit_price || item.unit_price;
+    const sharedInfo = getSharedPricingInfo(item.id);
+    let price;
+    if (sharedInfo.hasSharedPricing) {
+      price = sharedInfo.sharedUnitPrice;
+    } else {
+      price = item.discounted_unit_price || item.unit_price;
+    }
     return price * item.quantity;
   }
 
   function getOriginalItemTotalPrice(item) {
     return item.unit_price * item.quantity;
+  }
+
+  function formatShare(share) {
+    if (share === 1) return "Full item";
+    const percentage = (share * 100).toFixed(1);
+    return `${percentage}%`;
   }
 </script>
 
@@ -266,11 +346,15 @@
             {:else}
               <div class="space-y-3">
                 {#each userBasketItems as item}
+                  {@const sharedInfo = getSharedPricingInfo(item.id)}
+                  {@const bulkExplanations = getBulkExplanation(item.id)}
                   <div
                     class="flex items-start gap-3 p-3 bg-white rounded-lg shadow-sm {hasDiscount(
                       item,
                     )
                       ? 'ring-2 ring-green-200'
+                      : hasShared(item)
+                      ? 'ring-2 ring-purple-200'
                       : ''}"
                   >
                     <img
@@ -292,18 +376,36 @@
                               : item.product.unit_label}
                           </p>
                         </div>
-                        {#if hasDiscount(item)}<div
-                            class="bg-green-500 text-white px-2 py-1 rounded-full text-xs font-bold ml-2"
-                          >
-                            OFFER
-                          </div>{/if}
+                        <div class="flex gap-1">
+                          {#if hasDiscount(item)}
+                            <div
+                              class="bg-green-500 text-white px-2 py-1 rounded-full text-xs font-bold"
+                            >
+                              OFFER
+                            </div>
+                          {/if}
+                          {#if hasShared(item)}
+                            <div
+                              class="bg-purple-500 text-white px-2 py-1 rounded-full text-xs font-bold"
+                            >
+                              SHARED
+                            </div>
+                          {/if}
+                        </div>
                       </div>
                       <div class="flex items-center justify-between mt-2">
                         <span class="text-sm text-gray-600"
                           >×{item.quantity}</span
                         >
                         <div class="text-right">
-                          {#if hasDiscount(item)}
+                          {#if hasShared(item)}
+                            <div class="text-xs text-gray-500 line-through">
+                              {formatPrice(getOriginalItemTotalPrice(item))}
+                            </div>
+                            <div class="font-semibold text-sm text-purple-600">
+                              {formatPrice(getItemTotalPrice(item))}
+                            </div>
+                          {:else if hasDiscount(item)}
                             <div class="text-xs text-gray-500 line-through">
                               {formatPrice(getOriginalItemTotalPrice(item))}
                             </div>
@@ -317,6 +419,22 @@
                           {/if}
                         </div>
                       </div>
+                      
+                      {#if hasShared(item) && bulkExplanations.length > 0}
+                        <div class="mt-2 p-2 bg-purple-50 rounded-md">
+                          <div class="text-xs font-medium text-purple-800 mb-1">
+                            Bulk Buying Details:
+                          </div>
+                          {#each bulkExplanations as explanation}
+                            <div class="text-xs text-purple-700">
+                              • {formatShare(explanation.share)} of {explanation.bulkProductName}
+                              {#if explanation.unitsContributed !== 1}
+                                ({explanation.unitsContributed} units contributed)
+                              {/if}
+                            </div>
+                          {/each}
+                        </div>
+                      {/if}
                     </div>
                   </div>
                 {/each}
@@ -364,11 +482,15 @@
 
                     <div class="space-y-3">
                       {#each participant.items as item (item.id)}
+                        {@const sharedInfo = getSharedPricingInfo(item.id)}
+                        {@const bulkExplanations = getBulkExplanation(item.id)}
                         <div
                           class="flex items-start gap-3 p-3 bg-white rounded-lg shadow-sm {hasDiscount(
                             item,
                           )
                             ? 'ring-2 ring-green-200'
+                            : hasShared(item)
+                            ? 'ring-2 ring-purple-200'
                             : ''}"
                         >
                           <img
@@ -390,18 +512,36 @@
                                     : item.product.unit_label}
                                 </p>
                               </div>
-                              {#if hasDiscount(item)}<div
-                                  class="bg-green-500 text-white px-2 py-1 rounded-full text-xs font-bold ml-2"
-                                >
-                                  OFFER
-                                </div>{/if}
+                              <div class="flex gap-1">
+                                {#if hasDiscount(item)}
+                                  <div
+                                    class="bg-green-500 text-white px-2 py-1 rounded-full text-xs font-bold"
+                                  >
+                                    OFFER
+                                  </div>
+                                {/if}
+                                {#if hasShared(item)}
+                                  <div
+                                    class="bg-purple-500 text-white px-2 py-1 rounded-full text-xs font-bold"
+                                  >
+                                    SHARED
+                                  </div>
+                                {/if}
+                              </div>
                             </div>
                             <div class="flex items-center justify-between mt-2">
                               <span class="text-sm text-gray-600"
                                 >×{item.quantity}</span
                               >
                               <div class="text-right">
-                                {#if hasDiscount(item)}
+                                {#if hasShared(item)}
+                                  <div class="text-xs text-gray-500 line-through">
+                                    {formatPrice(getOriginalItemTotalPrice(item))}
+                                  </div>
+                                  <div class="font-semibold text-sm text-purple-600">
+                                    {formatPrice(getItemTotalPrice(item))}
+                                  </div>
+                                {:else if hasDiscount(item)}
                                   <div
                                     class="text-xs text-gray-500 line-through"
                                   >
@@ -423,6 +563,22 @@
                                 {/if}
                               </div>
                             </div>
+                            
+                            {#if hasShared(item) && bulkExplanations.length > 0}
+                              <div class="mt-2 p-2 bg-purple-50 rounded-md">
+                                <div class="text-xs font-medium text-purple-800 mb-1">
+                                  Bulk Buying Details:
+                                </div>
+                                {#each bulkExplanations as explanation}
+                                  <div class="text-xs text-purple-700">
+                                    • {formatShare(explanation.share)} of {explanation.bulkProductName}
+                                    {#if explanation.unitsContributed !== 1}
+                                      ({explanation.unitsContributed} units contributed)
+                                    {/if}
+                                  </div>
+                                {/each}
+                              </div>
+                            {/if}
                           </div>
                         </div>
                       {/each}
@@ -511,4 +667,3 @@
     {/if}
   </div>
 </div>
-
