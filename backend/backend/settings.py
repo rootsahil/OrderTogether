@@ -124,9 +124,6 @@ CORS_ALLOW_ALL_ORIGINS = True  # 🔥 Development only! Not for production
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 
-import django.contrib.auth.password_validation
-
-AUTH_USER_MODEL = 'users.User'
 
 AUTH_PASSWORD_VALIDATORS = [
     {

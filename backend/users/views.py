@@ -1,13 +1,13 @@
 from django.shortcuts import render
 from rest_framework import generics
 from .serializers import UserRegistrationSerializer
-from .models import User
+from .models import Profile
 
 # JWT imports
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 class UserRegistrationView(generics.CreateAPIView):
-    queryset = User.objects.all()
+    queryset = Profile.objects.all()
     serializer_class = UserRegistrationSerializer
 
 # JWT login view

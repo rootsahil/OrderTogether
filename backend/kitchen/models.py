@@ -8,7 +8,7 @@ import uuid
 class Kitchen(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=100, help_text="e.g., 'Devonleigh Floor 3 Kitchen'")
-    admin = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='administered_kitchens')
+    admin = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='administered_kitchens', null=True, blank=True)
     members = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='kitchens', blank=True)
     pending_requests = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='pending_kitchen_requests', blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
