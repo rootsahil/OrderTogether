@@ -10,6 +10,8 @@ def user_profile_pic_path(instance, filename):
 
 class User(AbstractUser):
     is_customer = models.BooleanField(default=False)
+    
+    email = models.EmailField(null=True, blank=True)
 
     # Roles
     ROLE_CHOICES = (
