@@ -8,8 +8,10 @@ from django.shortcuts import get_object_or_404
 from django.contrib.auth import get_user_model
 from decimal import Decimal
 
+
 from .models import SharedCart, SharedCartItem, BasketItem, IndividualBasket, Product
 from .serializers import SharedCartSerializer, BasketItemSerializer, BasketSerializer, ProductSerializer, SharedCartItemSerializer, UserSerializer
+from group_carts.utils2 import (get_suggestion_on_quantity_increase)
 
 # Import our utils
 from group_carts.utils import (
@@ -137,6 +139,35 @@ class SharedCartSuggestionsAPI(APIView):
         #     return format(v, 'f') if isinstance(v, Decimal) else v
     
         return Response(suggestions)
+    
+class ProductSuggestionCheckAPI(APIView):
+    """
+    An API view to check for a grouped-buy suggestion when a product's
+    quantity is updated.
+
+    This endpoint expects a POST request with a JSON body containing:
+    - "product_id": The ID of the product that was updated.
+    - "basket_id": The ID of the user's basket.
+    """
+    def post(self, request, *args, **kwargs):
+        cart_id = request.data.get('cart_id')
+
+        if not cart_id:
+            return Response(
+                {'error': 'product_id and basket_id are required in the request body.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Call the utility function with the provided IDs
+        suggestion = get_suggestion_on_quantity_increase(
+            shared_cart_id=cart_id
+        )
+
+        # The utility function returns a suggestion dict or None.
+        # We return the suggestion dict or an empty one for consistency.
+        response_data = suggestion if suggestion else {}
+        
+        return Response(response_data, status=status.HTTP_200_OK)
     
 class SharedCartRebuildAPI(APIView):
     """

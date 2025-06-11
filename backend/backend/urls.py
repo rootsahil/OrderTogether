@@ -39,6 +39,8 @@ from group_carts.views import (
     ProductDetailAPI,
     ProductCategoryListAPI,
     ProductListAPI,
+
+    ProductSuggestionCheckAPI
 )
 from django.contrib import admin
 
@@ -67,4 +69,6 @@ urlpatterns = [
     path('shared-carts/<uuid:cart_id>/volunteers/remove/', RemovePickupVolunteerAPI.as_view(), name='remove-pickup-volunteer'),
     path('shared-carts/<uuid:pk>/shared-items/', SharedCartItemsListAPI.as_view(), name='sharedcart-items'),
     path('shared-carts/<uuid:pk>/simulate-rebuild/', SimulateRebuildSharedItemsAPI.as_view(), name='sharedcart-simulate-rebuild'),
+
+    path('suggestions/check-on-update/', ProductSuggestionCheckAPI.as_view(), name='check-product-suggestion'),
 ]

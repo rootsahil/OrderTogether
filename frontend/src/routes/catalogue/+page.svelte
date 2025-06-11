@@ -73,160 +73,183 @@
     }
   }
 
-  function applyDiscountsToCartItems(cartItems) {
-    // Group items by product ID
-    const itemsByProduct = {};
+function applyDiscountsToCartItems(cartItems) {
+  // Group items by product ID
+  const itemsByProduct = {};
+  
+  cartItems.forEach(item => {
+    const productId = item.product.id;
+    if (!itemsByProduct[productId]) {
+      itemsByProduct[productId] = [];
+    }
+    itemsByProduct[productId].push(item);
+  });
 
-    cartItems.forEach((item) => {
-      const productId = item.product.id;
-      if (!itemsByProduct[productId]) {
-        itemsByProduct[productId] = [];
+  // Apply discounts for each product group
+  Object.keys(itemsByProduct).forEach(productId => {
+    const items = itemsByProduct[productId];
+    const product = items[0].product;
+    
+    // Skip if no offer
+    if (!product.offer) return;
+    
+    // Parse offer (e.g., "4 for £3" -> buy 4, pay £3 total)
+    const offerMatch = product.offer.match(/(\d+)\s+for\s+£?(\d+(?:\.\d+)?)/);
+    if (!offerMatch) return;
+    
+    const buyQuantity = parseInt(offerMatch[1]);
+    const totalPayAmount = parseFloat(offerMatch[2]);
+    
+    // Group items by user (assuming each item has a user identifier)
+    // If items don't have user info, we'll use basket ID as proxy
+    const itemsByUser = {};
+    items.forEach(item => {
+      const userKey = item.basket; // Using basket as user identifier
+      if (!itemsByUser[userKey]) {
+        itemsByUser[userKey] = [];
       }
-      itemsByProduct[productId].push(item);
+      itemsByUser[userKey].push(item);
     });
-
-    // Apply discounts for each product group
-    Object.keys(itemsByProduct).forEach((productId) => {
-      const items = itemsByProduct[productId];
-      const product = items[0].product;
-      console.log("Processing: ", product.base_name);
-      // Skip if no offer
-      if (!product.offer) return;
-
-      // Parse offer (e.g., "4 for £3" -> buy 4, pay £3 total)
-      const offerMatch = product.offer.match(/(\d+)\s+for\s+£?(\d+(?:\.\d+)?)/);
-      if (!offerMatch) return;
-
-      const buyQuantity = parseInt(offerMatch[1]);
-      const totalPayAmount = parseFloat(offerMatch[2]);
-
-      // Sort items by added_at (earliest first) to apply discount fairly
-      items.sort((a, b) => new Date(a.added_at) - new Date(b.added_at));
-
-      // Calculate total quantity across all items for this product
-      const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
-
-      // Calculate how many complete discount sets we can apply
-      const discountSets = Math.floor(totalQuantity / buyQuantity);
-      const discountedItems = discountSets * buyQuantity;
-
-      // Only log if discount will be applied
-      if (discountSets > 0) {
-        console.log(`\n🎯 APPLYING DISCOUNT: ${product.base_name}`);
-        console.log(`   Offer: ${product.offer}`);
-        console.log(`   Total quantity: ${totalQuantity}`);
-        console.log(
-          `   Discount sets: ${discountSets} (${discountedItems} items get discount)`,
-        );
-        console.log(`   Original price: £${product.base_price} each`);
-        console.log(
-          `   Discounted price: £${(totalPayAmount / buyQuantity).toFixed(2)} each`,
-        );
-      }
-
-      // Apply discounts by updating unit prices
-      let processedQuantity = 0;
-
-      items.forEach((item, index) => {
-        const itemStartPos = processedQuantity;
-        const itemEndPos = processedQuantity + item.quantity;
-        const originalPrice = parseFloat(item.unit_price);
-        item.discounted_unit_price = originalPrice;
-
-        if (itemStartPos >= discountedItems) {
-          // No discount for this item - all discount slots used
-          item.discounted_unit_price = originalPrice;
-        } else if (itemEndPos <= discountedItems) {
-          // Entire item gets discount
-          const discountedUnitPrice = totalPayAmount / buyQuantity;
-          item.discounted_unit_price = discountedUnitPrice;
-
-          if (discountSets > 0) {
-            console.log(
-              `   Item ${index + 1}: Qty ${item.quantity} - FULL DISCOUNT`,
-            );
-            console.log(
-              `     Before: £${originalPrice.toFixed(2)} each = £${(originalPrice * item.quantity).toFixed(2)} total`,
-            );
-            console.log(
-              `     After:  £${item.discounted_unit_price.toFixed(2)} each = £${(item.discounted_unit_price * item.quantity).toFixed(2)} total`,
-            );
-            console.log(
-              `     Saved:  £${((originalPrice - item.discounted_unit_price) * item.quantity).toFixed(2)}`,
-            );
+    
+    // Step 1: Apply individual user discounts first
+    let processedItems = [];
+    let remainingItems = [];
+    
+    Object.keys(itemsByUser).forEach(userKey => {
+      const userItems = itemsByUser[userKey];
+      // Sort user's items by earliest added_at
+      userItems.sort((a, b) => new Date(a.added_at) - new Date(b.added_at));
+      
+      const userTotalQty = userItems.reduce((sum, item) => sum + item.quantity, 0);
+      const userDiscountSets = Math.floor(userTotalQty / buyQuantity);
+      const userDiscountedItems = userDiscountSets * buyQuantity;
+      
+      if (userDiscountSets > 0) {
+        console.log(`\n👤 USER DISCOUNT: ${product.base_name} (User: ${userKey})`);
+        console.log(`   User's quantity: ${userTotalQty}`);
+        console.log(`   User's discount sets: ${userDiscountSets}`);
+        
+        // Apply discount to this user's items
+        let userProcessedQty = 0;
+        userItems.forEach((item, index) => {
+          const itemStartPos = userProcessedQty;
+          const itemEndPos = userProcessedQty + item.quantity;
+          const originalPrice = parseFloat(item.unit_price);
+          
+          if (itemStartPos >= userDiscountedItems) {
+            // No discount for this item
+            item.discounted_unit_price = originalPrice;
+            remainingItems.push(item);
+          } else if (itemEndPos <= userDiscountedItems) {
+            // Full discount
+            const discountedUnitPrice = totalPayAmount / buyQuantity;
+            item.discounted_unit_price = discountedUnitPrice;
+            processedItems.push(item);
+            
+            console.log(`     Item ${index + 1}: Qty ${item.quantity} - INDIVIDUAL DISCOUNT`);
+            console.log(`       Before: £${originalPrice.toFixed(2)} each = £${(originalPrice * item.quantity).toFixed(2)} total`);
+            console.log(`       After:  £${item.discounted_unit_price.toFixed(2)} each = £${(item.discounted_unit_price * item.quantity).toFixed(2)} total`);
+            console.log(`       Saved:  £${((originalPrice - item.discounted_unit_price) * item.quantity).toFixed(2)}`);
+          } else {
+            // Partial discount
+            const discountedQty = userDiscountedItems - itemStartPos;
+            const regularQty = item.quantity - discountedQty;
+            
+            const discountedUnitPrice = totalPayAmount / buyQuantity;
+            const totalCost = (discountedQty * discountedUnitPrice) + (regularQty * originalPrice);
+            item.discounted_unit_price = totalCost / item.quantity;
+            processedItems.push(item);
+            
+            console.log(`     Item ${index + 1}: Qty ${item.quantity} - PARTIAL INDIVIDUAL DISCOUNT`);
+            console.log(`       ${discountedQty} items at £${discountedUnitPrice.toFixed(2)} each = £${(discountedQty * discountedUnitPrice).toFixed(2)}`);
+            console.log(`       ${regularQty} items at £${originalPrice.toFixed(2)} each = £${(regularQty * originalPrice).toFixed(2)}`);
+            console.log(`       Before: £${originalPrice.toFixed(2)} each = £${(originalPrice * item.quantity).toFixed(2)} total`);
+            console.log(`       After:  £${item.discounted_unit_price.toFixed(2)} each = £${(item.discounted_unit_price * item.quantity).toFixed(2)} total`);
+            console.log(`       Saved:  £${((originalPrice * item.quantity) - (item.discounted_unit_price * item.quantity)).toFixed(2)}`);
           }
-        } else {
-          // Partial discount - some quantity gets discount, some doesn't
-          const discountedQty = discountedItems - itemStartPos;
-          const regularQty = item.quantity - discountedQty;
-
-          const discountedUnitPrice = totalPayAmount / buyQuantity;
-          const regularPrice = originalPrice;
-
-          // Weighted average price
-          const totalCost =
-            discountedQty * discountedUnitPrice + regularQty * regularPrice;
-          item.discounted_unit_price = totalCost / item.quantity;
-
-          if (discountSets > 0) {
-            console.log(
-              `   Item ${index + 1}: Qty ${item.quantity} - PARTIAL DISCOUNT`,
-            );
-            console.log(
-              `     ${discountedQty} items at £${discountedUnitPrice.toFixed(2)} each = £${(discountedQty * discountedUnitPrice).toFixed(2)}`,
-            );
-            console.log(
-              `     ${regularQty} items at £${regularPrice.toFixed(2)} each = £${(regularQty * regularPrice).toFixed(2)}`,
-            );
-            console.log(
-              `     Before: £${originalPrice.toFixed(2)} each = £${(originalPrice * item.quantity).toFixed(2)} total`,
-            );
-            console.log(
-              `     After:  £${item.discounted_unit_price.toFixed(2)} each = £${(item.discounted_unit_price * item.quantity).toFixed(2)} total`,
-            );
-            console.log(
-              `     Saved:  £${(originalPrice * item.quantity - item.discounted_unit_price * item.quantity).toFixed(2)}`,
-            );
-          }
-        }
-
-        processedQuantity += item.quantity;
-      });
-
-      if (discountSets > 0) {
-        const totalOriginalCost = items.reduce(
-          (sum, item) => sum + parseFloat(item.unit_price) * item.quantity,
-          0,
-        );
-        const totalDiscountedCost = items.reduce(
-          (sum, item) => sum + item.discounted_unit_price * item.quantity,
-          0,
-        );
-        const totalSavings = totalOriginalCost - totalDiscountedCost;
-
-        console.log(`   📊 SUMMARY for ${product.base_name}:`);
-        console.log(
-          `     Total before discount: £${totalOriginalCost.toFixed(2)}`,
-        );
-        console.log(
-          `     Total after discount:  £${totalDiscountedCost.toFixed(2)}`,
-        );
-        console.log(`     Total savings:         £${totalSavings.toFixed(2)}`);
-        console.log(`   ✅ Discount applied successfully!\n`);
+          
+          userProcessedQty += item.quantity;
+        });
+      } else {
+        // User doesn't qualify for individual discount, add all items to remaining
+        userItems.forEach(item => {
+          item.discounted_unit_price = parseFloat(item.unit_price);
+          remainingItems.push(item);
+        });
       }
     });
-    console.log("New cart items:", cartItems);
-    return cartItems;
-  }
-
-  // Usage in your component:
-  // cartItems = applyDiscountsToCartItems(cartItems);
-
-  // Usage in your component:
-  // cartItems = applyDiscountsToCartItems(cartItems);
-
-  // In your parent component's <script>
-
+    
+    // Step 2: Apply shared discounts to remaining items
+    if (remainingItems.length > 0) {
+      // Sort remaining items by earliest added_at across all users
+      remainingItems.sort((a, b) => new Date(a.added_at) - new Date(b.added_at));
+      
+      const remainingTotalQty = remainingItems.reduce((sum, item) => sum + item.quantity, 0);
+      const sharedDiscountSets = Math.floor(remainingTotalQty / buyQuantity);
+      const sharedDiscountedItems = sharedDiscountSets * buyQuantity;
+      
+      if (sharedDiscountSets > 0) {
+        console.log(`\n🤝 SHARED DISCOUNT: ${product.base_name}`);
+        console.log(`   Remaining quantity: ${remainingTotalQty}`);
+        console.log(`   Shared discount sets: ${sharedDiscountSets}`);
+        
+        let sharedProcessedQty = 0;
+        remainingItems.forEach((item, index) => {
+          const itemStartPos = sharedProcessedQty;
+          const itemEndPos = sharedProcessedQty + item.quantity;
+          const originalPrice = parseFloat(item.unit_price);
+          
+          if (itemStartPos >= sharedDiscountedItems) {
+            // No shared discount
+            // Price already set to original price above
+          } else if (itemEndPos <= sharedDiscountedItems) {
+            // Full shared discount
+            const discountedUnitPrice = totalPayAmount / buyQuantity;
+            item.discounted_unit_price = discountedUnitPrice;
+            
+            console.log(`     Item ${index + 1}: Qty ${item.quantity} - SHARED DISCOUNT`);
+            console.log(`       Before: £${originalPrice.toFixed(2)} each = £${(originalPrice * item.quantity).toFixed(2)} total`);
+            console.log(`       After:  £${item.discounted_unit_price.toFixed(2)} each = £${(item.discounted_unit_price * item.quantity).toFixed(2)} total`);
+            console.log(`       Saved:  £${((originalPrice - item.discounted_unit_price) * item.quantity).toFixed(2)}`);
+          } else {
+            // Partial shared discount
+            const discountedQty = sharedDiscountedItems - itemStartPos;
+            const regularQty = item.quantity - discountedQty;
+            
+            const discountedUnitPrice = totalPayAmount / buyQuantity;
+            const totalCost = (discountedQty * discountedUnitPrice) + (regularQty * originalPrice);
+            item.discounted_unit_price = totalCost / item.quantity;
+            
+            console.log(`     Item ${index + 1}: Qty ${item.quantity} - PARTIAL SHARED DISCOUNT`);
+            console.log(`       ${discountedQty} items at £${discountedUnitPrice.toFixed(2)} each = £${(discountedQty * discountedUnitPrice).toFixed(2)}`);
+            console.log(`       ${regularQty} items at £${originalPrice.toFixed(2)} each = £${(regularQty * originalPrice).toFixed(2)}`);
+            console.log(`       Before: £${originalPrice.toFixed(2)} each = £${(originalPrice * item.quantity).toFixed(2)} total`);
+            console.log(`       After:  £${item.discounted_unit_price.toFixed(2)} each = £${(item.discounted_unit_price * item.quantity).toFixed(2)} total`);
+            console.log(`       Saved:  £${((originalPrice * item.quantity) - (item.discounted_unit_price * item.quantity)).toFixed(2)}`);
+          }
+          
+          sharedProcessedQty += item.quantity;
+        });
+      }
+    }
+    
+    // Final summary
+    const allProcessedItems = [...processedItems, ...remainingItems];
+    if (allProcessedItems.some(item => item.discounted_unit_price !== parseFloat(item.unit_price))) {
+      const totalOriginalCost = allProcessedItems.reduce((sum, item) => sum + (parseFloat(item.unit_price) * item.quantity), 0);
+      const totalDiscountedCost = allProcessedItems.reduce((sum, item) => sum + (item.discounted_unit_price * item.quantity), 0);
+      const totalSavings = totalOriginalCost - totalDiscountedCost;
+      
+      console.log(`\n📊 FINAL SUMMARY for ${product.base_name}:`);
+      console.log(`   Total before discount: £${totalOriginalCost.toFixed(2)}`);
+      console.log(`   Total after discount:  £${totalDiscountedCost.toFixed(2)}`);
+      console.log(`   Total savings:         £${totalSavings.toFixed(2)}`);
+      console.log(`   ✅ All discounts applied successfully!\n`);
+    }
+  });
+  
+  return cartItems;
+}
   onMount(async () => {
     // --- Initial Setup (unchanged) ---
     categories = await (await fetch(`${baseURL}/products/categories/`)).json();
@@ -371,6 +394,44 @@
     }, 0);
   }
 
+  async function checkForGroupedBuySuggestion(productId) {
+    // Make sure we have the basketId from the Svelte store before proceeding
+    if (!$basketId) return;
+
+    try {
+      // Call the new endpoint you created
+      const response = await fetch(`${baseURL}/suggestions/check-on-update/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cart_id: $cartId,
+        }),
+      });
+
+      if (!response.ok) {
+        // Handle cases where the API call itself fails (e.g., 500 server error)
+        console.error("Suggestion check API call failed with status:", response.status);
+        return;
+      }
+      
+      const suggestion = await response.json();
+
+      // Your API returns an empty object {} if no suggestion is found.
+      // We check if the returned object has any keys.
+      if (suggestion && Object.keys(suggestion).length > 0) {
+        // --- THIS IS THE SUCCESS CASE ---
+        // A suggestion was found, so we print it to the console as requested.
+        console.log("Grouped Buy Suggestion Found:", suggestion);
+      } else {
+        // This is useful for debugging to confirm the check ran but found nothing.
+        console.log("Suggestion check ran successfully, but no new suggestion was found.");
+      }
+    } catch (error) {
+      // This will catch network errors (e.g., server is down)
+      console.error("Error during checkForGroupedBuySuggestion fetch:", error);
+    }
+  }
+
   async function increaseQuantity(product) {
     // compute the new quantity
     const currentItem = findItem(product.id);
@@ -395,6 +456,7 @@
       console.log(
         `[Basket] + 1 ${product.base_name}: now quantity=${updated.quantity}`,
       );
+      await checkForGroupedBuySuggestion(product.id);
     } catch (err) {
       console.error(err);
       console.log("bad request here");
@@ -428,6 +490,7 @@
           i.id === updated.id ? updated : i,
         );
       }
+      await checkForGroupedBuySuggestion(product.id);
     } catch (err) {
       console.error(err);
     }
@@ -514,6 +577,7 @@
           basket: $basketId,
           product_id: productId,
           quantity: itemQuantity,
+          can_share: true,
         }),
       });
       if (!res.ok) {
