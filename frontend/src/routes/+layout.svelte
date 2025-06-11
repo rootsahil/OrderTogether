@@ -1,13 +1,12 @@
-<script lang="ts">
-	import '../styles.css';
-	let { children } = $props();
+<script>
+  import "../app.css";
+  import { auth } from '$lib/stores/authStore';
 </script>
 
-<nav>
-	<a href="/">Home</a>
-	<a href="/catalogue">Products</a>
-    <a href="/carts">Carts</a>
-	<a href="/recipe-recommender">Recipes</a>
-</nav>
-
-{@render children()}
+{#if $auth.isLoading}
+  <div class="min-h-screen flex items-center justify-center">
+    <p>Loading...</p>
+  </div>
+{:else}
+  <slot />
+{/if}

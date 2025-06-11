@@ -1,0 +1,8 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* You can add any other custom global styles here if you want */
+body {
+  font-family: 'Inter', sans-serif;
+}

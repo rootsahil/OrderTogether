@@ -1,5 +1,5 @@
 <script>
-    import ChatLog from './ChatLog.svelte';
+    import ChatLog from "./ChatLog.svelte";
     export let title = "Recipe Recommender";
 
     let userInput = "";

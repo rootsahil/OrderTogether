@@ -57,7 +57,6 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'group_carts',
     'rest_framework',
-
 ]
 
 MIDDLEWARE = [
@@ -115,6 +114,12 @@ DATABASES = {
 CORS_ALLOWED_ORIGINS = [
     "https://drp54.vercel.app", # production URL
     "http://localhost:5173",    # or whatever port your frontend is on
+    "http://127.0.0.1:5173",
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
 ]
 
 
