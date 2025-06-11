@@ -840,7 +840,7 @@
     </div>
   </div>
   {#if $sidebarIsVisible}
-    <div class="w-96 shrink-0 border-l border-gray-200 bg-white">
+    <div class="w-96 shrink-0 border-l border-gray-200 bg-white h-screen overflow-y-auto sticky top-0">
       <GrocerySidebar
         {userBasketItems}
         {otherUserItems}
