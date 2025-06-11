@@ -1,5 +1,6 @@
 <script lang="ts">
     import Icon from "@iconify/svelte";
+
     let username = "";
     let email = "";
     let password = "";

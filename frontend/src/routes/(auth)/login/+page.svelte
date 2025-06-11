@@ -1,7 +1,7 @@
 <script lang="ts">
     import Icon from "@iconify/svelte";
 
-    let email = "";
+    let username = "";
     let password = "";
     let selectedRole: "MEMBER" | "ADMIN" | null = null;
 
@@ -10,7 +10,7 @@
     }
 
     function handleSubmit() {
-        // auth.login(email, password, selectedRole);
+        // auth.login(username, password, selectedRole);
     }
 </script>
 
@@ -78,9 +78,9 @@
                 </div>
                 <form on:submit|preventDefault={handleSubmit} class="space-y-4">
                     <input
-                        bind:value={email}
-                        type="email"
-                        placeholder="Email"
+                        bind:value={username}
+                        type="text"
+                        placeholder="Username"
                         required
                         class="w-full px-4 py-3 border rounded-lg"
                     />
