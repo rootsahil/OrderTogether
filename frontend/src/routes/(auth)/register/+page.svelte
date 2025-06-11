@@ -1,17 +1,56 @@
 <script lang="ts">
     import Icon from "@iconify/svelte";
+    import { goto } from "$app/navigation";
+    import { auth, registerUser } from "$lib/authStore.js";
+    import { onMount } from "svelte";
+
+    // --- State Management ---
+    let errorMessage = "";
+    let isLoading = false;
 
     let username = "";
     let email = "";
     let password = "";
+    let password2 = "";
+
     let selectedRole: "MEMBER" | "ADMIN" | null = null;
 
-    function handleRoleSelect(role: "MEMBER" | "ADMIN") {
+    // Redirect if already logged in
+    onMount(() => {
+        if (!$auth.isLoading && $auth.isAuthenticated) {
+            goto("/");
+        }
+    });
+
+    // --- Functions ---
+    function selectRole(role: "MEMBER" | "ADMIN") {
         selectedRole = role;
     }
 
-    function handleSubmit() {
-        // auth.register(username, email, password, selectedRole);
+    async function handleSubmit() {
+        isLoading = true;
+        errorMessage = "";
+
+        if (password !== password2) {
+            errorMessage = "Passwords do not match.";
+            isLoading = false;
+            return;
+        }
+
+        const result = await registerUser(
+            username,
+            email,
+            password,
+            password2,
+            selectedRole,
+        );
+
+        if (!result.success) {
+            errorMessage = result.error || "An unknown error occurred.";
+        }
+
+        // On success, registerUser will navigate them to the correct page
+        isLoading = false;
     }
 </script>
 
@@ -25,7 +64,7 @@
                 <div class="space-y-4">
                     <button
                         class="w-full bg-white border-2 border-indigo-600 text-indigo-600 font-semibold py-3 rounded-lg flex items-center justify-center gap-2 transition hover:bg-indigo-50"
-                        on:click={() => handleRoleSelect("ADMIN")}
+                        on:click={() => selectRole("ADMIN")}
                     >
                         <span class="inline-block align-middle">
                             <Icon
@@ -39,7 +78,7 @@
                     </button>
                     <button
                         class="w-full bg-white border-2 border-indigo-600 text-indigo-600 font-semibold py-3 rounded-lg flex items-center justify-center gap-2 transition hover:bg-indigo-50"
-                        on:click={() => handleRoleSelect("MEMBER")}
+                        on:click={() => selectRole("MEMBER")}
                     >
                         <span class="inline-block align-middle">
                             <Icon
@@ -98,6 +137,13 @@
                         bind:value={password}
                         type="password"
                         placeholder="Password"
+                        required
+                        class="w-full px-4 py-3 border rounded-lg"
+                    />
+                    <input
+                        bind:value={password2}
+                        type="password"
+                        placeholder="Confirm Password"
                         required
                         class="w-full px-4 py-3 border rounded-lg"
                     />
