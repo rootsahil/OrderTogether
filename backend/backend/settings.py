@@ -56,8 +56,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'group_carts',
+    'kitchen',
     'rest_framework',
-
 ]
 
 MIDDLEWARE = [
