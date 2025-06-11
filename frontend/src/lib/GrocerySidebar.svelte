@@ -114,7 +114,7 @@
 </script>
 
 <div
-  class="right-0 top-0 h-full w-96 bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 z-50 {$sidebarIsVisible
+  class="right-0 top-0 h-full bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 z-50 {$sidebarIsVisible
     ? 'translate-x-0'
     : 'translate-x-full'}"
 >
