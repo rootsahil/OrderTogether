@@ -14,11 +14,11 @@ export async function load({ fetch, parent, request }) {
 		};
 	}
 
-	// Fatima's case: She is a KITCHEN_ADMIN
+	// case KITCHEN_ADMIN
 	if (user.role === 'KITCHEN_ADMIN') {
 		// Fetch the list of kitchens this admin manages.
 		// Note: You must create this API endpoint in your Django backend!
-		const response = await fetch(`${baseURL}/kitchen/managed/`, {
+		const response = await fetch(`${baseURL}/kitchens/managed/`, {
 			headers: { 'Cookie': request.headers.get('Cookie') || '' }
 		});
 
@@ -31,18 +31,18 @@ export async function load({ fetch, parent, request }) {
 		}
 	}
 
-	// Sahil's case: He is a KITCHEN_MEMBER
+	// case KITCHEN_MEMBER
 	if (user.role === 'KITCHEN_MEMBER') {
 		// Check which kitchen this member belongs to.
 		// Note: You must create this API endpoint in your Django backend!
-		const response = await fetch(`${baseURL}/kitchen/member-of/`, {
+		const response = await fetch(`${baseURL}/kitchens/member-of/`, {
 			headers: { 'Cookie': request.headers.get('Cookie') || '' }
 		});
 
 		if (response.ok) {
 			// If the user is in a kitchen, redirect them straight to its page.
 			const memberKitchen = await response.json();
-			throw redirect(303, `/kitchen/${memberKitchen.id}`);
+			throw redirect(303, `/kitchens/${memberKitchen.id}`);
 		}
 
 		if (response.status === 404) {

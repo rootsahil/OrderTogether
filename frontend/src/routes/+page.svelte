@@ -1,6 +1,7 @@
 <script>
-	/** @type {import('./$types').PageData} */
-	export let data;
+    import { auth } from '$lib/authStore.js';
+    /** @type {import('./$types').PageData} */
+    export let data;
 </script>
 
 <svelte:head>
@@ -15,7 +16,7 @@
 </nav>
 
 <div class="dashboard-container">
-	{#if data.status === 'admin'}
+    {#if $auth.isAuthenticated && $auth.user?.is_staff}
 		<div class="admin-dashboard">
 			<h1>Your Kitchens</h1>
 			<p>Select a kitchen to manage or create a new one.</p>
@@ -37,17 +38,13 @@
 
 			<a href="/kitchens/create" class="btn btn-create">+ Create New Kitchen</a>
 		</div>
-	{/if}
-
-	{#if data.status === 'member_no_kitchen'}
+	{:else if $auth.isAuthenticated && !$auth.user?.is_staff}
 		<div class="welcome-message">
 			<h1>Welcome to OrderTogether!</h1>
 			<p>You are not currently a member of any kitchen.</p>
 			<p>To get started, please use an invite link provided by your kitchen's admin.</p>
 		</div>
-	{/if}
-
-	{#if data.status === 'guest' || data.status === 'authenticated'}
+	{:else}
 		<div class="welcome-message">
 			<h1>Welcome to OrderTogether</h1>
 			<p>The easiest way to manage group orders with your flatmates.</p>

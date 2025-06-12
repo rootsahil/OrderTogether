@@ -76,7 +76,7 @@ export async function loginUser(username, password) {
                 isLoading: false,
                 csrfToken: getCookie('csrftoken')
             });
-            goto('/catalogue');
+            goto('/');
             return { success: true };
         } else {
             return { success: false, error: data.error || 'Login failed. Please check your credentials.' };
@@ -121,7 +121,7 @@ export async function logoutUser() {
         });
 
         if (response.ok) {
-            goto('/landing');
+            goto('/');
             return { success: true };
         } else {
             const data = await response.json();
@@ -172,7 +172,7 @@ export async function registerUser(username, email, password, password2, role) {
                 isLoading: false,
                 csrfToken: getCookie('csrftoken'),
             });
-            goto('/catalogue');
+            goto('/');
             return { success: true, user: data.user };
         } else {
             return { success: false, error: data.error || 'Registration failed.' };

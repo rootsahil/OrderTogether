@@ -25,19 +25,19 @@ urlpatterns = [
     path('managed/', ManagedKitchensAPIView.as_view(), name='kitchens-managed'),
     path('member-of/', MemberOfKitchenAPIView.as_view(), name='kitchen-member-of'),
 
-    # Example: GET /api/kitchens/
+    # Example: GET /kitchens/
     path('', MyKitchensAPIView.as_view(), name='my-kitchens-list'),
-    # Example: POST /api/kitchens/create/
+    # Example: POST /kitchens/create/
     path('create/', KitchenCreateAPIView.as_view(), name='create'),
-    # Example: GET /api/kitchens/search/?q=my%20kitchen
+    # Example: GET /kitchens/search/?q=my%20kitchen
     path('search/', KitchenSearchAPIView.as_view(), name='search'),
-    # Example: GET /api/kitchens/<uuid>/
+    # Example: GET /kitchens/<uuid>/
     path('<uuid:pk>/', KitchenDetailView.as_view(), name='detail'),
-    # Example: POST /api/kitchens/<uuid>/join/
+    # Example: POST /kitchens/<uuid>/join/
     path('<uuid:pk>/join/', KitchenJoinRequestAPIView.as_view(), name='join-request'),
     path('<uuid:pk>/create-invite/', KitchenCreateInviteView.as_view(), name='create-invite'),
     path('invites/<uuid:pk>/', KitchenInviteDetailView.as_view(), name='invite-detail'),
-    # POST /api/kitchens/invites/<uuid>/accept/ -> Accepts an invite
+    # POST /kitchens/invites/<uuid>/accept/ -> Accepts an invite
     path('invites/<uuid:pk>/accept/', KitchenInviteAcceptView.as_view(), name='invite-accept'),
     path('<uuid:pk>/leave/', LeaveKitchenView.as_view(), name='leave-kitchen'),
     path('<uuid:pk>/schedule/', KitchenScheduleUpdateView.as_view(), name='kitchen-schedule-update'),
