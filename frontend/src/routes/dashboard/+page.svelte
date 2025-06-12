@@ -1,10 +1,14 @@
 <script>
-    import { auth } from "$lib/authStore";
+    import { auth, DJANGO_API_URL } from "$lib/authStore";
     import { page } from "$app/stores";
     import { baseURL } from "$lib/constants";
     import { onMount } from "svelte";
+    import { goto } from "$app/navigation";
+    import backgroundImage from "$lib/assets/kitchen_background.png";
     /** @type {import('./$types').PageData} */
+
     export let data;
+    let { kitchen } = data;
 
     // We get the user's name from the parent layout data for a personal touch
     $: username = data.user?.username || "there";
@@ -22,6 +26,13 @@
         if (parts.length === 2) return parts.pop().split(";").shift();
     }
 
+    let showInviteModal = false;
+    let showLeaveModal = false;
+
+    // --- Admin Invite Logic ---
+    let copyButtonText = "Copy Link";
+
+    let isGeneratingLink = false;
     let inviteLink = "";
     let joinError = "";
 
@@ -67,6 +78,63 @@
             joinError = "Something went wrong. Please try again.";
         }
     }
+
+    // --- Member Leave Logic ---
+    let isLeaving = false;
+    let leaveError = "";
+
+    async function leaveKitchen() {
+        isLeaving = true;
+        leaveError = "";
+        const kitchenId = $page.params.id;
+        const csrfToken = $auth.csrfToken;
+        try {
+            const response = await fetch(
+                `${DJANGO_API_URL}/api/kitchens/${kitchenId}/leave/`,
+                {
+                    method: "POST",
+                    headers: { "X-CSRFToken": csrfToken },
+                    credentials: "include",
+                },
+            );
+            const responseData = await response.json();
+            if (!response.ok)
+                throw new Error(
+                    responseData.error || "Failed to leave kitchen.",
+                );
+            alert(responseData.message);
+            goto("/");
+        } catch (err) {
+            leaveError = err.message;
+        }
+        isLeaving = false;
+    }
+
+    // --- General Functions ---
+    function handleOpenInviteModal() {
+        showInviteModal = true;
+        generateInviteLink();
+    }
+
+    function copyLinkToClipboard() {
+        navigator.clipboard.writeText(inviteLink).then(() => {
+            copyButtonText = "Copied!";
+        });
+    }
+
+    function handleKeydown(event) {
+        if (event.key === "Escape") {
+            showInviteModal = false;
+            showLeaveModal = false;
+        }
+    }
+
+    onMount(() => {
+        window.addEventListener("keydown", handleKeydown);
+        return () => {
+            window.removeEventListener("keydown", handleKeydown);
+        };
+    });
 
     // onMount(async () => {
     //     if (!$auth.isAuthenticated) {
@@ -213,6 +281,187 @@
             </form>
             {#if joinError}
                 <div class="invite-error">{joinError}</div>
+            {/if}
+        </div>
+    {/if}
+    {#if data.status === "member" && data.kitchen}
+        <!-- BEGIN: Member Kitchen Dashboard -->
+        <!-- <svelte:head>
+            <title>Kitchen: {data.kitchen.name}</title>
+        </svelte:head> -->
+
+        <div class="page-with-background">
+            <div class="page-container">
+                <div class="page-header">
+                    <h1>{data.kitchen.name}</h1>
+                    {#if $auth.user?.id === data.kitchen.admin.id}
+                        <p class="subtitle">
+                            This is your control center for this kitchen.
+                        </p>
+                    {:else}
+                        <p class="subtitle">Welcome to your kitchen hub!</p>
+                    {/if}
+                </div>
+
+                <div class="content-area">
+                    <div class="card">
+                        <h2>Members</h2>
+                        <div class="member-list">
+                            {#each data.kitchen.members as member (member.id)}
+                                <div class="member-item" title={member.username}>
+                                    <div class="avatar">
+                                        {#if member.profile_picture_url}
+                                            <img
+                                                src="{baseURL}{member.profile_picture_url}"
+                                                alt={member.username}
+                                            />
+                                        {:else}
+                                            <span
+                                                >{member.username
+                                                    .charAt(0)
+                                                    .toUpperCase()}</span
+                                            >
+                                        {/if}
+                                    </div>
+                                    <div class="member-info">
+                                        <span class="member-name">{member.username}</span>
+                                        {#if member.id === data.kitchen.admin.id}
+                                            <span class="admin-badge">Admin</span>
+                                        {/if}
+                                    </div>
+                                </div>
+                            {/each}
+                        </div>
+                        {#if $auth.user?.id === data.kitchen.admin.id}
+                            <button
+                                class="btn btn-secondary"
+                                on:click={handleOpenInviteModal}
+                                >+ Invite New Members</button
+                            >
+                        {/if}
+                    </div>
+
+                    <div class="card">
+                        <h2>Group Order</h2>
+                        {#if data.kitchen.delivery_day !== null}
+                            {#if data.kitchen.active_order}
+                                <p class="status-active">
+                                    Shopping is open! Add items before the
+                                    deadline.
+                                </p>
+                                <a
+                                    href="/orders/{data.kitchen.active_order
+                                        .id}"
+                                    class="btn btn-primary"
+                                    >+ Add Items to My Basket</a
+                                >
+                            {:else}
+                                <p class="status-inactive">
+                                    The next order cycle will begin soon.
+                                </p>
+                            {/if}
+                        {:else}
+                            <p class="status-inactive">
+                                This kitchen doesn't have a weekly delivery
+                                schedule yet.
+                            </p>
+                            {#if $auth.user?.id === data.kitchen.admin.id}
+                                <a
+                                    href="/kitchens/{data.kitchen.id}/schedule"
+                                    class="btn btn-primary"
+                                    >Set Up Weekly Delivery</a
+                                >
+                            {/if}
+                        {/if}
+                    </div>
+                </div>
+
+                <div class="actions-footer">
+                    {#if $auth.user?.id === data.kitchen.admin.id}
+                        <a
+                            href="/kitchens/{data.kitchen.id}/schedule"
+                            class="settings-link">⚙️ Kitchen Settings</a
+                        >
+                    {:else}
+                        <button
+                            class="btn btn-danger"
+                            on:click={() => (showLeaveModal = true)}
+                            >Leave this Kitchen</button
+                        >
+                    {/if}
+                </div>
+            </div>
+
+            {#if showInviteModal}
+                <div
+                    class="modal-backdrop"
+                    on:click={() => (showInviteModal = false)}
+                >
+                    <div class="modal-content" on:click|stopPropagation>
+                        <h2>Invite Members to {data.kitchen.name}</h2>
+                        <p>
+                            Share this link with your flatmates. It will expire
+                            in 48 hours.
+                        </p>
+                        {#if isGeneratingLink}
+                            <div class="link-box loading">
+                                Generating link...
+                            </div>
+                        {:else}
+                            <div class="link-box">
+                                <input
+                                    type="text"
+                                    readonly
+                                    value={inviteLink}
+                                />
+                                <button
+                                    on:click={copyLinkToClipboard}
+                                    disabled={!inviteLink ||
+                                        inviteLink.includes("error")}
+                                    >{copyButtonText}</button
+                                >
+                            </div>
+                        {/if}
+                        <button
+                            class="btn-close"
+                            on:click={() => (showInviteModal = false)}
+                            >Close</button
+                        >
+                    </div>
+                </div>
+            {/if}
+
+            {#if showLeaveModal}
+                <div
+                    class="modal-backdrop"
+                    on:click={() => (showLeaveModal = false)}
+                >
+                    <div class="modal-content" on:click|stopPropagation>
+                        <h2>Leave {data.kitchen.name}?</h2>
+                        <p>
+                            Are you sure? If you leave, you will need a new
+                            invitation to rejoin.
+                        </p>
+                        {#if leaveError}<p class="error-message">
+                                {leaveError}
+                            </p>{/if}
+                        <div class="modal-buttons">
+                            <button
+                                class="btn btn-secondary"
+                                on:click={() => (showLeaveModal = false)}
+                                disabled={isLeaving}>Cancel</button
+                            >
+                            <button
+                                class="btn btn-danger"
+                                on:click={leaveKitchen}
+                                disabled={isLeaving}
+                            >
+                                {#if isLeaving}Leaving...{:else}Yes, Leave
+                                    Kitchen{/if}
+                            </button>
+                        </div>
+                    </div>
+                </div>
             {/if}
         </div>
     {/if}
@@ -451,5 +700,94 @@
         color: #dc2626;
         margin-top: 1rem;
         font-weight: 500;
+    }
+
+    .page-with-background {
+        background: radial-gradient(circle, #ffffff 0%, #f7fafc 100%);
+        border-radius: 20px;
+        padding: 2rem;
+    }
+
+    .card {
+        margin-bottom: 2rem;
+        background: #fff;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 1rem;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    .page-header {
+        margin-bottom: 2rem;
+        text-align: center;
+    }
+
+    .content-area {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+    }
+
+    .actions-footer {
+        margin-top: 2rem;
+        text-align: center;
+    }
+    .member-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+    .member-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        background: #f8fafc;
+        border-radius: 14px;
+        padding: 0.75rem 1.25rem;
+        box-shadow: 0 2px 8px rgba(59,130,246,0.04);
+        transition: box-shadow 0.2s;
+    }
+    .member-item:hover {
+        box-shadow: 0 4px 16px rgba(59,130,246,0.10);
+    }
+    .avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background-color: #e0e7ff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: #4338ca;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+    .avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .member-info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+    }
+    .member-name {
+        font-weight: 600;
+        font-size: 1.08rem;
+        color: #1a202c;
+    }
+    .admin-badge {
+        font-size: 0.75rem;
+        background: #e0e7ff;
+        color: #4338ca;
+        padding: 0.15rem 0.7rem;
+        border-radius: 99px;
+        margin-left: 0.5rem;
+        font-weight: 700;
+        display: inline-block;
+        margin-top: 0.2rem;
     }
 </style>
