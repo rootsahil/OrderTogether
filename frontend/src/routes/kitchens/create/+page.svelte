@@ -72,7 +72,7 @@
         {/if}
 
         <div class="back-action">
-            <a href="/">&larr; Back to Dashboard</a>
+            <a href="/dashboard">&larr; Back to Dashboard</a>
         </div>
     </div>
 </div>

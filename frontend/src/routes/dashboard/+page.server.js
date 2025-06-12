@@ -31,8 +31,8 @@ export async function load({ fetch, parent, request }) {
 
         if (response.ok) {
             const memberKitchen = await response.json();
-            // Member is in a kitchen, send them directly to it
-            throw redirect(303, `/kitchens/${memberKitchen.id}`);
+            // Instead of redirecting, return the kitchen data
+            return { status: 'member', kitchen: memberKitchen };
         }
 
         if (response.status === 404) {

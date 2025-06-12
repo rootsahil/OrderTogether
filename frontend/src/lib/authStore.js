@@ -85,7 +85,7 @@ export async function loginUser(username, password) {
 			};
 		}
 
-		
+
 
 		/* 1️⃣ update the store */
 		auth.set({
@@ -109,58 +109,58 @@ export async function loginUser(username, password) {
 }
 
 export async function logoutUser() {
-    let currentCsrfToken;
-    const unsubscribe = auth.subscribe((value) => {
-        currentCsrfToken = value.csrfToken;
-    });
-    unsubscribe();
+	let currentCsrfToken;
+	const unsubscribe = auth.subscribe((value) => {
+		currentCsrfToken = value.csrfToken;
+	});
+	unsubscribe();
 
-    if (!currentCsrfToken) {
-        currentCsrfToken = getCookie('csrftoken');
-    }
+	if (!currentCsrfToken) {
+		currentCsrfToken = getCookie('csrftoken');
+	}
 
-    // If there's no token, we can't securely log out, but we can clear the client state.
-    if (!currentCsrfToken) {
-        auth.set(initialAuthState); // Reset to initial logged-out state
-        window.location.href = '/login'; // Force a hard reload
-        return { success: false, error: 'CSRF token not found, cleared client state.' };
-    }
+	// If there's no token, we can't securely log out, but we can clear the client state.
+	if (!currentCsrfToken) {
+		auth.set(initialAuthState); // Reset to initial logged-out state
+		window.location.href = '/login'; // Force a hard reload
+		return { success: false, error: 'CSRF token not found, cleared client state.' };
+	}
 
-    try {
-        const response = await fetch(`${DJANGO_API_URL}/api/auth/logout/`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': currentCsrfToken
-            },
-            credentials: 'include'
-        });
+	try {
+		const response = await fetch(`${DJANGO_API_URL}/api/auth/logout/`, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-CSRFToken': currentCsrfToken
+			},
+			credentials: 'include'
+		});
 
-        // The logout on the server was successful, NOW we can clear the client state.
-        if (response.ok) {
-            auth.set(initialAuthState);
-            
-            // THIS IS THE FIX:
-            // Replace `goto('/login')` with a full page reload.
-            // This clears all cached data from the previous session.
-            window.location.href = '/login'; 
-            
-            return { success: true };
-        } else {
-            // If the server failed, log it but still clear the client and redirect.
-            console.error('Server-side logout failed.');
-            auth.set(initialAuthState);
-            window.location.href = '/login';
-            return { success: false, error: 'Server logout failed.' };
-        }
+		// The logout on the server was successful, NOW we can clear the client state.
+		if (response.ok) {
+			auth.set(initialAuthState);
 
-    } catch (error) {
-        console.error('Logout request error:', error);
-        // If there's a network error, still clear the client and redirect.
-        auth.set(initialAuthState);
-        window.location.href = '/login';
-        return { success: false, error: 'An unexpected network error occurred during logout.' };
-    }
+			// THIS IS THE FIX:
+			// Replace `goto('/login')` with a full page reload.
+			// This clears all cached data from the previous session.
+			window.location.href = '/login';
+
+			return { success: true };
+		} else {
+			// If the server failed, log it but still clear the client and redirect.
+			console.error('Server-side logout failed.');
+			auth.set(initialAuthState);
+			window.location.href = '/login';
+			return { success: false, error: 'Server logout failed.' };
+		}
+
+	} catch (error) {
+		console.error('Logout request error:', error);
+		// If there's a network error, still clear the client and redirect.
+		auth.set(initialAuthState);
+		window.location.href = '/login';
+		return { success: false, error: 'An unexpected network error occurred during logout.' };
+	}
 }
 
 
@@ -208,7 +208,7 @@ export async function registerUser(username, email, password, password2, role) {
 	} catch (error) {
 		console.error('Registration request error:', error);
 		if (error instanceof SyntaxError && error.message.includes("Unexpected token '<'")) {
-			return { success: false, error: 'The server returned an unexpected error. Please try again later.'}
+			return { success: false, error: 'The server returned an unexpected error. Please try again later.' }
 		}
 		return { success: false, error: 'An unexpected network error occurred during registration.' };
 	}
