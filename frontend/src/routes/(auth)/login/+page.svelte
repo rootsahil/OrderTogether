@@ -1,17 +1,36 @@
 <script lang="ts">
     import Icon from "@iconify/svelte";
+    import { goto } from '$app/navigation';
+    import { auth, loginUser } from '$lib/authStore.js';
+    import { onMount } from 'svelte';
 
     let username = "";
     let password = "";
+    let isLoading = false;
+    let errorMessage = "";
     let selectedRole: "MEMBER" | "ADMIN" | null = null;
 
     function handleRoleSelect(role: "MEMBER" | "ADMIN") {
         selectedRole = role;
     }
 
-    function handleSubmit() {
-        // auth.login(username, password, selectedRole);
+    // Redirect if already logged in
+    onMount(() => {
+        if (!$auth.isLoading && $auth.isAuthenticated) {
+            goto('/');
+        }
+    });
+
+    async function handleSubmit() {
+        isLoading = true;
+        errorMessage = '';
+        const result = await loginUser(username, password); // Logic is the same regardless of theme
+        if (!result.success) {
+            errorMessage = result.error || 'Login failed.';
+        }
+        isLoading = false;
     }
+
 </script>
 
 <div class="min-h-screen flex items-center justify-center bg-gray-50">

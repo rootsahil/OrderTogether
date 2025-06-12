@@ -76,7 +76,7 @@ export async function loginUser(username, password) {
                 isLoading: false,
                 csrfToken: getCookie('csrftoken')
             });
-            goto('/');
+            goto('/catalogue');
             return { success: true };
         } else {
             return { success: false, error: data.error || 'Login failed. Please check your credentials.' };
@@ -172,7 +172,7 @@ export async function registerUser(username, email, password, password2, role) {
                 isLoading: false,
                 csrfToken: getCookie('csrftoken'),
             });
-            goto('/');
+            goto('/catalogue');
             return { success: true, user: data.user };
         } else {
             return { success: false, error: data.error || 'Registration failed.' };
