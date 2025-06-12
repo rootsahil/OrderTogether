@@ -1,7 +1,10 @@
 <script>
+    import { auth } from "$lib/authStore";
+    import { page } from "$app/stores";
+    import { baseURL } from "$lib/constants";
+    import { onMount } from "svelte";
     /** @type {import('./$types').PageData} */
     export let data;
-    import { baseURL } from "$lib/constants";
 
     // We get the user's name from the parent layout data for a personal touch
     $: username = data.user?.username || "there";
@@ -11,6 +14,80 @@
         const options = { weekday: "long", hour: "numeric", minute: "2-digit" };
         return new Date(dateString).toLocaleDateString("en-US", options);
     }
+
+    function getCookie(name) {
+        if (typeof document === "undefined") return null; // Guard for SSR
+        const value = `; ${document.cookie}`;
+        const parts = value.split(`; ${name}=`);
+        if (parts.length === 2) return parts.pop().split(";").shift();
+    }
+
+    let inviteLink = "";
+    let joinError = "";
+
+    async function joinKitchen() {
+        joinError = "";
+        if (!inviteLink.trim()) {
+            joinError = "Please enter a valid invite link.";
+            return;
+        }
+        // Extract the invite token (UUID) from the invite link
+        const match = inviteLink.match(/join\/([0-9a-fA-F-]{36})/);
+        if (!match) {
+            joinError = "Invalid invite link format.";
+            return;
+        }
+        const inviteToken = match[1];
+
+        const csrfToken = getCookie("csrftoken");
+
+        try {
+            const res = await fetch(
+                `${baseURL}/api/kitchens/invites/${inviteToken}/accept/`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": csrfToken,
+                    },
+                    credentials: "include",
+                },
+            );
+            const responseData = await res.json();
+            if (!res.ok) {
+                joinError =
+                    responseData.error ||
+                    responseData.message ||
+                    "Failed to join kitchen.";
+                return;
+            }
+            alert(responseData.message);
+            location.reload();
+        } catch (e) {
+            joinError = "Something went wrong. Please try again.";
+        }
+    }
+
+    // onMount(async () => {
+    //     if (!$auth.isAuthenticated) {
+    //         const inviteToken = $page.params.token;
+    //         if (inviteToken) {
+    //             // POST to accept invitation
+    //             const res = await fetch(
+    //                 `${baseURL}/api/kitchens/invites/${inviteToken}/accept/`,
+    //                 {
+    //                     method: "POST",
+    //                     headers: { "Content-Type": "application/json" },
+    //                     credentials: "include",
+    //                 },
+    //             );
+    //             if (!res.ok) {
+    //                 const err = await res.json();
+    //                 console.error("Failed to accept invitation:", err);
+    //             }
+    //         }
+    //     }
+    // });
 </script>
 
 <svelte:head>
@@ -121,6 +198,22 @@
                 You're all set! Just use an invite link from your Kitchen Admin
                 to join their kitchen.
             </p>
+            <form
+                class="invite-link-form"
+                on:submit|preventDefault={() => joinKitchen()}
+            >
+                <input
+                    type="text"
+                    placeholder="Paste invite link here"
+                    bind:value={inviteLink}
+                    class="invite-input"
+                    required
+                />
+                <button type="submit" class="btn btn-join">Join Kitchen</button>
+            </form>
+            {#if joinError}
+                <div class="invite-error">{joinError}</div>
+            {/if}
         </div>
     {/if}
 </div>
@@ -321,5 +414,42 @@
         justify-content: center;
         text-align: center;
         min-height: 300px;
+    }
+    .invite-link-form {
+        margin-top: 2rem;
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    .invite-input {
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        font-size: 1rem;
+        min-width: 260px;
+        max-width: 350px;
+        flex: 1 1 200px;
+    }
+    .btn-join {
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        background: var(--brand-gradient);
+        color: white;
+        font-weight: 600;
+        border: none;
+        cursor: pointer;
+        font-size: 1rem;
+        transition: box-shadow 0.2s;
+        box-shadow: 0 2px 8px rgba(16, 185, 129, 0.08);
+    }
+    .btn-join:hover {
+        box-shadow: 0 4px 16px rgba(59, 130, 246, 0.12);
+    }
+    .invite-error {
+        color: #dc2626;
+        margin-top: 1rem;
+        font-weight: 500;
     }
 </style>

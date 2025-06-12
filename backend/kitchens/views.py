@@ -46,16 +46,26 @@ class KitchenSearchAPIView(generics.ListAPIView):
         return Kitchen.objects.none() # Return nothing if no query
 
 class KitchenJoinRequestAPIView(views.APIView):
-    """ Handles a Member's request to join a specific Kitchen. """
+    """ Allows a Member to join a specific Kitchen immediately (no admin approval). """
     permission_classes = [IsAuthenticated]
 
     def post(self, request, pk):
         try:
             kitchen = Kitchen.objects.get(pk=pk)
-            kitchen.pending_requests.add(request.user)
-            return Response({'message': 'Your request to join has been sent.'}, status=status.HTTP_200_OK)
         except Kitchen.DoesNotExist:
             return Response({'error': 'Kitchen not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        user = request.user
+
+        # Enforce "one kitchen at a time" rule
+        if user.kitchens.exists():
+            return Response(
+                {'error': f'You are already a member of another kitchen ({user.kitchens.first().name}). Please leave it before joining a new one.'},
+                status=status.HTTP_409_CONFLICT
+            )
+
+        kitchen.members.add(user)
+        return Response({'message': f'Welcome to {kitchen.name}!'}, status=status.HTTP_200_OK)
         
 
 

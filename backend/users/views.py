@@ -1,5 +1,5 @@
 # users/views.py
-from rest_framework import generics
+from rest_framework import generics, permissions
 from rest_framework.permissions import IsAuthenticated
 from django.contrib.auth import authenticate, login, logout, get_user_model
 from django.http import JsonResponse
@@ -9,6 +9,8 @@ from django.views.decorators.http import require_POST
 import json
 from rest_framework.permissions import AllowAny
 from .models import Profile
+from django.utils.decorators import method_decorator
+
 
 # CORRECTED: Only import models and serializers relevant to the 'users' app
 from .models import Profile
@@ -18,7 +20,7 @@ from rest_framework import generics, views, status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from kitchens.models import Kitchen, KitchenInvitation
-from kitchens.serializers import KitchenSerializer, KitchenInvitationSerializer
+from kitchens.serializers import KitchenSerializer, KitchenInvitationSerializer, SimpleUserSerializer
 from kitchens.permissions import IsKitchenAdmin, IsKitchenMember
 
 User = get_user_model()
@@ -130,3 +132,11 @@ class ProfilePictureUploadView(generics.UpdateAPIView):
 
     def get_object(self):
         return self.request.user.profile
+
+@method_decorator(ensure_csrf_cookie, name='dispatch')
+class UserView(generics.RetrieveAPIView):
+    permission_classes = (permissions.IsAuthenticated,)
+    serializer_class = SimpleUserSerializer
+
+    def get_object(self):
+        return self.request.user

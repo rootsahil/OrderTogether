@@ -78,3 +78,9 @@ class KitchenInvitationSerializer(serializers.ModelSerializer):
     def get_invite_link(self, obj):
         # NOTE: Replace 'http://localhost:5173' with your actual frontend URL in production
         return f"http://localhost:5173/join/{obj.id}"
+    
+
+class KitchenScheduleSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Kitchen
+        fields = ("delivery_day", "delivery_time_slot")   # nothing else
