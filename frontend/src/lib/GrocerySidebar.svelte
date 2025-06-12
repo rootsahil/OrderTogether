@@ -248,7 +248,7 @@
                           {item.product.base_name}
                         </h4>
                         <p class="text-xs text-gray-500 mb-1">
-                          {item.product.unit_quantity}{item.product.unit_label === "kg" ? "g" : item.product.unit_label}
+                          {item.product.unit_quantity}{item.product.unit_label}
                         </p>
                       </div>
                       {#if isShared(item)}
@@ -494,49 +494,158 @@
                           </div>
 
                           <!-- SHARE BREAKDOWN -->
-                          {#if isShared(item)}
-                            <div class="mt-2 pt-2 border-t border-gray-100">
-                              <button 
-                                on:click={() => expandedBreakdowns[item.id] = !expandedBreakdowns[item.id]} 
-                                class="text-xs text-blue-600 hover:underline w-full text-left flex items-center justify-between"
-                              >
-                                <span>{expandedBreakdowns[item.id] ? 'Hide' : 'Show'} Details</span>
-                                <svg 
-                                  class="w-3 h-3 transition-transform {expandedBreakdowns[item.id] ? 'rotate-180' : ''}" 
-                                  fill="none" 
-                                  stroke="currentColor" 
-                                  viewBox="0 0 24 24"
-                                >
-                                  <path 
-                                    stroke-linecap="round" 
-                                    stroke-linejoin="round" 
-                                    stroke-width="2" 
-                                    d="M19 9l-7 7-7-7"
+                        </div>
+                      </div>
+                      {#if isShared(item)}
+                        <div class="mt-2 pt-2 border-t border-gray-100">
+                          <button 
+                            on:click={() => expandedBreakdowns[item.id] = !expandedBreakdowns[item.id]}
+                            class="text-xs text-blue-600 hover:underline w-full text-left flex items-center justify-between"
+                          >
+                            <span>{expandedBreakdowns[item.id] ? 'Hide' : 'Show'} Group Buy Details</span>
+                            <svg 
+                              class="w-3 h-3 transition-transform {expandedBreakdowns[item.id] ? 'rotate-180' : ''}"
+                              fill="none" 
+                              stroke="currentColor" 
+                              viewBox="0 0 24 24"
+                            >
+                              <path 
+                                stroke-linecap="round" 
+                                stroke-linejoin="round" 
+                                stroke-width="2"
+                                d="M19 9l-7 7-7-7" 
+                              />
+                            </svg>
+                          </button>
+                        </div>
+
+                        <!-- Expanded Group Buy Details -->
+                        {#if expandedBreakdowns[item.id]}
+                          <div class="mt-3 -mx-3 bg-purple-50 rounded-lg p-3">
+                            {#each suggestionsBreakdown[String(item.id)] as share}
+                              <!-- Group Buy Product Display -->
+                              <div class="flex items-center gap-3 mb-3">
+                                <!-- Original Product -->
+                                <div class="flex flex-col items-center">
+                                  <img
+                                    src={item.product.image_url || "https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&h=200&fit=crop"}
+                                    alt={item.product.base_name}
+                                    class="w-12 h-12 object-cover rounded-md border-2 border-gray-200"
                                   />
-                                </svg>
-                              </button>
-                              {#if expandedBreakdowns[item.id]}
-                                <div transition:slide class="text-xs text-gray-700 mt-2 space-y-2 pl-2 border-l-2 border-purple-200">
-                                  {#each suggestionsBreakdown[String(item.id)] as share}
-                                    <div>
-                                      <p class="font-medium">› Contributes to a <strong>{share.bulk_buy_product_name}</strong></p>
-                                      {#if share.contributors.length > 1}
-                                        <p class="pl-2 text-gray-600">
-                                          Shared with:
-                                          {share.contributors
-                                            .filter(c => c.original_basket_item_id !== item.id)
-                                            .map(c => c.user)
-                                            .join(', ')}
-                                        </p>
-                                      {/if}
-                                    </div>
-                                  {/each}
+                                  <span class="text-xs text-gray-500 mt-1 text-center">Your Item</span>
+                                </div>
+                                
+                                <!-- Arrow -->
+                                <div class="flex items-center justify-center h-12">
+                                  <svg class="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
+                                  </svg>
+                                </div>
+                                
+                                <!-- Group Buy Product and Name -->
+                                <div class="flex items-center gap-3 flex-1">
+                                  <div class="flex flex-col items-center">
+                                    <img
+                                      src={share.bulk_buy_product?.image_url || "https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&h=200&fit=crop"}
+                                      alt={share.bulk_buy_product_name}
+                                      class="w-12 h-12 object-cover rounded-md border-2 border-purple-300"
+                                    />
+                                    <span class="text-xs text-purple-600 mt-1 text-center font-medium">Group Buy</span>
+                                  </div>
+                                  
+                                  <!-- Product Name -->
+                                  <div class="flex-1">
+                                    <p class="text-sm font-medium text-purple-700">
+                                      {share.bulk_buy_product_name}
+                                    </p>
+                                  </div>
+                                </div>
+                              </div>
+                              
+                              <!-- Cost Breakdown -->
+                              <div class="bg-white rounded-lg p-3">
+                                <div class="flex items-center justify-between text-sm">
+                                  <div class="flex flex-col items-center min-w-[70px] text-center">
+                                    <p class="font-semibold text-gray-900 leading-none">
+                                      £{(getMyContribution(item).new_cost / getMyContribution(item).share).toFixed(2)}
+                                    </p>
+                                    <p class="text-xs text-gray-500 leading-tight mt-1">Group Price</p>
+                                  </div>
+                                  
+                                  <div class="text-gray-400 text-lg px-2">×</div>
+                                  
+                                  <div class="flex flex-col items-center min-w-[60px] text-center">
+                                    <p class="font-medium text-gray-900 leading-none">
+                                      {getMyContribution(item).share.toFixed(2)}
+                                    </p>
+                                    <p class="text-xs text-gray-500 leading-tight mt-1">Your Share</p>
+                                  </div>
+                                  
+                                  <div class="text-gray-400 text-lg px-2">=</div>
+                                  
+                                  <div class="flex flex-col items-center min-w-[70px] text-center">
+                                    <p class="text-lg font-bold leading-none text-green-700">
+                                      £{getMyContribution(item).new_cost.toFixed(2)}
+                                    </p>
+                                    <p class="text-xs leading-tight text-green-800 mt-1">You Pay</p>
+                                  </div>
+                                </div>
+                                
+                                <!-- Savings highlight -->
+                                <div class="mt-2 pt-2 border-t border-gray-100 text-center">
+                                  <span class="text-sm font-medium text-green-600">
+                                    You save £{(getMyContribution(item).original_cost - getMyContribution(item).new_cost).toFixed(2)}!
+                                  </span>
+                                </div>
+                              </div>
+                              
+                              <!-- Contributors -->
+                              {#if share.contributors.length > 1}
+                                <div class="mt-3 pt-2 border-t border-purple-100">
+                                  <p class="text-xs font-medium text-purple-700 mb-2">Sharing with:</p>
+                                  <div class="flex flex-wrap gap-2">
+                                    {#each share.contributors.filter(c => c.original_basket_item_id !== String(item.id)) as contributor}
+                                      <span class="bg-purple-100 text-purple-700 px-2 py-1 rounded-full text-xs">
+                                        {contributor.user}
+                                      </span>
+                                    {/each}
+                                  </div>
                                 </div>
                               {/if}
+                            {/each}
+                          </div>
+                        {/if}
+
+                      <!-- OFFER BREAKDOWN -->
+                      {:else if hasDiscount(item)}
+                        <div class="mt-2 pt-2 border-t border-gray-100">
+                          <button
+                            on:click={() => expandedOffers[item.id] = !expandedOffers[item.id]}
+                            class="text-xs text-green-600 hover:underline w-full text-left flex items-center justify-between"
+                          >
+                            <span>{expandedOffers[item.id] ? 'Hide' : 'Show'} Offer Details</span>
+                            <svg
+                              class="w-3 h-3 transition-transform {expandedOffers[item.id] ? 'rotate-180' : ''}"
+                              fill="none" 
+                              stroke="currentColor" 
+                              viewBox="0 0 24 24"
+                            >
+                              <path 
+                                stroke-linecap="round" 
+                                stroke-linejoin="round" 
+                                stroke-width="2"
+                                d="M19 9l-7 7-7-7" 
+                              />
+                            </svg>
+                          </button>
+                      
+                          {#if expandedOffers[item.id]}
+                            <div transition:slide class="text-xs text-gray-700 mt-2 pl-2 border-l-2 border-green-200">
+                              <p class="font-medium">› {item.product.offer} offer applied</p>
                             </div>
                           {/if}
                         </div>
-                      </div>
+                      {/if}
                     </div>
                   {/each}
                 </div>

@@ -523,7 +523,6 @@ def get_suggestions_and_breakdown(shared_cart_id):
         .filter(basket__shared_cart=cart, can_share=True, product__isnull=False, product__offer__isnull=True)
         .select_related('product','basket__user')
     )
-    
     groups = defaultdict(list)
     for itm in items:
         groups[(itm.product.base_name, itm.product.unit_label)].append(itm)
@@ -558,7 +557,6 @@ def get_suggestions_and_breakdown(shared_cart_id):
                         (Decimal(u)/itm.product.unit_quantity)*itm.unit_price
                         for itm,u in combo
                     ).quantize(Decimal('0.01'), ROUND_HALF_UP)
-                    
                     new_cost = sku.base_price.quantize(Decimal('0.01'), ROUND_HALF_UP)
                     saving = old_cost - new_cost
                     if saving > 0 and (best is None or saving > best[0]):
@@ -569,19 +567,25 @@ def get_suggestions_and_breakdown(shared_cart_id):
         
         saving, sku, combo = best
         new_cost = sku.base_price.quantize(Decimal('0.01'), ROUND_HALF_UP)
-        contributors = []
-        per_user_share = (new_cost / len(combo)).quantize(Decimal('0.01'), ROUND_HALF_UP)
         
+        # Calculate total units to determine proportional shares
+        total_units_in_combo = sum(units for _, units in combo)
+        
+        contributors = []
         for itm, units in combo:
             old_c = ((Decimal(units)/itm.product.unit_quantity)*itm.unit_price).quantize(Decimal('0.01'), ROUND_HALF_UP)
-            new_c = per_user_share
+            
+            # Calculate proportional share based on units contributed
+            share_ratio = Decimal(units) / Decimal(total_units_in_combo)
+            new_c = (new_cost * share_ratio).quantize(Decimal('0.01'), ROUND_HALF_UP)
+            
             svng = (old_c - new_c).quantize(Decimal('0.01'), ROUND_HALF_UP)
             contributors.append({
                 'user': itm.basket.user.username,
                 'user_id': itm.basket.user.id,
                 'original_basket_item_id': str(itm.id),
                 'units_contributed': units // itm.product.unit_quantity,
-                'share': float(1/len(combo)),
+                'share': float(share_ratio),  # This is now proportional, not equal
                 'original_cost': float(old_c),
                 'new_cost': float(new_c),
                 'savings': float(svng)
@@ -593,7 +597,7 @@ def get_suggestions_and_breakdown(shared_cart_id):
             'base_name': sku.base_name,
             'unit_quantity': sku.unit_quantity,
             'unit_label': sku.unit_label,
-            'image_url': sku.image_url,  # Make sure this field exists
+            'image_url': sku.image_url, # Make sure this field exists
             'base_price': float(sku.base_price)
         }
         
@@ -601,7 +605,7 @@ def get_suggestions_and_breakdown(shared_cart_id):
             result[str(itm.id)].append({
                 'bulk_buy_product_name': str(sku),
                 'bulk_buy_product_id': str(sku.id),
-                'bulk_buy_product': bulk_buy_product_data,  # ADD THIS LINE
+                'bulk_buy_product': bulk_buy_product_data, # ADD THIS LINE
                 'quantity': 1,
                 'contributors': contributors
             })
