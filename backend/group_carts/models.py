@@ -27,7 +27,7 @@ def default_order_time():
 class Product(models.Model):
     """
     Single table holding every SKU.
-    - `base_name` is the “group” or “family” (e.g. “Chicken breast”).
+    - `base_name` is the "group" or "family" (e.g. "Chicken breast").
     - `unit_quantity` + `unit_label` define the package size (e.g. 500 g, 1 kg, 1 pc).
     - `base_price` is the price for exactly one of this SKU.
     - `can_share=True` means this SKU can participate in group-buy aggregation.
@@ -78,9 +78,16 @@ class Product(models.Model):
 
 class SharedCart(models.Model):
     """
-    Represents a group-order “container” to which multiple IndividualBaskets belong.
+    Represents a group-order "container" to which multiple IndividualBaskets belong.
     """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    kitchen = models.ForeignKey(
+        'kitchen.Kitchen',
+        on_delete=models.CASCADE,
+        related_name='shared_carts',
+        null=True,
+        blank=True,
+    )
     delivery_at = models.DateTimeField(default=default_delivery_time)
     order_at = models.DateTimeField(editable=False, default=default_order_time)
     free_delivery_threshold = models.DecimalField(
@@ -115,7 +122,6 @@ class SharedCart(models.Model):
     
     def has_pickup_volunteers(self):
         return self.pickup_volunteers.exists()
-
     
     def confirm_order(self):
         """Sets the order as confirmed."""
@@ -151,7 +157,7 @@ class SharedCart(models.Model):
 
 class SharedCartItem(models.Model):
     """
-    An “aggregated” line in the shared cart. Whenever the group decides to combine
+    An "aggregated" line in the shared cart. Whenever the group decides to combine
     all BasketItem quantities of a given base_name into one or more SKUs,
     we delete any old SharedCartItem rows for that base_name and recreate exactly
     what’s needed. Each SharedCartItem is one SKU + quantity.

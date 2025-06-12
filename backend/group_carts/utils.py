@@ -95,7 +95,7 @@ def get_checkout_lines_for_shared_cart(shared_cart):
       1) shared_qs   → all SharedCartItem for this cart (these are the bulk lines to order)
       2) leftover_bis → all BasketItem whose product.base_name is NOT covered by any SharedCartItem
 
-    Use this at checkout so that you only send the “combined” lines plus any unaggregated items.
+    Use this at checkout so that you only send the "combined" lines plus any unaggregated items.
     """
     # 1) Which base_names have SharedCartItem rows?
     covered_base_names = SharedCartItem.objects.filter(
@@ -167,11 +167,11 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
         normal_cost = group['normal_cost'] or Decimal('0.00')
         basket_item_ids = group['ids']
         print(f"Processing group: {base_name}, total_units: {total_units}, normal_cost: {normal_cost}")
-        # Skip if no “units” in group
+        # Skip if no "units" in group
         if total_units == 0:
             continue
 
-        # 3) Look for exact-match “bulk” SKU: unit_quantity == total_units
+        # 3) Look for exact-match "bulk" SKU: unit_quantity == total_units
         try:
             bulk_sku = Product.objects.get(
                 base_name=base_name,
@@ -219,7 +219,7 @@ def get_grouped_buy_suggestions_for_user(shared_cart, basket_id):
         
         print (f"User basket items: {user_bis}")
 
-        # Compute this user’s total “units” and “normal cost”
+        # Compute this user’s total "units" and "normal cost"
         user_units = Decimal('0')
         user_normal_cost = Decimal('0.00')
         user_lines = []
