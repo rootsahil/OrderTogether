@@ -55,8 +55,9 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'orders',
     'rest_framework',
+    'orders',
+    'group_carts',
     'users',
     'kitchens',
 
