@@ -7,7 +7,7 @@
   // Sample data - replace with actual API call
   let products = [];
   let filteredProducts = [];
-  let selectedCategory = "All";
+  let selectedCategories = [];
   let showOffersOnly = false;
   $: quantities = {};
 
@@ -386,10 +386,10 @@ function applyDiscountsToCartItems(cartItems) {
   function filterProducts() {
     let filtered = products;
 
-    // Filter by category
-    if (selectedCategory !== "All") {
-      filtered = filtered.filter(
-        (product) => product.category === selectedCategory,
+    // Multi-category filter
+    if (selectedCategories.length > 0) {
+      filtered = filtered.filter((product) =>
+        selectedCategories.includes(product.category)
       );
     }
 
@@ -405,10 +405,18 @@ function applyDiscountsToCartItems(cartItems) {
   }
 
   function selectCategory(category) {
-    if (selectedCategory === category) {
-      selectedCategory = "All"; // Deselect if already selected
+    if (category === "All") {
+      // Clear all selected categories to show all products
+      selectedCategories = [];
     } else {
-      selectedCategory = category;
+      // Toggle the category in the selectedCategories array
+      if (selectedCategories.includes(category)) {
+        // Remove category if already selected
+        selectedCategories = selectedCategories.filter(c => c !== category);
+      } else {
+        // Add category if not selected
+        selectedCategories = [...selectedCategories, category];
+      }
     }
     filterProducts();
   }
@@ -722,13 +730,21 @@ function applyDiscountsToCartItems(cartItems) {
         >
           <!-- Category Filters -->
           <div class="flex flex-wrap gap-2">
-            <span class="text-sm font-medium text-gray-700 mr-3 py-2"
-              >Categories:</span
+            <span class="text-sm font-medium text-gray-700 mr-3 py-2">Categories:</span>
+            
+            <!-- All button -->
+            <button
+              class="px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 {selectedCategories.length === 0
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}"
+              on:click={() => selectCategory('All')}
             >
+              All
+            </button>
+            
             {#each categories as category}
               <button
-                class="px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 {selectedCategory ===
-                category
+                class="px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 {selectedCategories.includes(category)
                   ? 'bg-blue-600 text-white shadow-md'
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}"
                 on:click={() => selectCategory(category)}
@@ -822,17 +838,26 @@ function applyDiscountsToCartItems(cartItems) {
                   </p>
                 </div>
               
-                <!-- Right: Price and optional subtotal -->
+                <!-- Right: Price -->
                 <div class="text-right">
                   <div class="text-2xl font-bold text-gray-900">
                     £{product.base_price}
                   </div>
-                  {#if quantities[product.id] > 0}
-                    <div class="text-lg text-gray-900 mt-1">
-                      Subtotal: £{(product.base_price * quantities[product.id]).toFixed(2)}
-                    </div>
-                  {/if}
                 </div>
+              </div>
+              
+              <!-- Subtotal on its own line, right-aligned -->
+              <div class="text-right">
+                {#if quantities[product.id] > 0}
+                  <div class="text-lg text-gray-900">
+                    Subtotal: £{(product.base_price * quantities[product.id]).toFixed(2)}
+                  </div>
+                {:else}
+                  <div class="text-lg text-transparent">
+                    <!-- Invisible placeholder to maintain spacing -->
+                    Subtotal: £0.00
+                  </div>
+                {/if}
               </div>
             </div>
 
@@ -893,50 +918,66 @@ function applyDiscountsToCartItems(cartItems) {
             </div>
             
             <!-- Group Participants Section -->
-            {#if participants.length > 0}
             <div class="mb-3">
-              <div class="flex items-center gap-4">
-                <div
-                  class="flex -space-x-2"
-                  title={participants.map((p) => p.name).join(", ")}
-                >
-                  {#each participants as participant (participant.id)}
-                    <div
-                      class="w-8 h-8 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center border-2 border-white font-bold text-sm"
-                    >
-                      {participant.name.charAt(0).toUpperCase()}
+              {#if participants.length > 0}
+                <div class="flex items-center gap-3 bg-gray-50 px-4 py-3 rounded-lg border border-gray-100">
+                  <div
+                    class="flex -space-x-2"
+                    title={participants.map((p) => p.name).join(", ")}
+                  >
+                    {#each participants as participant (participant.id)}
+                      <div
+                        class="w-8 h-8 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center border-2 border-white font-bold text-sm"
+                      >
+                        {participant.name.charAt(0).toUpperCase()}
+                      </div>
+                    {/each}
+                  </div>
+                  <div class="text-sm text-gray-700">
+                    <span class="font-medium">
+                      {getTotalQuantityFromOthers(product.id)} in group cart
+                    </span>
+                    <div class="text-xs text-gray-500 mt-0.5">
+                      (from others)
                     </div>
-                  {/each}
-                </div>
-                <div class="text-sm text-gray-600">
-                  <span class="font-medium">
-                    {getTotalQuantityFromOthers(product.id)} in group cart
-                  </span>
-                  <div class="text-xs text-gray-500 mt-0.5">
-                    (from others)
                   </div>
                 </div>
-              </div>
+              {:else}
+                <!-- Invisible placeholder to maintain spacing -->
+                <div class="flex items-center gap-3 bg-transparent px-4 py-3 rounded-lg border border-transparent">
+                  <div class="text-sm text-transparent">
+                    <span class="font-medium">0 in group cart</span>
+                    <div class="text-xs mt-0.5">(from others)</div>
+                  </div>
+                </div>
+              {/if}
             </div>
-            {/if}
 
             <!-- Group Buy Option -->
-            {#if quantities[product.id] > 0 && !product.offer}
             <div class="">
-              <div class="flex items-center gap-3 bg-blue-50 px-4 py-3 rounded-lg border border-blue-100">
-                <input
-                  type="checkbox"
-                  id="share-{product.id}"
-                  checked={!!(findItem(product.id)?.can_share)}
-                  on:change={() => toggleCanShare(product)}
-                  class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                />
-                <label for="share-{product.id}" class="text-sm font-medium text-blue-700 cursor-pointer">
-                  Opt For Group Buy
-                </label>
-              </div>
+              {#if quantities[product.id] > 0 && !product.offer}
+                <div class="flex items-center gap-3 bg-blue-50 px-4 py-3 rounded-lg border border-blue-100">
+                  <input
+                    type="checkbox"
+                    id="share-{product.id}"
+                    checked={!!(findItem(product.id)?.can_share)}
+                    on:change={() => toggleCanShare(product)}
+                    class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                  />
+                  <label for="share-{product.id}" class="text-sm font-medium text-blue-700 cursor-pointer">
+                    Opt For Group Buy
+                  </label>
+                </div>
+              {:else}
+                <!-- Invisible placeholder to maintain spacing -->
+                <div class="flex items-center gap-3 bg-transparent px-4 py-3 rounded-lg border border-transparent">
+                  <div class="h-4 w-4"></div>
+                  <div class="text-sm font-medium text-transparent">
+                    Opt For Group Buy
+                  </div>
+                </div>
+              {/if}
             </div>
-            {/if}
           </div>
         </div>
       {/each}
