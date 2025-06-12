@@ -1,4 +1,4 @@
-# kitchens/views.py
+# kitchen/views.py
 from rest_framework import generics, views, status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated

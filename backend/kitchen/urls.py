@@ -1,4 +1,4 @@
-# kitchens/urls.py
+# kitchen/urls.py
 from django.urls import path
 
 from .views import (
@@ -19,9 +19,12 @@ from .views import (
     MemberOfKitchenAPIView,
 )
 
-app_name = 'kitchens'
+app_name = 'kitchen'
 
 urlpatterns = [
+    path('managed/', ManagedKitchensAPIView.as_view(), name='kitchens-managed'),
+    path('member-of/', MemberOfKitchenAPIView.as_view(), name='kitchen-member-of'),
+
     # Example: GET /api/kitchens/
     path('', MyKitchensAPIView.as_view(), name='my-kitchens-list'),
     # Example: POST /api/kitchens/create/
@@ -38,7 +41,4 @@ urlpatterns = [
     path('invites/<uuid:pk>/accept/', KitchenInviteAcceptView.as_view(), name='invite-accept'),
     path('<uuid:pk>/leave/', LeaveKitchenView.as_view(), name='leave-kitchen'),
     path('<uuid:pk>/schedule/', KitchenScheduleUpdateView.as_view(), name='kitchen-schedule-update'),
-
-    path('managed/', ManagedKitchensAPIView.as_view(), name='kitchens-managed'),
-    path('member-of/', MemberOfKitchenAPIView.as_view(), name='kitchen-member-of'),
 ]

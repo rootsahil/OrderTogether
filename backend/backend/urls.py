@@ -15,7 +15,7 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 # urls.py
-from django.urls import path
+from django.urls import path, include
 from group_carts.views import (
     SharedCartListCreateAPI,
     SharedCartDetailAPI,
@@ -41,21 +41,14 @@ from group_carts.views import (
     ProductListAPI,
 )
 
-from users.views import (
-    UserRegistrationView, 
-    UserLoginView,
-    UserLogoutView,
-)
-
 from django.contrib import admin
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/auth/', include('users.urls')),  # Include user-related URLs
+    path('kitchen/', include('kitchen.urls')),  # Include kitchen-related URLs
 
     path('users/search/', UserByNameAPI.as_view(), name='user-search'),
-    path('users/register/', UserRegistrationView.as_view(), name='user-register'),
-    path('users/login/', UserLoginView.as_view(), name='user-login'),
-    path('users/logout/', UserLogoutView.as_view(), name='user-logout'),  # <-- add this line
 
     path('products/', ProductListAPI.as_view(), name='product-list'),
     path('products/<uuid:pk>/', ProductDetailAPI.as_view(), name='product-detail'),
