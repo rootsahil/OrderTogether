@@ -763,162 +763,185 @@ function applyDiscountsToCartItems(cartItems) {
       <div
         class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
       >
-        {#each filteredProducts as product (product.id)}
-          {@const participants = getParticipantsWithProduct(product.id)}
+      {#each filteredProducts as product (product.id)}
+        {@const participants = getParticipantsWithProduct(product.id)}
 
-          <div
-            class="bg-white rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden {product.offer
-              ? 'ring-2 ring-orange-200'
-              : ''}"
-          >
-            {#if product.offer}
-              <div class="relative">
-                <img
-                  src={product.image_url ||
-                    "https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&h=200&fit=crop"}
-                  alt={product.base_name}
-                  class="w-full h-48 object-cover"
-                />
-                <div
-                  class="absolute top-3 right-3 {getOfferBadgeColor(
-                    product.offer,
-                  )} text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg"
-                >
-                  {product.offer}
-                </div>
-              </div>
-            {:else}
+        <div
+          class="bg-white rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden {product.offer
+            ? 'ring-4 ring-green-400'
+            : ''}"
+        >
+          {#if product.offer}
+            <div class="relative">
               <img
                 src={product.image_url ||
                   "https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&h=200&fit=crop"}
                 alt={product.base_name}
                 class="w-full h-48 object-cover"
               />
-            {/if}
-
-            <div class="p-5">
-              <div class="mb-3">
-                <h3 class="text-lg font-semibold text-gray-900 mb-1">
-                  {product.base_name}
-                </h3>
-                <p class="text-sm text-gray-500">
-                  {product.unit_quantity}{product.unit_label === "kg"
-                    ? "g"
-                    : " " + product.unit_label}
-                </p>
-                <span
-                  class="inline-block px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded-full mt-2"
-                >
-                  {product.category}
-                </span>
+              <div
+                class="absolute top-3 left-3 bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm font-medium shadow-lg"
+              >
+                {product.category}
               </div>
+              <div
+                class="absolute top-3 right-3 {getOfferBadgeColor(
+                  product.offer,
+                )} text-white px-3 py-1 rounded-full text-s font-bold shadow-lg"
+              >
+                {product.offer}
+              </div>
+            </div>
+          {:else}
+            <div class="relative">
+              <img
+                src={product.image_url ||
+                  "https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&h=200&fit=crop"}
+                alt={product.base_name}
+                class="w-full h-48 object-cover"
+              />
+              <div
+                class="absolute top-3 left-3 bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm font-medium shadow-lg"
+              >
+                {product.category}
+              </div>
+            </div>
+          {/if}
 
-              <div class="flex items-center justify-between mb-4">
-                <div class="text-2xl font-bold text-gray-900">
+          <div class="p-6">
+            <!-- Product Header with Better Spacing -->
+            <div class="mb-6">
+              <div class="flex items-start justify-between mb-3">
+                <div class="flex-1 pr-4">
+                  <h3 class="text-xl font-bold text-gray-900 leading-tight">
+                    {product.base_name}
+                  </h3>
+                  <!-- Made unit quantity more prominent -->
+                  <p class="text-base font-medium text-gray-600 mt-2">
+                    {product.unit_quantity}{product.unit_label}
+                  </p>
+                </div>
+                <div class="text-2xl font-bold text-gray-900 flex-shrink-0">
                   £{product.base_price}
                 </div>
               </div>
+            </div>
 
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                  <button
-                    class="w-8 h-8 rounded-full flex items-center justify-center transition-colors
-                  {quantities[product.id] === 0
-                      ? 'bg-gray-100 opacity-50 cursor-not-allowed'
-                      : 'bg-blue-600 hover:bg-blue-700'}"
-                    on:click={() => decreaseQuantity(product)}
-                    disabled={quantities[product.id] === 0}
+            <!-- Quantity Controls with Better Spacing -->
+            <div class="mb-4">
+              <!-- Separated quantity controls from total cost -->
+              <div class="flex items-center justify-end gap-4 mb-4">
+                <button
+                  class="w-10 h-10 rounded-full flex items-center justify-center transition-colors
+                {quantities[product.id] === 0
+                  ? 'bg-gray-100 opacity-50 cursor-not-allowed'
+                  : 'bg-blue-600 hover:bg-blue-700'}"
+                  on:click={() => decreaseQuantity(product)}
+                  disabled={quantities[product.id] === 0}
+                >
+                  <svg
+                    class="w-4 h-4 {quantities[product.id] === 0
+                      ? 'text-gray-600'
+                      : 'text-white'}"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
                   >
-                    <svg
-                      class="w-4 h-4 {quantities[product.id] === 0
-                        ? 'text-gray-600'
-                        : 'text-white'}"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M20 12H4"
-                      />
-                    </svg>
-                  </button>
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M20 12H4"
+                    />
+                  </svg>
+                </button>
 
-                  <span
-                    class="text-lg font-semibold text-gray-900 min-w-[2rem] text-center"
+                <span
+                  class="text-xl font-semibold text-gray-900 min-w-[3rem] text-center"
+                >
+                  {quantities[product.id] || 0}
+                </span>
+
+                <button
+                  class="w-10 h-10 rounded-full bg-blue-600 hover:bg-blue-700 flex items-center justify-center transition-colors"
+                  on:click={() => increaseQuantity(product)}
+                >
+                  <svg
+                    class="w-4 h-4 text-white"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
                   >
-                    {quantities[product.id] || 0}
-                  </span>
-
-                  <button
-                    class="w-8 h-8 rounded-full bg-blue-600 hover:bg-blue-700 flex items-center justify-center transition-colors"
-                    on:click={() => increaseQuantity(product)}
-                  >
-                    <svg
-                      class="w-4 h-4 text-white"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                      />
-                    </svg>
-                  </button>
-                </div>
-
-                {#if quantities[product.id] > 0}
-                  <div class="text-sm text-gray-600">
-                    Total: £{(
-                      product.base_price * quantities[product.id]
-                    ).toFixed(2)}
-                  </div>
-                {/if}
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                    />
+                  </svg>
+                </button>
               </div>
 
-              {#if participants.length > 0}
-                <div class="flex items-center gap-3 mt-2 h-8">
-                  <div
-                    class="flex -space-x-2"
-                    title={participants.map((p) => p.name).join(", ")}
-                  >
-                    {#each participants as participant (participant.id)}
-                      <div
-                        class="w-7 h-7 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center border-2 border-white font-bold text-xs"
-                      >
-                        {participant.name.charAt(0).toUpperCase()}
-                      </div>
-                    {/each}
+              <!-- Total cost and group buy option together -->
+              {#if quantities[product.id] > 0}
+                <div class="text-right space-y-2">
+                  <div>
+                    <span class="text-base font-medium text-gray-700">
+                      Total: £{(product.base_price * quantities[product.id]).toFixed(2)}
+                    </span>
                   </div>
-                  <span class="text-xs text-gray-600">
-                    {getTotalQuantityFromOthers(product.id)} more in other carts
-                  </span>
-                </div>
-              {:else}
-                <div class="h-8 mt-2"></div>
-              {/if}
-              {#if quantities[product.id] > 0 && !product.offer}
-                <div class="mt-2 flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    id="share-{product.id}"
-                    checked={!!(findItem(product.id)?.can_share)}
-                    on:change={() => toggleCanShare(product)}
-                    class="h-4 w-4 text-blue-600 border-gray-300 rounded"
-                  />
-                  <label for="share-{product.id}" class="text-gray-700">
-                    Opt For Group Buy
-                  </label>
                 </div>
               {/if}
             </div>
+            
+            <!-- Group Participants Section -->
+            {#if participants.length > 0}
+            <div class="mb-3">
+              <div class="flex items-center gap-4">
+                <div
+                  class="flex -space-x-2"
+                  title={participants.map((p) => p.name).join(", ")}
+                >
+                  {#each participants as participant (participant.id)}
+                    <div
+                      class="w-8 h-8 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center border-2 border-white font-bold text-sm"
+                    >
+                      {participant.name.charAt(0).toUpperCase()}
+                    </div>
+                  {/each}
+                </div>
+                <div class="text-sm text-gray-600">
+                  <span class="font-medium">
+                    {getTotalQuantityFromOthers(product.id)} in group cart
+                  </span>
+                  <div class="text-xs text-gray-500 mt-0.5">
+                    (from others)
+                  </div>
+                </div>
+              </div>
+            </div>
+            {/if}
+
+            <!-- Group Buy Option -->
+            {#if quantities[product.id] > 0 && !product.offer}
+            <div class="">
+              <div class="flex items-center gap-3 bg-blue-50 px-4 py-3 rounded-lg border border-blue-100">
+                <input
+                  type="checkbox"
+                  id="share-{product.id}"
+                  checked={!!(findItem(product.id)?.can_share)}
+                  on:change={() => toggleCanShare(product)}
+                  class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                />
+                <label for="share-{product.id}" class="text-sm font-medium text-blue-700 cursor-pointer">
+                  Opt For Group Buy
+                </label>
+              </div>
+            </div>
+            {/if}
           </div>
-        {/each}
+        </div>
+      {/each}
       </div>
 
       <!-- Empty State -->

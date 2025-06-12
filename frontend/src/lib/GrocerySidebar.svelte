@@ -139,7 +139,8 @@
 
 <div class="flex flex-col h-full">
   <!-- Header -->
-  <div class="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-4">
+  <div class="bg-gradient-to-r from-blue-600 to-blue-600 text-white p-4">
+
     <div class="flex items-center justify-between mb-2">
       <h2 class="text-xl font-bold">Order Summary</h2>
       <button
