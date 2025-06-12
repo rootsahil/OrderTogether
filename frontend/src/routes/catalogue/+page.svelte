@@ -902,18 +902,20 @@ function applyDiscountsToCartItems(cartItems) {
               {:else}
                 <div class="h-8 mt-2"></div>
               {/if}
-              <div class="mt-2 flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  id="share-{product.id}"
-                  checked={!!(findItem(product.id)?.can_share)}
-                  on:change={() => toggleCanShare(product)}
-                  class="h-4 w-4 text-blue-600 border-gray-300 rounded"
-                />
-                <label for="share-{product.id}" class="text-gray-700">
-                  Share this item
-                </label>
-              </div>
+              {#if quantities[product.id] > 0 && !product.offer}
+                <div class="mt-2 flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    id="share-{product.id}"
+                    checked={!!(findItem(product.id)?.can_share)}
+                    on:change={() => toggleCanShare(product)}
+                    class="h-4 w-4 text-blue-600 border-gray-300 rounded"
+                  />
+                  <label for="share-{product.id}" class="text-gray-700">
+                    Opt For Group Buy
+                  </label>
+                </div>
+              {/if}
             </div>
           </div>
         {/each}

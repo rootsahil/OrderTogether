@@ -434,7 +434,7 @@ def get_suggestions_and_breakdown_old2(shared_cart_id):
 
     return dict(final_breakdown)
 
-def get_suggestions_and_breakdown(shared_cart_id):
+def get_suggestions_and_breakdown_old_3(shared_cart_id):
     cart = SharedCart.objects.get(id=shared_cart_id)
     items = list(
         BasketItem.objects
@@ -514,4 +514,96 @@ def get_suggestions_and_breakdown(shared_cart_id):
                 'contributors':          contributors
             })
 
+    return dict(result)
+
+def get_suggestions_and_breakdown(shared_cart_id):
+    cart = SharedCart.objects.get(id=shared_cart_id)
+    items = list(
+        BasketItem.objects
+        .filter(basket__shared_cart=cart, can_share=True, product__isnull=False, product__offer__isnull=True)
+        .select_related('product','basket__user')
+    )
+    
+    groups = defaultdict(list)
+    for itm in items:
+        groups[(itm.product.base_name, itm.product.unit_label)].append(itm)
+    
+    result = defaultdict(list)
+    for (base, label), its in groups.items():
+        total_units = sum(i.quantity * i.product.unit_quantity for i in its)
+        users = {i.basket.user.id for i in its if i.basket.user}
+        if len(users) < 2:
+            continue
+        
+        # find all SKUs up to total_units
+        all_skus = list(Product.objects.filter(
+            base_name=base, unit_label=label, is_active=True, unit_quantity__lte=total_units
+        ).order_by('-unit_quantity'))
+        
+        best = None
+        for sku in all_skus:
+            target = sku.unit_quantity
+            # build flat list of (item, units)
+            flat = [(itm, itm.quantity * itm.product.unit_quantity) for itm in its if itm.quantity * itm.product.unit_quantity <= target]
+            
+            # try every subset of size ≥2
+            for r in range(2, len(flat)+1):
+                for combo in combinations(flat, r):
+                    units_sum = sum(u for _,u in combo)
+                    if units_sum != target:
+                        continue
+                    
+                    # old cost
+                    old_cost = sum(
+                        (Decimal(u)/itm.product.unit_quantity)*itm.unit_price
+                        for itm,u in combo
+                    ).quantize(Decimal('0.01'), ROUND_HALF_UP)
+                    
+                    new_cost = sku.base_price.quantize(Decimal('0.01'), ROUND_HALF_UP)
+                    saving = old_cost - new_cost
+                    if saving > 0 and (best is None or saving > best[0]):
+                        best = (saving, sku, combo)
+        
+        if not best:
+            continue
+        
+        saving, sku, combo = best
+        new_cost = sku.base_price.quantize(Decimal('0.01'), ROUND_HALF_UP)
+        contributors = []
+        per_user_share = (new_cost / len(combo)).quantize(Decimal('0.01'), ROUND_HALF_UP)
+        
+        for itm, units in combo:
+            old_c = ((Decimal(units)/itm.product.unit_quantity)*itm.unit_price).quantize(Decimal('0.01'), ROUND_HALF_UP)
+            new_c = per_user_share
+            svng = (old_c - new_c).quantize(Decimal('0.01'), ROUND_HALF_UP)
+            contributors.append({
+                'user': itm.basket.user.username,
+                'user_id': itm.basket.user.id,
+                'original_basket_item_id': str(itm.id),
+                'units_contributed': units // itm.product.unit_quantity,
+                'share': float(1/len(combo)),
+                'original_cost': float(old_c),
+                'new_cost': float(new_c),
+                'savings': float(svng)
+            })
+        
+        # ADD THIS: Include bulk buy product details
+        bulk_buy_product_data = {
+            'id': str(sku.id),
+            'base_name': sku.base_name,
+            'unit_quantity': sku.unit_quantity,
+            'unit_label': sku.unit_label,
+            'image_url': sku.image_url,  # Make sure this field exists
+            'base_price': float(sku.base_price)
+        }
+        
+        for itm, _ in combo:
+            result[str(itm.id)].append({
+                'bulk_buy_product_name': str(sku),
+                'bulk_buy_product_id': str(sku.id),
+                'bulk_buy_product': bulk_buy_product_data,  # ADD THIS LINE
+                'quantity': 1,
+                'contributors': contributors
+            })
+    
     return dict(result)
