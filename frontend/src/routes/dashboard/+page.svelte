@@ -115,7 +115,7 @@
     {/if}
 
     {#if data.status === "member_no_kitchen"}
-        <div class="welcome-message">
+        <div class="welcome-message center-align">
             <h1>Welcome to OrderTogether!</h1>
             <p>
                 You're all set! Just use an invite link from your Kitchen Admin
@@ -313,5 +313,13 @@
         color: var(--brand-secondary);
         text-decoration: none;
         font-size: 1.1rem;
+    }
+    .welcome-message.center-align {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        min-height: 300px;
     }
 </style>
