@@ -1,6 +1,7 @@
 <script>
     /** @type {import('./$types').PageData} */
     export let data;
+    import { baseURL } from '$lib/constants';
 
     // We get the user's name from the parent layout data for a personal touch
     $: username = data.user?.username || 'there';
@@ -53,7 +54,7 @@
                                      {#each kitchen.members.slice(0, 5) as member (member.id)}
                                         <div class="avatar" title={member.username}>
                                             {#if member.profile_picture_url}
-                                                <img src="http://localhost:8000{member.profile_picture_url}" alt={member.username} />
+                                                <img src="${baseURL}{member.profile_picture_url}" alt={member.username} />
                                             {:else}
                                                 <span>{member.username.charAt(0).toUpperCase()}</span>
                                             {/if}

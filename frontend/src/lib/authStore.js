@@ -1,8 +1,9 @@
 // src/lib/authStore.js
 import { writable } from 'svelte/store';
 import { goto, invalidateAll } from '$app/navigation';
+import { baseURL } from './constants';
 
-export const DJANGO_API_URL = 'http://127.0.0.1:8000';
+export const DJANGO_API_URL = baseURL;
 
 function getCookie(name) {
 	let cookieValue = null;

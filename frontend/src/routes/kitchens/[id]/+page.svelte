@@ -4,6 +4,7 @@
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
+	import { baseURL } from '$lib/constants.js';
 
 	export let data;
 	let { kitchen } = data;
@@ -101,7 +102,7 @@
 							<div class="member-item">
 								<div class="avatar">
 									{#if member.profile_picture_url}
-										<img src="http://localhost:8000{member.profile_picture_url}" alt={member.username} />
+										<img src="${baseURL}{member.profile_picture_url}" alt={member.username} />
 									{:else}
 										<span>{member.username.charAt(0).toUpperCase()}</span>
 									{/if}

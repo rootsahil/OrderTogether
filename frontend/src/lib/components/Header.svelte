@@ -12,7 +12,7 @@
                 Welcome, {$auth.user?.username || 'User'}!
             </a>
             {#if $auth.user?.is_staff} 
-                <a href="http://localhost:8000/admin" target="_blank" rel="noopener noreferrer">Admin</a>
+                <a href="${baseURL}/admin" target="_blank" rel="noopener noreferrer">Admin</a>
             {/if}
             <button on:click={logoutUser} class="btn-logout">Logout</button>
         {:else}
