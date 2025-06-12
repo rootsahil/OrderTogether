@@ -147,7 +147,12 @@
     <title>Your Dashboard | OrderTogether</title>
 </svelte:head>
 
-<div class="dashboard-container {data.status === 'member' && data.kitchen ? 'member-view-active' : ''}">
+<div
+    class="dashboard-container {data.status === 'member' && data.kitchen
+        ? 'member-view-active'
+        : ''}"
+>
+    <!-- case ADMIN -->
     {#if data.status === "admin"}
         <div class="admin-dashboard">
             <header class="dashboard-header">
@@ -238,6 +243,7 @@
         </div>
     {/if}
 
+    <!-- case MEMBER_NO_KITCHEN -->
     {#if data.status === "member_no_kitchen"}
         <div class="welcome-message center-align">
             <h1>Welcome to OrderTogether!</h1>
@@ -263,7 +269,8 @@
             {/if}
         </div>
     {/if}
-    
+
+    <!-- case MEMBER_HAS_KITCHEN -->
     {#if data.status === "member" && data.kitchen}
         <div class="page-header">
             <h1>{data.kitchen.name}</h1>
@@ -297,7 +304,9 @@
                                 {/if}
                             </div>
                             <div class="member-info">
-                                <span class="member-name">{member.username}</span>
+                                <span class="member-name"
+                                    >{member.username}</span
+                                >
                                 {#if member.id === data.kitchen.admin.id}
                                     <span class="admin-badge">Admin</span>
                                 {/if}
@@ -319,14 +328,11 @@
                 {#if data.kitchen.delivery_day !== null}
                     {#if data.kitchen.active_order}
                         <p class="status-active">
-                            Shopping is open! Add items before the
-                            deadline.
+                            Shopping is open! Add items before the deadline.
                         </p>
                         <a
-                            href="/orders/{data.kitchen.active_order
-                                .id}"
-                            class="btn btn-primary"
-                            >+ Add Items to My Basket</a
+                            href="/orders/{data.kitchen.active_order.id}"
+                            class="btn btn-primary">+ Add Items to My Basket</a
                         >
                     {:else}
                         <p class="status-inactive">
@@ -335,14 +341,13 @@
                     {/if}
                 {:else}
                     <p class="status-inactive">
-                        This kitchen doesn't have a weekly delivery
-                        schedule yet.
+                        This kitchen doesn't have a weekly delivery schedule
+                        yet.
                     </p>
                     {#if $auth.user?.id === data.kitchen.admin.id}
                         <a
                             href="/kitchens/{data.kitchen.id}/schedule"
-                            class="btn btn-primary"
-                            >Set Up Weekly Delivery</a
+                            class="btn btn-primary">Set Up Weekly Delivery</a
                         >
                     {/if}
                 {/if}
@@ -372,20 +377,14 @@
                 <div class="modal-content" on:click|stopPropagation>
                     <h2>Invite Members to {data.kitchen.name}</h2>
                     <p>
-                        Share this link with your flatmates. It will expire
-                        in 48 hours.
+                        Share this link with your flatmates. It will expire in
+                        48 hours.
                     </p>
                     {#if isGeneratingLink}
-                        <div class="link-box loading">
-                            Generating link...
-                        </div>
+                        <div class="link-box loading">Generating link...</div>
                     {:else}
                         <div class="link-box">
-                            <input
-                                type="text"
-                                readonly
-                                value={inviteLink}
-                            />
+                            <input type="text" readonly value={inviteLink} />
                             <button
                                 on:click={copyLinkToClipboard}
                                 disabled={!inviteLink ||
@@ -396,8 +395,7 @@
                     {/if}
                     <button
                         class="btn-close"
-                        on:click={() => (showInviteModal = false)}
-                        >Close</button
+                        on:click={() => (showInviteModal = false)}>Close</button
                     >
                 </div>
             </div>
@@ -428,8 +426,7 @@
                             on:click={leaveKitchen}
                             disabled={isLeaving}
                         >
-                            {#if isLeaving}Leaving...{:else}Yes, Leave
-                                Kitchen{/if}
+                            {#if isLeaving}Leaving...{:else}Yes, Leave Kitchen{/if}
                         </button>
                     </div>
                 </div>
@@ -457,9 +454,15 @@
 
     /* Gradient Background Animation */
     @keyframes breathing-gradient {
-        0% { background-position: 0% 50%; }
-        50% { background-position: 100% 50%; }
-        100% { background-position: 0% 50%; }
+        0% {
+            background-position: 0% 50%;
+        }
+        50% {
+            background-position: 100% 50%;
+        }
+        100% {
+            background-position: 0% 50%;
+        }
     }
 
     /* Default container for admin and no-kitchen states */
@@ -474,17 +477,17 @@
     /* Styles for the "floating card" container in the member view */
     .dashboard-container.member-view-active {
         padding: 3rem; /* More generous padding for the member view */
-        
+
         /* The NEW gradient background with subtle, warm colors */
-        background: linear-gradient(-45deg, #FFF3E0, #FFEBEE, #E1F5FE, #F9FBE7);
+        background: linear-gradient(-45deg, #fff3e0, #ffebee, #e1f5fe, #f9fbe7);
         background-size: 400% 400%;
         animation: breathing-gradient 18s ease infinite; /* Slightly slower animation */
-        
+
         /* Blending effect with border and shadow */
         border: 1px solid rgba(255, 255, 255, 0.5); /* A subtle, bright border */
         box-shadow: 0 16px 40px rgba(31, 38, 135, 0.12); /* A soft, deep shadow for a "lifted" effect */
     }
-    
+
     .dashboard-header {
         text-align: center;
         margin-bottom: 3rem;
@@ -698,7 +701,7 @@
     /* --- NEW --- */
     /* Styles for the modern, rounded red "danger" button */
     .btn-danger {
-        background-color: #EF4444; /* A modern, friendly red */
+        background-color: #ef4444; /* A modern, friendly red */
         color: white;
         border: none;
         padding: 0.75rem 1.5rem;
@@ -713,7 +716,7 @@
     }
 
     .btn-danger:hover {
-        background-color: #DC2626; /* A darker shade for hover */
+        background-color: #dc2626; /* A darker shade for hover */
         transform: translateY(-2px);
         box-shadow: 0 7px 10px rgba(0, 0, 0, 0.15);
     }
@@ -735,7 +738,9 @@
         border-radius: 20px; /* More rounded corners */
         padding: 2rem; /* Increased padding for more breathing room */
         box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        transition:
+            transform 0.3s ease,
+            box-shadow 0.3s ease;
     }
 
     .member-view-active .card:hover {
@@ -747,11 +752,11 @@
         margin-bottom: 2.5rem;
         text-align: center;
     }
-    
+
     .member-view-active .page-header h1 {
         font-size: 3rem;
         color: #2c3e50;
-        text-shadow: 0 1px 3px rgba(0,0,0,0.1); /* Add subtle shadow for readability */
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); /* Add subtle shadow for readability */
     }
 
     .member-view-active .page-header .subtitle {
@@ -761,7 +766,10 @@
 
     .member-view-active .content-area {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); /* Responsive grid */
+        grid-template-columns: repeat(
+            auto-fit,
+            minmax(350px, 1fr)
+        ); /* Responsive grid */
         gap: 2.5rem;
     }
 
@@ -785,7 +793,9 @@
         border-radius: 16px; /* Softer, rounded edges */
         padding: 1rem 1.5rem;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-        transition: transform 0.25s ease-out, box-shadow 0.25s ease-out; /* Smooth transition for hover */
+        transition:
+            transform 0.25s ease-out,
+            box-shadow 0.25s ease-out; /* Smooth transition for hover */
         cursor: pointer;
     }
 

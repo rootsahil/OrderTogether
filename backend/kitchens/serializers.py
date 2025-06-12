@@ -84,3 +84,4 @@ class KitchenScheduleSerializer(serializers.ModelSerializer):
     class Meta:
         model = Kitchen
         fields = ("delivery_day", "delivery_time_slot")   # nothing else
+
