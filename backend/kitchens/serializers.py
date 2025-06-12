@@ -21,6 +21,12 @@ class SimpleUserSerializer(serializers.ModelSerializer):
         model = User
         fields = ['id', 'username']
 
+class KitchenCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Kitchen
+        # This serializer only needs to handle the 'name' field for creation.
+        fields = ['name']
+
 class KitchenSerializer(serializers.ModelSerializer):
     # --- THIS IS THE FIX ---
     # Use the MemberSerializer to include profile pictures for all members.

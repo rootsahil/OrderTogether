@@ -49,11 +49,11 @@
 	}
 </script>
 
-{#if kitchen}
-	<svelte:head>
-		<title>Set Delivery Schedule for {kitchen.name}</title>
-	</svelte:head>
+<svelte:head>
+	<title>Set Delivery Schedule for {kitchen.name}</title>
+</svelte:head>
 
+{#if kitchen}
 	<div class="page-container">
 		<div class="form-card">
 			<h1>Set Weekly Delivery Schedule</h1>

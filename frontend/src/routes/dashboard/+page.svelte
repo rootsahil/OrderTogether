@@ -1,0 +1,263 @@
+<script>
+    /** @type {import('./$types').PageData} */
+    export let data;
+
+    // We get the user's name from the parent layout data for a personal touch
+    $: username = data.user?.username || 'there';
+
+    function formatDate(dateString) {
+        if (!dateString) return '';
+        const options = { weekday: 'long', hour: 'numeric', minute: '2-digit' };
+        return new Date(dateString).toLocaleDateString('en-US', options);
+    }
+</script>
+
+<svelte:head>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    />
+    <title>Your Dashboard | OrderTogether</title>
+</svelte:head>
+
+<div class="dashboard-container">
+    {#if data.status === 'admin'}
+        <div class="admin-dashboard">
+            <header class="dashboard-header">
+                <h1>Welcome back, {username}!</h1>
+                <p>Ready to get the orders rolling? Here are your kitchens.</p>
+            </header>
+
+            {#if data.kitchens && data.kitchens.length > 0}
+                <div class="kitchen-grid">
+                    {#each data.kitchens as kitchen (kitchen.id)}
+                        <a href="/kitchens/{kitchen.id}" class="kitchen-card">
+                            <div class="card-content">
+                                <div class="card-icon-bg">🏠</div>
+                                <span class="kitchen-name">{kitchen.name}</span>
+
+                                {#if kitchen.active_order}
+                                    <div class="info-tag delivery">
+                                        <span>🚚 Next Delivery: {formatDate(kitchen.active_order.delivery_at)}</span>
+                                    </div>
+                                {:else}
+                                    <div class="info-tag schedule-needed">
+                                        <span>✏️ No delivery schedule set</span>
+                                    </div>
+                                {/if}
+                            </div>
+                            <div class="card-footer">
+                                <div class="member-avatars">
+                                     {#each kitchen.members.slice(0, 5) as member (member.id)}
+                                        <div class="avatar" title={member.username}>
+                                            {#if member.profile_picture_url}
+                                                <img src="http://localhost:8000{member.profile_picture_url}" alt={member.username} />
+                                            {:else}
+                                                <span>{member.username.charAt(0).toUpperCase()}</span>
+                                            {/if}
+                                        </div>
+                                    {/each}
+                                    {#if kitchen.members.length > 5}
+                                        <div class="avatar more">+{kitchen.members.length - 5}</div>
+                                    {/if}
+                                </div>
+                                <span class="member-count">{kitchen.members.length} Member{kitchen.members.length === 1 ? '' : 's'}</span>
+                            </div>
+                        </a>
+                    {/each}
+                </div>
+            {:else}
+                <div class="no-kitchens-prompt">
+                    <h2>Let's get your first kitchen set up!</h2>
+                    <p>Create a kitchen to start inviting your flatmates and organizing your group orders.</p>
+                    <a href="/kitchens/create" class="btn btn-create-large">✨ Create Your First Kitchen</a>
+                </div>
+            {/if}
+            
+            {#if data.kitchens && data.kitchens.length > 0}
+                <div class="create-action">
+                    <a href="/kitchens/create" class="btn btn-create-subtle">+ Add Another Kitchen</a>
+                </div>
+             {/if}
+        </div>
+    {/if}
+
+    {#if data.status === 'member_no_kitchen'}
+        <div class="welcome-message">
+            <h1>Welcome to OrderTogether!</h1>
+            <p>You're all set! Just use an invite link from your Kitchen Admin to join their kitchen.</p>
+        </div>
+    {/if}
+</div>
+
+<style>
+    :root {
+        --brand-primary: #10B981; /* A vibrant green */
+        --brand-secondary: #3b82f6; /* A friendly blue */
+        --brand-gradient: linear-gradient(45deg, var(--brand-primary), var(--brand-secondary));
+        --text-dark: #1a202c;
+        --text-light: #4a5568;
+        --bg-light: #f7fafc;
+        --border-color: #e2e8f0;
+        --font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+    .dashboard-container {
+        font-family: var(--font-family);
+        max-width: 1200px;
+        margin: 2rem auto;
+        padding: 2rem;
+    }
+    .dashboard-header {
+        text-align: center;
+        margin-bottom: 3rem;
+    }
+    h1 {
+        font-size: 2.75rem;
+        font-weight: 800;
+        color: var(--text-dark);
+        margin-bottom: 0.5rem;
+    }
+    p {
+        color: var(--text-light);
+        font-size: 1.1rem;
+        max-width: 550px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+    .kitchen-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 2rem;
+    }
+    .kitchen-card {
+        display: flex;
+        flex-direction: column;
+        background: white;
+        border-radius: 20px;
+        text-decoration: none;
+        color: inherit;
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+        box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -2px rgba(0,0,0,0.05);
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .kitchen-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1);
+    }
+    .card-content {
+        padding: 1.5rem;
+        text-align: center;
+        flex-grow: 1;
+    }
+    .card-icon-bg {
+        font-size: 2.5rem;
+        line-height: 1;
+        background-image: var(--brand-gradient);
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+        color: white;
+    }
+    .kitchen-name {
+        font-size: 1.4rem;
+        font-weight: 600;
+        color: var(--text-dark);
+    }
+    .info-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        padding: 0.25rem 0.75rem;
+        border-radius: 99px;
+        margin-top: 1rem;
+    }
+    .delivery {
+        background-color: #ecfdf5;
+        color: #065f46;
+    }
+    .schedule-needed {
+        background-color: #fffbeb;
+        color: #b45309;
+    }
+    .card-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem 1.5rem;
+        background-color: var(--bg-light);
+        border-top: 1px solid var(--border-color);
+    }
+    .member-avatars {
+        display: flex;
+    }
+    .avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background-color: #e0e7ff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: #4338ca;
+        border: 2px solid white;
+        margin-left: -12px;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+    .avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .avatar:first-child { margin-left: 0; }
+    .avatar.more { background-color: #e5e7eb; color: #4b5563; }
+    .member-count {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-light);
+    }
+    .no-kitchens-prompt {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: radial-gradient(circle, rgba(255,255,255,1) 0%, #f7fafc 100%);
+        border-radius: 20px;
+    }
+    .no-kitchens-prompt h2 { font-size: 1.8rem; color: var(--text-dark); }
+    .btn-create-large {
+        display: inline-block;
+        padding: 1rem 2rem;
+        border-radius: 12px;
+        font-weight: 700;
+        text-decoration: none;
+        background-image: var(--brand-gradient);
+        color: white;
+        font-size: 1.1rem;
+        margin-top: 1.5rem;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    .btn-create-large:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 7px 20px rgba(0,0,0,0.15);
+    }
+    .create-action {
+        text-align: center;
+        margin-top: 3rem;
+    }
+    .btn-create-subtle {
+        font-weight: 600;
+        color: var(--brand-secondary);
+        text-decoration: none;
+        font-size: 1.1rem;
+    }
+</style>

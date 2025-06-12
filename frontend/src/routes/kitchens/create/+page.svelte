@@ -9,7 +9,7 @@
 
     // Protect this page: if the user isn't a logged-in admin, send them away.
     onMount(() => {
-        if (!$auth.isLoading && $auth.user?.role !== 'KITCHEN_ADMIN') {
+        if (!$auth.isLoading && $auth.user?.role !== 'ADMIN') {
             alert("You don't have permission to view this page.");
             goto('/'); // Redirect to home
         }

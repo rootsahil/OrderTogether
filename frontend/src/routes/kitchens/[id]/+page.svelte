@@ -1,23 +1,21 @@
 <script>
+	// --- All your existing script logic from the top of the file remains the same ---
 	import { auth, DJANGO_API_URL } from '$lib/authStore.js';
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import backgroundImage from '$lib/assets/kitchen_background.png';
 
 	export let data;
 	let { kitchen } = data;
 
-	// State for modals
 	let showInviteModal = false;
 	let showLeaveModal = false;
-
-	// --- Admin Invite Logic ---
 	let inviteLink = '';
 	let isGeneratingLink = false;
 	let copyButtonText = 'Copy Link';
+	let isLeaving = false;
+	let leaveError = '';
 
-	// This function calls the backend to get a unique invite link
 	async function generateInviteLink() {
 		isGeneratingLink = true;
 		copyButtonText = 'Copy Link';
@@ -39,10 +37,6 @@
 		isGeneratingLink = false;
 	}
 
-	// --- Member Leave Logic ---
-	let isLeaving = false;
-	let leaveError = '';
-
 	async function leaveKitchen() {
 		isLeaving = true;
 		leaveError = '';
@@ -57,14 +51,13 @@
 			const responseData = await response.json();
 			if (!response.ok) throw new Error(responseData.error || 'Failed to leave kitchen.');
 			alert(responseData.message);
-			goto('/');
+			goto('/dashboard');
 		} catch (err) {
 			leaveError = err.message;
 		}
 		isLeaving = false;
 	}
 
-	// --- General Functions ---
 	function handleOpenInviteModal() {
 		showInviteModal = true;
 		generateInviteLink();
@@ -75,47 +68,40 @@
 			copyButtonText = 'Copied!';
 		});
 	}
-
-	function handleKeydown(event) {
-		if (event.key === 'Escape') {
-			showInviteModal = false;
-			showLeaveModal = false;
-		}
-	}
-
-	onMount(() => {
-		window.addEventListener('keydown', handleKeydown);
-		return () => {
-			window.removeEventListener('keydown', handleKeydown);
-		};
-	});
 </script>
 
-{#if kitchen}
-	<svelte:head>
-		<title>Kitchen: {kitchen.name}</title>
-	</svelte:head>
+<svelte:head>
+	<title>{data.kitchen?.name || 'Kitchen Hub'} | OrderTogether</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link
+		href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+		rel="stylesheet"
+	/>
+</svelte:head>
 
-	<div class="page-with-background" style="background-image: url({backgroundImage})">
+<div class="page-background">
+	{#if kitchen}
 		<div class="page-container">
-			<div class="page-header">
+			<header class="page-header">
+				<a href="/dashboard" class="back-link">&larr; Back to All Kitchens</a>
 				<h1>{kitchen.name}</h1>
 				{#if $auth.user?.id === kitchen.admin.id}
-					<p class="subtitle">This is your control center for this kitchen.</p>
+					<p class="subtitle">This is your control center. Manage members and orders.</p>
 				{:else}
-					<p class="subtitle">Welcome to your kitchen hub!</p>
+					<p class="subtitle">Your shared space for group orders. Let's get cooking!</p>
 				{/if}
-			</div>
+			</header>
 
-			<div class="content-area">
-				<div class="card">
-					<h2>Members</h2>
+			<div class="content-grid">
+				<div class="card members-card">
+					<h2>Kitchen Crew ({kitchen.members.length})</h2>
 					<div class="member-list">
 						{#each kitchen.members as member (member.id)}
-							<div class="member-item" title={member.username}>
+							<div class="member-item">
 								<div class="avatar">
 									{#if member.profile_picture_url}
-										<img src="{DJANGO_API_URL}{member.profile_picture_url}" alt={member.username} />
+										<img src="http://localhost:8000{member.profile_picture_url}" alt={member.username} />
 									{:else}
 										<span>{member.username.charAt(0).toUpperCase()}</span>
 									{/if}
@@ -125,26 +111,37 @@
 							</div>
 						{/each}
 					</div>
-
 					{#if $auth.user?.id === kitchen.admin.id}
-						<button class="btn btn-secondary" on:click={handleOpenInviteModal}>+ Invite New Members</button>
+						<button class="btn btn-invite" on:click={handleOpenInviteModal}>+ Invite New Members</button>
 					{/if}
 				</div>
 
-				<div class="card">
-					<h2>Group Order</h2>
+				<div class="card order-card">
+					<h2>Group Order Status</h2>
 					{#if kitchen.delivery_day !== null}
 						{#if kitchen.active_order}
-							<p class="status-active">Shopping is open! Add items before the deadline.</p>
-							<a href="/orders/{kitchen.active_order.id}" class="btn btn-primary">+ Add Items to My Basket</a>
+							<div class="status-box active">
+								<span class="status-icon">🛒</span>
+								<p class="status-title">Shopping is Open!</p>
+								<p>Add items to your basket before the deadline.</p>
+								<a href="/orders/{kitchen.active_order.id}" class="btn btn-primary">View Group Order</a>
+							</div>
 						{:else}
-							<p class="status-inactive">The next order cycle will begin soon.</p>
+							<div class="status-box inactive">
+								<span class="status-icon">⏳</span>
+								<p class="status-title">Next Order Starting Soon</p>
+								<p>The next order cycle for your weekly {kitchen.delivery_day_display} delivery will begin shortly.</p>
+							</div>
 						{/if}
 					{:else}
-						<p class="status-inactive">This kitchen doesn't have a weekly delivery schedule yet.</p>
-						{#if $auth.user?.id === kitchen.admin.id}
-							<a href="/kitchens/{kitchen.id}/schedule" class="btn btn-primary">Set Up Weekly Delivery</a>
-						{/if}
+						<div class="status-box schedule-needed">
+							<span class="status-icon">✏️</span>
+							<p class="status-title">Set a Schedule!</p>
+							<p>This kitchen needs a weekly delivery day to start creating group orders.</p>
+							{#if $auth.user?.id === kitchen.admin.id}
+								<a href="/kitchens/{kitchen.id}/schedule" class="btn btn-secondary">Set Up Delivery Schedule</a>
+							{/if}
+						</div>
 					{/if}
 				</div>
 			</div>
@@ -158,19 +155,21 @@
 			</div>
 		</div>
 
-		{#if showInviteModal}
+        {#if showInviteModal}
 			<div class="modal-backdrop" on:click={() => (showInviteModal = false)}>
 				<div class="modal-content" on:click|stopPropagation>
 					<h2>Invite Members to {kitchen.name}</h2>
 					<p>Share this link with your flatmates. It will expire in 48 hours.</p>
+
 					{#if isGeneratingLink}
 						<div class="link-box loading">Generating link...</div>
 					{:else}
 						<div class="link-box">
-							<input type="text" readonly value={inviteLink} />
-							<button on:click={copyLinkToClipboard} disabled={!inviteLink || inviteLink.includes('error')}>{copyButtonText}</button>
+							<input type="text" readonly bind:value={inviteLink} />
+							<button class="btn-copy" on:click={copyLinkToClipboard} disabled={!inviteLink || inviteLink.includes('error')}>{copyButtonText}</button>
 						</div>
 					{/if}
+
 					<button class="btn-close" on:click={() => (showInviteModal = false)}>Close</button>
 				</div>
 			</div>
@@ -181,7 +180,7 @@
 				<div class="modal-content" on:click|stopPropagation>
 					<h2>Leave {kitchen.name}?</h2>
 					<p>Are you sure? If you leave, you will need a new invitation to rejoin.</p>
-					{#if leaveError}<p class="error-message">{leaveError}</p>{/if}
+					{#if leaveError}<p class="error-text">{leaveError}</p>{/if}
 					<div class="modal-buttons">
 						<button class="btn btn-secondary" on:click={() => (showLeaveModal = false)} disabled={isLeaving}>Cancel</button>
 						<button class="btn btn-danger" on:click={leaveKitchen} disabled={isLeaving}>
@@ -191,75 +190,99 @@
 				</div>
 			</div>
 		{/if}
-	</div>
-{/if}
+	{/if}
+</div>
 
 <style>
-	.page-with-background {
-		background-size: cover;
-		background-position: center;
-		background-repeat: no-repeat;
-		min-height: 100vh;
-		width: 100%;
+	:root {
+		--brand-primary: #10B981; /* A vibrant green */
+		--brand-secondary: #3b82f6; /* A friendly blue */
+		--brand-danger: #ef4444; /* A soft red for danger actions */
+		--text-dark: #1a202c;
+		--text-light: #4a5568;
+		--bg-light: #f7fafc;
+		--border-color: #e2e8f0;
+		--font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 	}
+
+	.page-background {
+		background-color: var(--bg-light);
+		min-height: 100vh;
+		font-family: var(--font-family);
+	}
+
 	.page-container {
 		max-width: 1100px;
-		margin: 3rem auto;
-		padding: 1rem;
-		font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+		margin: 0 auto;
+		padding: 2rem;
 	}
+
 	.page-header {
 		text-align: center;
 		margin-bottom: 3rem;
 	}
-	.page-header h1 {
-		font-size: 2.5rem;
+
+	.back-link {
+		display: block;
+		margin-bottom: 1rem;
+		color: var(--text-light);
+		text-decoration: none;
+		font-weight: 500;
+	}
+
+	h1 {
+		font-size: 3rem;
 		font-weight: 800;
-		color: #1a202c;
+		color: var(--text-dark);
+		line-height: 1.1;
 	}
-	.page-header .kitchen-name {
-		color: #4f46e5;
-	}
-	.page-header .subtitle {
-		font-size: 1.1rem;
-		color: #4a5568;
+
+	.subtitle {
+		font-size: 1.15rem;
+		color: var(--text-light);
 		margin-top: 0.5rem;
 	}
-	.content-area {
+
+	.content-grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
 		gap: 2rem;
-		align-items: start;
+		align-items: flex-start;
 	}
+
 	.card {
 		background: white;
 		padding: 2rem;
 		border-radius: 16px;
-		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.07);
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+		border: 1px solid var(--border-color);
 	}
+	
 	.card h2 {
 		margin-top: 0;
 		font-size: 1.5rem;
-		border-bottom: 1px solid #f1f5f9;
+		border-bottom: 1px solid var(--border-color);
 		padding-bottom: 0.75rem;
-		margin-bottom: 1rem;
+		margin-bottom: 1.5rem;
 	}
+
+	/* Members Card Styles */
 	.member-list {
-		list-style-type: none;
-		padding-left: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
 	}
 	.member-item {
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
-		background-color: #f8fafc;
-		padding: 0.5rem 1rem;
+		gap: 1rem;
+		padding: 0.75rem;
 		border-radius: 8px;
-		margin-bottom: 0.5rem;
+		background-color: #f8fafc;
 	}
 	.avatar {
-		width: 36px;
-		height: 36px;
+		width: 40px;
+		height: 40px;
 		border-radius: 50%;
 		background-color: #e0e7ff;
 		display: flex;
@@ -276,63 +299,72 @@
 		object-fit: cover;
 	}
 	.member-name {
-		font-weight: 500;
+		font-weight: 600;
 	}
 	.admin-badge {
 		font-size: 0.75rem;
-		background: #fee2e2;
-		color: #991b1b;
-		padding: 0.15rem 0.5rem;
+		background: #e0e7ff;
+		color: #4338ca;
+		padding: 0.2rem 0.6rem;
 		border-radius: 99px;
-		font-weight: 600;
+		font-weight: 700;
 		margin-left: auto;
 	}
-	.status-active {
-		color: #166534;
-	}
-	.status-inactive {
-		color: #64748b;
-	}
-	.actions-footer {
-		text-align: center;
-		margin-top: 3rem;
-		padding-top: 2rem;
-		border-top: 1px solid #e5e7eb;
-	}
-    .settings-link {
-        color: #4f46e5;
-        text-decoration: none;
-        font-weight: 500;
-    }
 	.btn {
-		padding: 0.75rem 1.5rem;
+		width: 100%;
+		margin-top: 1.5rem;
+		padding: 0.75rem;
+		border: none;
 		border-radius: 8px;
 		font-weight: 600;
 		cursor: pointer;
-		border: none;
-		transition: background-color 0.2s;
-        text-decoration: none;
-        display: inline-block;
+		font-size: 1rem;
+		transition: all 0.2s;
 	}
-	.btn-primary {
-		background-color: #10b981;
-		color: white;
+	.btn-invite { background-color: #f1f5f9; color: var(--text-dark); }
+	.btn-invite:hover { background-color: #e2e8f0; }
+	.btn-primary { background-color: var(--brand-primary); color: white; text-align: center; text-decoration: none; display: block; }
+	.btn-secondary { background-color: var(--brand-secondary); color: white; }
+	.btn-danger { background-color: var(--brand-danger); color: white; }
+	
+	/* Order Card Styles */
+	.status-box {
+		text-align: center;
+		padding: 2rem 1rem;
+		border-radius: 12px;
 	}
-	.btn-secondary {
-		background-color: #e5e7eb;
-		color: #1f2937;
-		margin-top: 1rem;
+	.status-box .status-icon {
+		font-size: 2.5rem;
+		display: block;
+		margin-bottom: 1rem;
 	}
-	.btn-danger {
-		background-color: #ef4444;
-		color: white;
+	.status-box .status-title {
+		font-size: 1.25rem;
+		font-weight: 600;
+		color: var(--text-dark);
+		margin-bottom: 0.5rem;
 	}
+	.status-box p {
+		margin-bottom: 1.5rem;
+	}
+	.status-box.active { background-color: #f0fdf4; }
+	.status-box.inactive { background-color: #f1f5f9; }
+	.status-box.schedule-needed { background-color: #fffbeb; }
+
+	/* Footer Actions */
+	.actions-footer {
+		text-align: center;
+		margin-top: 4rem;
+		padding-top: 2rem;
+		border-top: 1px solid var(--border-color);
+	}
+	.settings-link { color: var(--text-light); text-decoration: none; font-weight: 500; }
+
+	/* --- MODAL STYLES (Previously Missing) --- */
 	.modal-backdrop {
 		position: fixed;
-		top: 0;
-		left: 0;
-		width: 100%;
-		height: 100%;
+		top: 0; left: 0;
+		width: 100%; height: 100%;
 		background-color: rgba(17, 24, 39, 0.6);
 		display: flex;
 		justify-content: center;
@@ -342,11 +374,13 @@
 	}
 	.modal-content {
 		background: white;
-		padding: 2rem;
-		border-radius: 12px;
+		padding: 2.5rem;
+		border-radius: 16px;
 		max-width: 500px;
 		width: 90%;
+		text-align: center;
 	}
+	.modal-content h2 { margin-top: 0; }
 	.modal-buttons {
 		display: flex;
 		justify-content: flex-end;
@@ -356,21 +390,40 @@
 	.link-box {
 		display: flex;
 		gap: 0.5rem;
+		margin-top: 1.5rem;
 	}
+    .link-box.loading {
+        justify-content: center;
+        color: var(--text-light);
+        font-style: italic;
+    }
 	.link-box input {
 		flex-grow: 1;
 		padding: 0.8rem;
-		border: 1px solid #d1d5db;
+		border: 1px solid var(--border-color);
 		border-radius: 8px;
+		background-color: var(--bg-light);
+		font-family: monospace;
+	}
+	.btn-copy {
+		padding: 0 1rem;
+		border: none;
+		background-color: var(--brand-secondary);
+		color: white;
+		border-radius: 8px;
+		font-weight: 600;
+		cursor: pointer;
 	}
 	.btn-close {
 		display: block;
-		margin: 1.5rem auto 0;
+		margin: 2rem auto 0;
 		background: none;
 		border: none;
-		color: #6b7280;
+		color: var(--text-light);
+		font-weight: 500;
+		cursor: pointer;
 	}
-	.error-message {
-		color: #b91c1c;
+	.error-text {
+		color: var(--brand-danger);
 	}
 </style>

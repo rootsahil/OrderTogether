@@ -1,30 +1,43 @@
 <script>
-	import { initializeAuthStore } from '$lib/authStore.js';
-	import Header from '$lib/components/Header.svelte';
+    import { initializeAuthStore } from '$lib/authStore.js';
+    import Sidebar from '$lib/components/Sidebar.svelte'; // We will create this next
+    import './global.css'; // We will create this next
 
-	/** @type {import('./$types').LayoutData} */
-	export let data;
+    /** @type {import('./$types').LayoutData} */
+    export let data;
 
-	// This is the key change. We take the session data loaded from the server
-	// and use it to initialize our client-side Svelte store.
-	// This ensures the store is in sync before any child page renders.
-	initializeAuthStore(data);
-
+    // Initialize our client-side auth store with data from the server
+    initializeAuthStore(data);
 </script>
 
-<nav>
-	<a href="/">Home</a>
-    <a href="/carts">Carts</a>
-	<a href="/recipe-recommender">Recipes</a>
-</nav>
-<Header />
+<div class="app-shell">
+    <Sidebar />
 
-<main class="app-content">
-	<slot />
-</main>
+    <main class="main-content">
+        <slot />
+    </main>
+</div>
 
 <style>
-	.app-content {
-		padding: 1rem;
-	}
+    .app-shell {
+        display: grid;
+        grid-template-columns: 280px 1fr; /* Sidebar width and main content */
+        height: 100vh;
+        background: #f8fafc; /* Fallback background */
+    }
+    .main-content {
+        overflow-y: auto; /* Allows content to scroll */
+        padding: 2rem 3rem;
+
+        /* The 'living' background - a subtle animation */
+        background: linear-gradient(-45deg, #eef2ff, #f0fdf4, #fffbeb, #fef2f2);
+        background-size: 400% 400%;
+        animation: gradient-flow 15s ease infinite;
+    }
+
+    @keyframes gradient-flow {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
 </style>

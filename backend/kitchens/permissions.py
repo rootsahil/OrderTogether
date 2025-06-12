@@ -1,5 +1,6 @@
 # kitchens/permissions.py
 from rest_framework import permissions
+from users.models import Profile
 
 class IsKitchenAdmin(permissions.BasePermission):
     """
@@ -13,7 +14,7 @@ class IsKitchenAdmin(permissions.BasePermission):
             request.user and
             request.user.is_authenticated and
             hasattr(request.user, 'profile') and
-            request.user.profile.role == 'KITCHEN_ADMIN'
+            request.user.profile.role == Profile.Role.KITCHEN_ADMIN
         )
 
 class IsKitchenMember(permissions.BasePermission):

@@ -1,8 +1,8 @@
 // src/lib/authStore.js
 import { writable } from 'svelte/store';
-import { goto } from '$app/navigation';
+import { goto, invalidateAll } from '$app/navigation';
 
-export const DJANGO_API_URL = 'http://localhost:8000';
+export const DJANGO_API_URL = 'http://127.0.0.1:8000';
 
 function getCookie(name) {
 	let cookieValue = null;
@@ -46,23 +46,26 @@ export function initializeAuthStore(sessionData) {
 // I've just copied them below for completeness.
 
 export async function loginUser(username, password) {
+	// 🚫 no TS types here ⬇
 	let currentCsrfToken;
-	const unsubscribe = auth.subscribe((value) => {
-		currentCsrfToken = value.csrfToken;
+
+	const unsubscribe = auth.subscribe((v) => {
+		currentCsrfToken = v.csrfToken;
 	});
 	unsubscribe();
 
-	if (!currentCsrfToken) {
-		currentCsrfToken = getCookie('csrftoken');
-	}
+	if (!currentCsrfToken) currentCsrfToken = getCookie('csrftoken');
 
 	if (!currentCsrfToken) {
 		console.error('CSRF token not available for login.');
-		return { success: false, error: 'A security token is missing. Please refresh the page and try again.' };
+		return {
+			success: false,
+			error: 'A security token is missing. Please refresh the page and try again.'
+		};
 	}
 
 	try {
-		const response = await fetch(`${DJANGO_API_URL}/api/auth/login/`, {
+		const res = await fetch(`${DJANGO_API_URL}/api/auth/login/`, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
@@ -72,72 +75,91 @@ export async function loginUser(username, password) {
 			credentials: 'include'
 		});
 
-		const data = await response.json();
+		const data = await res.json();
 
-		if (response.ok) {
-			auth.set({
-				isAuthenticated: true,
-				user: data.user,
-				isLoading: false,
-				csrfToken: getCookie('csrftoken')
-			});
-			goto('/');
-			return { success: true };
-		} else {
-			return { success: false, error: data.error || 'Login failed. Please check your credentials.' };
+		if (!res.ok) {
+			return {
+				success: false,
+				error: data.error || 'Login failed. Please check your credentials.'
+			};
 		}
-	} catch (error) {
-		console.error('Login request error:', error);
+
+		
+
+		/* 1️⃣ update the store */
+		auth.set({
+			isAuthenticated: true,
+			user: data.user,
+			isLoading: false,
+			csrfToken: getCookie('csrftoken')
+		});
+
+		/* 2️⃣ refresh every +load so parent() has fresh auth data */
+		await invalidateAll();
+
+		/* 3️⃣ navigate */
+		window.location.href = '/dashboard'
+
+		return { success: true };
+	} catch (err) {
+		console.error('Login request error:', err);
 		return { success: false, error: 'An unexpected error occurred during login.' };
 	}
 }
 
 export async function logoutUser() {
-	let currentCsrfToken;
-	const unsubscribe = auth.subscribe((value) => {
-		currentCsrfToken = value.csrfToken;
-	});
-	unsubscribe();
+    let currentCsrfToken;
+    const unsubscribe = auth.subscribe((value) => {
+        currentCsrfToken = value.csrfToken;
+    });
+    unsubscribe();
 
-	if (!currentCsrfToken) {
-		currentCsrfToken = getCookie('csrftoken');
-	}
+    if (!currentCsrfToken) {
+        currentCsrfToken = getCookie('csrftoken');
+    }
 
-	if (!currentCsrfToken) {
-		console.error('CSRF token not available for logout.');
-		return { success: false, error: 'A security token is missing for logout. Please refresh.' };
-	}
+    // If there's no token, we can't securely log out, but we can clear the client state.
+    if (!currentCsrfToken) {
+        auth.set(initialAuthState); // Reset to initial logged-out state
+        window.location.href = '/login'; // Force a hard reload
+        return { success: false, error: 'CSRF token not found, cleared client state.' };
+    }
 
-	try {
-		const response = await fetch(`${DJANGO_API_URL}/api/auth/logout/`, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				'X-CSRFToken': currentCsrfToken
-			},
-			credentials: 'include'
-		});
+    try {
+        const response = await fetch(`${DJANGO_API_URL}/api/auth/logout/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': currentCsrfToken
+            },
+            credentials: 'include'
+        });
 
-		auth.set({
-			isAuthenticated: false,
-			user: null,
-			isLoading: false,
-			csrfToken: getCookie('csrftoken')
-		});
+        // The logout on the server was successful, NOW we can clear the client state.
+        if (response.ok) {
+            auth.set(initialAuthState);
+            
+            // THIS IS THE FIX:
+            // Replace `goto('/login')` with a full page reload.
+            // This clears all cached data from the previous session.
+            window.location.href = '/login'; 
+            
+            return { success: true };
+        } else {
+            // If the server failed, log it but still clear the client and redirect.
+            console.error('Server-side logout failed.');
+            auth.set(initialAuthState);
+            window.location.href = '/login';
+            return { success: false, error: 'Server logout failed.' };
+        }
 
-		if (response.ok) {
-			goto('/login');
-			return { success: true };
-		} else {
-			const data = await response.json();
-			return { success: false, error: data.error || 'Logout failed on the server.' };
-		}
-	} catch (error) {
-		console.error('Logout request error:', error);
-		auth.set({ isAuthenticated: false, user: null, isLoading: false, csrfToken: getCookie('csrftoken') });
-		goto('/login');
-		return { success: false, error: 'An unexpected error occurred during logout.' };
-	}
+    } catch (error) {
+        console.error('Logout request error:', error);
+        // If there's a network error, still clear the client and redirect.
+        auth.set(initialAuthState);
+        window.location.href = '/login';
+        return { success: false, error: 'An unexpected network error occurred during logout.' };
+    }
 }
 
 

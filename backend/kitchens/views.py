@@ -3,7 +3,7 @@ from rest_framework import generics, views, status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from .models import Kitchen, KitchenInvitation
-from .serializers import KitchenSerializer, KitchenInvitationSerializer
+from .serializers import KitchenSerializer, KitchenInvitationSerializer, KitchenCreateSerializer
 from .permissions import IsKitchenAdmin, IsKitchenMember
 
 
@@ -11,14 +11,12 @@ from django.shortcuts import get_object_or_404
 from orders.models import Order
 
 class KitchenCreateAPIView(generics.CreateAPIView):
-    """ Endpoint for a Kitchen Admin to create a new Kitchen. """
     queryset = Kitchen.objects.all()
-    serializer_class = KitchenSerializer
+    serializer_class = KitchenCreateSerializer # <-- Use the new, simpler serializer
     permission_classes = [IsAuthenticated, IsKitchenAdmin]
 
     def perform_create(self, serializer):
         kitchen = serializer.save(admin=self.request.user)
-        # The admin is automatically a member of the kitchen they create.
         kitchen.members.add(self.request.user)
 
 class MyKitchensAPIView(generics.ListAPIView):
@@ -67,28 +65,22 @@ class KitchenCreateInviteView(generics.CreateAPIView):
     Only the admin of that kitchen can perform this action.
     """
     serializer_class = KitchenInvitationSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsKitchenAdmin] # We are using DRF's permission system
 
-    def create(self, request, *args, **kwargs):
-        kitchen_id = self.kwargs.get('pk') # Get the kitchen ID from the URL
-        try:
-            kitchen = Kitchen.objects.get(pk=kitchen_id)
-        except Kitchen.DoesNotExist:
-            return Response({"error": "Kitchen not found."}, status=status.HTTP_404_NOT_FOUND)
+    def perform_create(self, serializer):
+        # This is the correct way to handle creation in a CreateAPIView.
+        # It gets the kitchen from the URL, checks for permission, and saves.
+        kitchen_id = self.kwargs.get('pk')
+        kitchen = get_object_or_404(Kitchen, pk=kitchen_id)
 
-        # Permission check: is the person making this request the admin of this kitchen?
-        if kitchen.admin != request.user:
-            return Response({"error": "You do not have permission to create invites for this kitchen."}, status=status.HTTP_403_FORBIDDEN)
+        # Explicit permission check for safety
+        if kitchen.admin != self.request.user:
+            # We'll use DRF's standard exception for this
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("You do not have permission to create invites for this kitchen.")
 
-        # Create the new invitation instance
-        invitation = KitchenInvitation.objects.create(
-            kitchen=kitchen,
-            created_by=request.user
-        )
-        
-        # Serialize the instance to get the full link in the response
-        serializer = self.get_serializer(invitation)
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
+        # Save the new invitation, associating it with the kitchen and creator
+        serializer.save(kitchen=kitchen, created_by=self.request.user)
 
 
 
