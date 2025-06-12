@@ -1,7 +1,7 @@
 <script>
-    import { initializeAuthStore } from '$lib/authStore.js';
-    import Sidebar from '$lib/components/Sidebar.svelte'; // We will create this next
-    import './global.css'; // We will create this next
+    import { initializeAuthStore } from "$lib/authStore.js";
+    import Sidebar from "$lib/components/Sidebar.svelte";
+    import "./global.css";
 
     /** @type {import('./$types').LayoutData} */
     export let data;
@@ -11,7 +11,13 @@
 </script>
 
 <div class="app-shell">
-    <Sidebar />
+    <!-- <Sidebar /> -->
+    <nav>
+        <a href="/">Home</a>
+        <a href="/catalogue">Products</a>
+        <a href="/carts">Carts</a>
+        <a href="/recipe-recommender">Recipes</a>
+    </nav>
 
     <main class="main-content">
         <slot />
@@ -36,8 +42,14 @@
     }
 
     @keyframes gradient-flow {
-        0% { background-position: 0% 50%; }
-        50% { background-position: 100% 50%; }
-        100% { background-position: 0% 50%; }
+        0% {
+            background-position: 0% 50%;
+        }
+        50% {
+            background-position: 100% 50%;
+        }
+        100% {
+            background-position: 0% 50%;
+        }
     }
 </style>
