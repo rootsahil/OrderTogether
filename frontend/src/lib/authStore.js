@@ -121,7 +121,7 @@ export async function logoutUser() {
         });
 
         if (response.ok) {
-            goto('/login');
+            goto('/landing');
             return { success: true };
         } else {
             const data = await response.json();
@@ -130,7 +130,7 @@ export async function logoutUser() {
     } catch (error) {
         console.error('Logout request error:', error);
         auth.set({ isAuthenticated: false, user: null, isLoading: false, csrfToken: getCookie('csrftoken') });
-        goto('/login');
+        goto('/');
         return { success: false, error: 'An unexpected error occurred during logout.' };
     }
 }

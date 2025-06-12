@@ -44,6 +44,7 @@ from group_carts.views import (
 from users.views import (
     UserRegistrationView, 
     UserLoginView,
+    UserLogoutView,
 )
 
 from django.contrib import admin
@@ -54,6 +55,7 @@ urlpatterns = [
     path('users/search/', UserByNameAPI.as_view(), name='user-search'),
     path('users/register/', UserRegistrationView.as_view(), name='user-register'),
     path('users/login/', UserLoginView.as_view(), name='user-login'),
+    path('users/logout/', UserLogoutView.as_view(), name='user-logout'),  # <-- add this line
 
     path('products/', ProductListAPI.as_view(), name='product-list'),
     path('products/<uuid:pk>/', ProductDetailAPI.as_view(), name='product-detail'),
@@ -64,8 +66,9 @@ urlpatterns = [
     path('baskets/<uuid:pk>/items', BasketItemsByBasketAPI.as_view(), name="items-by-basket"),
     path('basket-items/<uuid:pk>/', BasketItemDetailAPI.as_view(), name='basketitem-detail'),
 
-    path('shared-carts/', SharedCartListCreateAPI.as_view(), name='sharedcart-list'),
     path('products/categories/', ProductCategoryListAPI.as_view(), name='product-categories'),
+    
+    path('shared-carts/', SharedCartListCreateAPI.as_view(), name='sharedcart-list'),
     path('shared-carts/<uuid:pk>/items', SharedCartBasketItemsAPI.as_view(), name='sharedcart-basketitems'),
     path('shared-carts/<uuid:pk>/', SharedCartDetailAPI.as_view(), name='sharedcart-detail'),
     path('shared-cart/<uuid:pk>/items/', SharedCartBasketItemsAPI.as_view(), name='shared-cart-basket-items-api'),
