@@ -46,7 +46,7 @@ from django.contrib import admin
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/auth/', include('users.urls')),  # Include user-related URLs
-    path('kitchen/', include('kitchen.urls')),  # Include kitchen-related URLs
+    path('kitchens/', include('kitchen.urls')),  # Include kitchen-related URLs
 
     path('users/search/', UserByNameAPI.as_view(), name='user-search'),
 

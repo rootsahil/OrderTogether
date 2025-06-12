@@ -1,4 +1,4 @@
-import { DJANGO_API_URL } from '$lib/authStore.js';
+import { baseURL } from '$lib/constants';
 import { redirect } from '@sveltejs/kit';
 
 /** @type {import('./$types').PageServerLoad} */
@@ -18,7 +18,7 @@ export async function load({ fetch, parent, request }) {
 	if (user.role === 'KITCHEN_ADMIN') {
 		// Fetch the list of kitchens this admin manages.
 		// Note: You must create this API endpoint in your Django backend!
-		const response = await fetch(`${DJANGO_API_URL}/kitchen/managed/`, {
+		const response = await fetch(`${baseURL}/kitchen/managed/`, {
 			headers: { 'Cookie': request.headers.get('Cookie') || '' }
 		});
 
@@ -35,7 +35,7 @@ export async function load({ fetch, parent, request }) {
 	if (user.role === 'KITCHEN_MEMBER') {
 		// Check which kitchen this member belongs to.
 		// Note: You must create this API endpoint in your Django backend!
-		const response = await fetch(`${DJANGO_API_URL}/kitchen/member-of/`, {
+		const response = await fetch(`${baseURL}/kitchen/member-of/`, {
 			headers: { 'Cookie': request.headers.get('Cookie') || '' }
 		});
 

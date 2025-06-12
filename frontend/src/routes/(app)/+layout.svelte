@@ -14,7 +14,6 @@
 		<a href="/carts">Carts</a>
 		<a href="/recipe-recommender">Recipes</a>
 	</div>
-	<button onclick={logoutUser} style="margin-left: auto;">Logout</button>
 </nav>
 
 {@render children()}
