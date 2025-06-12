@@ -57,7 +57,7 @@ export async function loginUser(username, password) {
     }
 
     try {
-        const response = await fetch(`${baseURL}/api/auth/login/`, {
+        const response = await fetch(`${baseURL}/users/login/`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -104,7 +104,7 @@ export async function logoutUser() {
     }
 
     try {
-        const response = await fetch(`${baseURL}/api/auth/logout/`, {
+        const response = await fetch(`${baseURL}/users/logout/`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -153,7 +153,7 @@ export async function registerUser(username, email, password, password2, role) {
     }
 
     try {
-        const response = await fetch(`${baseURL}/api/auth/register/`, {
+        const response = await fetch(`${baseURL}/users/register/`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
