@@ -1,28 +1,27 @@
 <script>
     import { initializeAuthStore } from "$lib/authStore.js";
     import Sidebar from "$lib/components/Sidebar.svelte";
-    import "./global.css";
-
-    /** @type {import('./$types').LayoutData} */
-    export let data;
+    import "../styles.css";
+    let { data, children } = $props();
 
     // Initialize our client-side auth store with data from the server
     initializeAuthStore(data);
 </script>
 
-<div class="app-shell">
-    <!-- <Sidebar /> -->
-    <nav>
-        <a href="/">Home</a>
-        <a href="/catalogue">Products</a>
-        <a href="/carts">Carts</a>
-        <a href="/recipe-recommender">Recipes</a>
-    </nav>
+<!-- <div class="app-shell">
+    <Sidebar />
 
     <main class="main-content">
         <slot />
     </main>
-</div>
+</div> -->
+
+<nav>
+    <a href="/">Home</a>
+    <a href="/catalogue">Products</a>
+    <a href="/carts">Carts</a>
+    <a href="/recipe-recommender">Recipes</a>
+</nav>
 
 <style>
     .app-shell {
@@ -53,3 +52,5 @@
         }
     }
 </style>
+
+{@render children()}
