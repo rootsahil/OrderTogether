@@ -2,10 +2,7 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from .models import Kitchen, KitchenInvitation
-# This will import the Order model from the 'orders' app, which we will create next.
-# It's okay that it doesn't exist yet, as we aren't running the server.
-from orders.models import Order
-from users.models import Profile
+from group_carts.models import SharedCart
 
 User = get_user_model()
 
@@ -53,7 +50,7 @@ class KitchenSerializer(serializers.ModelSerializer):
         }
 
     def get_active_order(self, kitchen_obj):
-        active_order = Order.objects.filter(kitchen=kitchen_obj, is_active=True).first()
+        active_order = SharedCart.objects.filter(kitchen=kitchen_obj, is_active=True).first()
         if active_order:
             return {
                 'id': active_order.id,
