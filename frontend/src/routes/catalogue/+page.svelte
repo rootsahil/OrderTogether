@@ -811,18 +811,27 @@ function applyDiscountsToCartItems(cartItems) {
           <div class="p-6">
             <!-- Product Header with Better Spacing -->
             <div class="mb-6">
-              <div class="flex items-start justify-between mb-3">
+              <div class="flex justify-between items-start mb-3">
+                <!-- Left: Name and unit -->
                 <div class="flex-1 pr-4">
                   <h3 class="text-xl font-bold text-gray-900 leading-tight">
                     {product.base_name}
                   </h3>
-                  <!-- Made unit quantity more prominent -->
-                  <p class="text-base font-medium text-gray-600 mt-2">
+                  <p class="text-lg font-semibold text-gray-600 mt-1">
                     {product.unit_quantity}{product.unit_label}
                   </p>
                 </div>
-                <div class="text-2xl font-bold text-gray-900 flex-shrink-0">
-                  £{product.base_price}
+              
+                <!-- Right: Price and optional subtotal -->
+                <div class="text-right">
+                  <div class="text-2xl font-bold text-gray-900">
+                    £{product.base_price}
+                  </div>
+                  {#if quantities[product.id] > 0}
+                    <div class="text-lg text-gray-900 mt-1">
+                      Subtotal: £{(product.base_price * quantities[product.id]).toFixed(2)}
+                    </div>
+                  {/if}
                 </div>
               </div>
             </div>
@@ -881,17 +890,6 @@ function applyDiscountsToCartItems(cartItems) {
                   </svg>
                 </button>
               </div>
-
-              <!-- Total cost and group buy option together -->
-              {#if quantities[product.id] > 0}
-                <div class="text-right space-y-2">
-                  <div>
-                    <span class="text-base font-medium text-gray-700">
-                      Total: £{(product.base_price * quantities[product.id]).toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-              {/if}
             </div>
             
             <!-- Group Participants Section -->
