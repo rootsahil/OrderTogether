@@ -11,10 +11,13 @@ from decimal import Decimal
 
 from .models import SharedCart, SharedCartItem, BasketItem, IndividualBasket, Product
 from .serializers import SharedCartSerializer, BasketItemSerializer, BasketSerializer, ProductSerializer, SharedCartItemSerializer, UserSerializer
-from group_carts.utils2 import (get_suggestion_on_quantity_increase, get_suggestions_and_breakdown)
+from .utils2 import (
+    get_suggestion_on_quantity_increase, 
+    get_suggestions_and_breakdown
+)
 
 # Import our utils
-from group_carts.utils import (
+from .utils import (
     get_grouped_buy_suggestions_for_user ,
     rebuild_shared_items_for_base,
     get_checkout_lines_for_shared_cart
