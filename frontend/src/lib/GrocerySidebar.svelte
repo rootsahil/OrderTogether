@@ -50,6 +50,24 @@
     return item.unit_price * item.quantity;
   }
 
+  function formatUnit(qty, label) {
+    const n = Number(qty);
+    if (label === 'kg') {
+      if (n < 1) {
+        const g = Math.round(n * 1000);
+        return `${g} g`;
+      } else {
+        // round to nearest whole
+        return `${Math.round(n)} kg`;
+      }
+    }
+    if (label === 'pc') {
+      return `${Math.round(n)} pc`;
+    }
+    // fallback, if you add 'g' as a unit_label later, it'll just show decimals
+    return `${n} ${label}`;
+  }
+
   function getFinalItemPrice(item) {
     // Calculates the final price for an item based on the pricing hierarchy:
     // 1. Shared Price (if applicable)
@@ -247,7 +265,7 @@
                           {item.product.base_name}
                         </h4>
                         <p class="text-xs text-gray-500 mb-1">
-                          {item.product.unit_quantity}{item.product.unit_label}
+                          {formatUnit(item.product.unit_quantity, item.product.unit_label)}
                         </p>
                       </div>
                       {#if isShared(item)}
@@ -471,7 +489,7 @@
                             <div>
                               <h4 class="font-medium text-gray-900 text-sm">{item.product.base_name}</h4>
                               <p class="text-xs text-gray-500 mb-1">
-                                {item.product.unit_quantity}{item.product.unit_label === 'kg' ? 'g' : item.product.unit_label}
+                                {formatUnit(item.product.unit_quantity, item.product.unit_label)}
                               </p>
                             </div>
                             {#if isShared(item)}

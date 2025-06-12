@@ -30,6 +30,24 @@
 
   let categories = [];
 
+  function formatUnit(qty, label) {
+    const n = Number(qty);
+    if (label === 'kg') {
+      if (n < 1) {
+        const g = Math.round(n * 1000);
+        return `${g} g`;
+      } else {
+        // round to nearest whole
+        return `${Math.round(n)} kg`;
+      }
+    }
+    if (label === 'pc') {
+      return `${Math.round(n)} pc`;
+    }
+    // fallback, if you add 'g' as a unit_label later, it'll just show decimals
+    return `${n} ${label}`;
+  }
+
   async function searchUsers(name) {
     const res = await fetch(`${baseURL}/users/search/?name=${name}`);
     const data = await res.json();
@@ -836,7 +854,7 @@ function applyDiscountsToCartItems(cartItems) {
                     {product.base_name}
                   </h3>
                   <p class="text-lg font-semibold text-gray-600 mt-1">
-                    {product.unit_quantity}{product.unit_label}
+                    {formatUnit(product.unit_quantity, product.unit_label)}
                   </p>
                 </div>
               
