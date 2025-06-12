@@ -824,7 +824,7 @@ function applyDiscountsToCartItems(cartItems) {
             <img
               src={product.image_url || "https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&h=200&fit=crop"}
               alt={product.base_name}
-              class="w-full h-48 object-cover"
+              class="w-full h-48 object-contain"
             />
       
             <!-- category badge top-left -->
@@ -834,11 +834,11 @@ function applyDiscountsToCartItems(cartItems) {
       
             <!-- SINGLE badge top-right -->
             {#if isShared}
-              <div class="absolute top-3 right-3 bg-gradient-to-r from-violet-500 to-purple-600 text-white px-3 py-1 rounded-full text-s font-bold shadow-lg">
+              <div class="absolute top-3 right-3 bg-gradient-to-r from-violet-500 to-purple-600 text-white px-3 py-1 rounded-full text-sm font-bold shadow-lg">
                 GROUP BUY
               </div>
             {:else if product.offer}
-              <div class="absolute top-3 right-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-3 py-1 rounded-full text-s font-bold shadow-lg">
+              <div class="absolute top-3 right-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-3 py-1 rounded-full text-sm font-bold shadow-lg">
                 OFFER: {product.offer}
               </div>
             {/if}
