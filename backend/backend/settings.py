@@ -118,8 +118,15 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",    # or whatever port your frontend is on
 ]
 
+CORS_ALLOW_CREDENTIALS = True
 
-CORS_ALLOW_ALL_ORIGINS = True  # 🔥 Development only! Not for production
+CORS_ALLOW_HEADERS = [
+    "content-type",
+    "x-csrftoken",
+    "authorization",
+]
+
+# CORS_ALLOW_ALL_ORIGINS = True  # 🔥 Development only! Not for production
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators

@@ -9,6 +9,11 @@ class UserRegistrationSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True)
     role = serializers.ChoiceField(choices=Profile.Role.choices, default=Profile.Role.KITCHEN_MEMBER)
 
+    def validate_username(self, value):
+        if User.objects.filter(username=value).exists():
+            raise serializers.ValidationError("A user with that username already exists.")
+        return value
+
     def create(self, validated_data):
         username = validated_data['username']
         password = validated_data['password']
@@ -19,3 +24,10 @@ class UserRegistrationSerializer(serializers.Serializer):
         profile.role = role
         profile.save()
         return profile
+
+    def to_representation(self, instance):
+        # instance is a Profile
+        return {
+            "username": instance.user.username,
+            "role": instance.role,
+        }

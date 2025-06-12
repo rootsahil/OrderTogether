@@ -5,6 +5,8 @@ from .models import Profile
 
 # JWT imports
 from rest_framework_simplejwt.views import TokenObtainPairView
+from django.http import JsonResponse
+from django.views.decorators.csrf import ensure_csrf_cookie
 
 class UserRegistrationView(generics.CreateAPIView):
     queryset = Profile.objects.all()

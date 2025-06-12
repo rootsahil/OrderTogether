@@ -43,7 +43,7 @@ from group_carts.views import (
 
 from users.views import (
     UserRegistrationView, 
-    UserLoginView
+    UserLoginView,
 )
 
 from django.contrib import admin
