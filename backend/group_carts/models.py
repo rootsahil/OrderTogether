@@ -42,7 +42,7 @@ class Product(models.Model):
         ("Greens", "Greens"),
         ("Fruits", "Fruits"),
         ("Sauces", "Sauces"),
-        ("Miscellaneous", "Miscellaneous"),
+        ("Others", "Others"),
     ]
 
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='Miscellaneous')

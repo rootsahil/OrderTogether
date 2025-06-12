@@ -790,48 +790,41 @@ function applyDiscountsToCartItems(cartItems) {
       >
       {#each filteredProducts as product (product.id)}
         {@const participants = getParticipantsWithProduct(product.id)}
+        {@const item = findItem(product.id)}
+        {@const isShared = Boolean(item && suggestionsBreakdown[String(item.id)])}
 
         <div
-          class="bg-white rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden {product.offer
-            ? 'ring-4 ring-green-400'
-            : ''}"
+          class="bg-white rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden
+            {isShared
+              ? 'ring-4 ring-violet-500'
+              : product.offer
+                ? 'ring-4 ring-green-400'
+                : ''}"
         >
-          {#if product.offer}
-            <div class="relative">
-              <img
-                src={product.image_url ||
-                  "https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&h=200&fit=crop"}
-                alt={product.base_name}
-                class="w-full h-48 object-cover"
-              />
-              <div
-                class="absolute top-3 left-3 bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm font-medium shadow-lg"
-              >
-                {product.category}
-              </div>
-              <div
-                class="absolute top-3 right-3 {getOfferBadgeColor(
-                  product.offer,
-                )} text-white px-3 py-1 rounded-full text-s font-bold shadow-lg"
-              >
-                {product.offer}
-              </div>
+          <div class="relative">
+            <!-- product image -->
+            <img
+              src={product.image_url || "https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&h=200&fit=crop"}
+              alt={product.base_name}
+              class="w-full h-48 object-cover"
+            />
+      
+            <!-- category badge top-left -->
+            <div class="absolute top-3 left-3 bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm font-medium shadow-lg">
+              {product.category}
             </div>
-          {:else}
-            <div class="relative">
-              <img
-                src={product.image_url ||
-                  "https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&h=200&fit=crop"}
-                alt={product.base_name}
-                class="w-full h-48 object-cover"
-              />
-              <div
-                class="absolute top-3 left-3 bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm font-medium shadow-lg"
-              >
-                {product.category}
+      
+            <!-- SINGLE badge top-right -->
+            {#if isShared}
+              <div class="absolute top-3 right-3 bg-gradient-to-r from-violet-500 to-purple-600 text-white px-3 py-1 rounded-full text-s font-bold shadow-lg">
+                GROUP BUY
               </div>
-            </div>
-          {/if}
+            {:else if product.offer}
+              <div class="absolute top-3 right-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-3 py-1 rounded-full text-s font-bold shadow-lg">
+                OFFER: {product.offer}
+              </div>
+            {/if}
+          </div>
 
           <div class="p-6">
             <!-- Product Header with Better Spacing -->
