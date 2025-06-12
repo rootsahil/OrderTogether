@@ -8,13 +8,16 @@
     initializeAuthStore(data);
 </script>
 
-<!-- <div class="app-shell">
+<div class="app-shell">
     <Sidebar />
 
     <main class="main-content">
-        <slot />
+        <!-- Render the children passed to this layout -->
+        {#if children}
+            {@render children()}
+        {/if}
     </main>
-</div> -->
+</div>
 
 <nav>
     <a href="/">Home</a>
@@ -52,5 +55,3 @@
         }
     }
 </style>
-
-{@render children()}

@@ -21,6 +21,9 @@
             <a href="/orders" class:active={isActive('/orders')}>
                 <span>🛍️</span> My Orders
             </a>
+            <a href="/catalogue" class:active={isActive('/catalogue')}>
+                <span>🛒</span> Products
+            </a>
             <a href="/recipe-recommender" class:active={isActive('/recipe-recommender')}>
                 <span>🍳</span> Recipes
             </a>
