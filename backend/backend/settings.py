@@ -55,9 +55,10 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'group_carts',
     'rest_framework',
-
+    'group_carts',
+    'users',
+    'kitchens',
 ]
 
 MIDDLEWARE = [
@@ -114,11 +115,55 @@ DATABASES = {
 
 CORS_ALLOWED_ORIGINS = [
     "https://drp54.vercel.app", # production URL
-    "http://localhost:5173",    # or whatever port your frontend is on
+    "http://localhost:4173",    # or whatever port your frontend is on
+    "http://127.0.0.1:4173",
+    'http://localhost:5173',
+    'http://127.0.0.1:5173', # Good to have both
+    'http://localhost:5174',
+    "http://127.0.0.1:5174",
+
+]
+
+CORS_ALLOW_CREDENTIALS = True
+
+CORS_ALLOW_HEADERS = [
+    'accept',
+    'accept-encoding',
+    'authorization',
+    'content-type',
+    'dnt',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
+    'x-requested-with',
+]
+
+CORS_ALLOW_ALL_ORIGINS = False  # 🔥 Development only! Not for production
+
+CSRF_TRUSTED_ORIGINS = [
+    'http://localhost:4173',
+    'http://127.0.0.1:4173', # Good to have both
+    'http://localhost:5173',
+    'http://127.0.0.1:5173', # Good to have both
+    "http://127.0.0.1:5174",
 ]
 
 
-CORS_ALLOW_ALL_ORIGINS = True  # 🔥 Development only! Not for production
+if IS_HEROKU_APP:
+    # --- Production Settings ---
+    # In production, cookies must be secure and can be sent cross-site.
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_SAMESITE = 'None'
+    CSRF_COOKIE_SAMESITE = 'None'
+else:
+    # --- Development Settings ---
+    # In development (HTTP), cookies cannot be marked as Secure.
+    # 'Lax' is a safe default for development.
+    SESSION_COOKIE_SAMESITE = 'Lax'
+    CSRF_COOKIE_SAMESITE = 'Lax'
+    SESSION_COOKIE_SECURE = False
+    CSRF_COOKIE_SECURE = False
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
@@ -145,6 +190,7 @@ AUTH_PASSWORD_VALIDATORS = [
 LANGUAGE_CODE = 'en-us'
 
 TIME_ZONE = 'UTC'
+TIME_ZONE = 'Europe/London'
 
 USE_I18N = True
 
@@ -162,6 +208,11 @@ STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# Change it to be conditional
 import django_heroku
-django_heroku.settings(locals())
+if IS_HEROKU_APP:
+    django_heroku.settings(locals())
 
+
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'

@@ -38,10 +38,16 @@ from group_carts.views import (
     SharedCartListAPI,
     ProductDetailAPI,
     ProductListAPI,
+    ProductCategoryListAPI,
+    ProductSuggestionCheckAPI
 )
 from django.contrib import admin
+from django.urls import path, include
+from django.conf import settings
+from django.conf.urls.static import static
 
 urlpatterns = [
+    # 1. The Django Admin site
     path('admin/', admin.site.urls),
     path('users/search/', UserByNameAPI.as_view(), name='user-search'),
 
@@ -65,4 +71,13 @@ urlpatterns = [
     path('shared-carts/<uuid:cart_id>/volunteers/remove/', RemovePickupVolunteerAPI.as_view(), name='remove-pickup-volunteer'),
     path('shared-carts/<uuid:pk>/shared-items/', SharedCartItemsListAPI.as_view(), name='sharedcart-items'),
     path('shared-carts/<uuid:pk>/simulate-rebuild/', SimulateRebuildSharedItemsAPI.as_view(), name='sharedcart-simulate-rebuild'),
+    path('products/categories/', ProductCategoryListAPI.as_view(), name='product-categories'),
+    path('suggestions/check-on-update/', ProductSuggestionCheckAPI.as_view(), name='check-product-suggestion'),
+
+    path('api/auth/', include('users.urls')),
+    path('api/kitchens/', include('kitchens.urls')),
+    # path('api/', include('orders.urls')),
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -35,21 +35,30 @@ class Product(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     base_name = models.CharField(max_length=200)
-    unit_quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)], blank=False, null=False, default=1)
+    unit_quantity = models.DecimalField(
+        max_digits=6,                # total digits, adjust as needed
+        decimal_places=3,            # e.g. 0.001 precision
+        validators=[MinValueValidator(Decimal('0.001'))],
+        blank=False, null=False,
+        default=Decimal('1.000')
+     )
     CATEGORY_CHOICES = [
-        ("Dairy", "Dairy"),
-        ("Poultry", "Poultry"),
-        ("Greens", "Greens"),
-        ("Fruits", "Fruits"),
-        ("Sauces", "Sauces"),
-        ("Miscellaneous", "Miscellaneous"),
+        ("Others", "Others"),
+        ("Fruit & Veg", "Fruit & Veg"),
+        ("Meat & Fish", "Meat & Fish"),
+        ("Dairy & Eggs", "Dairy & Eggs"),
+        ("Bakery", "Bakery"),
+        ("Snacks", "Snacks"),
+        ("Drinks", "Drinks"),
     ]
 
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='Miscellaneous')
 
     OFFER_CHOICES = [
-        ("4 for 3", "4 for 3"),
-        ("3 for 2", "3 for 2"),
+        ("2 for £6", "2 for 6"),
+        ("4 for £3", "4 for 3"),
+        ("3 for £2", "3 for 2"),
+
     ]
     offer = models.CharField(max_length=20, choices=OFFER_CHOICES, blank=True, null=True)
     UNIT_CHOICES = [

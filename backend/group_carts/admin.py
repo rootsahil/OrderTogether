@@ -6,7 +6,7 @@ from .models import (
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ('base_name', 'base_price', 'unit_label', 'is_active')
+    list_display = ('base_name', 'base_price', 'unit_label', 'is_active', 'category', 'offer')
     list_filter = ('is_active', 'created_at')
     search_fields = ('title',)
     list_editable = ('is_active',)

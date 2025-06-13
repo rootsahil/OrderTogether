@@ -1,12 +1,57 @@
-<script lang="ts">
-	import '../styles.css';
-	let { children } = $props();
+<script>
+    import { initializeAuthStore } from "$lib/authStore.js";
+    import Sidebar from "$lib/components/Sidebar.svelte";
+    import "../styles.css";
+    let { data, children } = $props();
+
+    // Initialize our client-side auth store with data from the server
+    initializeAuthStore(data);
 </script>
 
+<div class="app-shell">
+    <Sidebar />
+
+    <main class="main-content">
+        <!-- Render the children passed to this layout -->
+        {#if children}
+            {@render children()}
+        {/if}
+    </main>
+</div>
+
 <nav>
-	<a href="/">Home</a>
+    <a href="/">Home</a>
+    <a href="/catalogue">Products</a>
     <a href="/carts">Carts</a>
-	<a href="/recipe-recommender">Recipes</a>
+    <a href="/recipe-recommender">Recipes</a>
 </nav>
 
-{@render children()}
+<style>
+    .app-shell {
+        display: grid;
+        grid-template-columns: 280px 1fr; /* Sidebar width and main content */
+        height: 100vh;
+        background: #f8fafc; /* Fallback background */
+    }
+    .main-content {
+        overflow-y: auto; /* Allows content to scroll */
+        padding: 2rem 3rem;
+
+        /* The 'living' background - a subtle animation */
+        background: linear-gradient(-45deg, #eef2ff, #f0fdf4, #fffbeb, #fef2f2);
+        background-size: 400% 400%;
+        animation: gradient-flow 15s ease infinite;
+    }
+
+    @keyframes gradient-flow {
+        0% {
+            background-position: 0% 50%;
+        }
+        50% {
+            background-position: 100% 50%;
+        }
+        100% {
+            background-position: 0% 50%;
+        }
+    }
+</style>

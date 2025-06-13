@@ -6,13 +6,17 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from django.contrib.auth import get_user_model
-from decimal import Decimal
+
 
 from .models import SharedCart, SharedCartItem, BasketItem, IndividualBasket, Product
 from .serializers import SharedCartSerializer, BasketItemSerializer, BasketSerializer, ProductSerializer, SharedCartItemSerializer, UserSerializer
+from .utils2 import (
+    get_suggestion_on_quantity_increase, 
+    get_suggestions_and_breakdown
+)
 
 # Import our utils
-from group_carts.utils import (
+from .utils import (
     get_grouped_buy_suggestions_for_user ,
     rebuild_shared_items_for_base,
     get_checkout_lines_for_shared_cart
@@ -52,7 +56,6 @@ class BasketItemListCreateAPI(generics.ListCreateAPIView):
 
     def get_queryset(self):
         # only items for this basket
-        print("HERE query ")
         return BasketItem.objects.filter(basket_id=self.kwargs['pk'])
 
     # def perform_create(self, serializer):
@@ -138,6 +141,35 @@ class SharedCartSuggestionsAPI(APIView):
         #     return format(v, 'f') if isinstance(v, Decimal) else v
     
         return Response(suggestions)
+    
+class ProductSuggestionCheckAPI(APIView):
+    """
+    An API view to check for a grouped-buy suggestion when a product's
+    quantity is updated.
+
+    This endpoint expects a POST request with a JSON body containing:
+    - "product_id": The ID of the product that was updated.
+    - "basket_id": The ID of the user's basket.
+    """
+    def post(self, request, *args, **kwargs):
+        cart_id = request.data.get('cart_id')
+
+        if not cart_id:
+            return Response(
+                {'error': 'product_id and basket_id are required in the request body.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Call the utility function with the provided IDs
+        suggestion = get_suggestions_and_breakdown(
+            shared_cart_id=cart_id
+        )
+
+        # The utility function returns a suggestion dict or None.
+        # We return the suggestion dict or an empty one for consistency.
+        response_data = suggestion if suggestion else {}
+        
+        return Response(response_data, status=status.HTTP_200_OK)
     
 class SharedCartRebuildAPI(APIView):
     """
@@ -351,3 +383,21 @@ class SharedCartBasketItemsAPI(APIView):
         
         serializer = BasketItemSerializer(basket_items, many=True)
         return Response(serializer.data)
+    
+    # views.py
+
+
+class ProductCategoryListAPI(APIView):
+    """
+    GET /products/categories/
+    
+    Returns a list of all available product categories.
+    """
+    def get(self, request, *args, **kwargs):
+        # Get the category choices defined in the Product model
+        categories = Product.CATEGORY_CHOICES
+        
+        # Extract the value (e.g., "Dairy", "Poultry") from each choice tuple
+        category_list = [category[0] for category in categories]
+        
+        return Response(category_list)
