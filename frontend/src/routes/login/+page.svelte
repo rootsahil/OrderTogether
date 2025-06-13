@@ -103,6 +103,11 @@
 
 <style>
     /* Base styles */
+    h1 {
+        margin-top: 0;
+        margin-bottom: 1.5rem;
+        color: #333;
+    }
     .login-page-container {
         display: flex;
         justify-content: center;
@@ -115,13 +120,8 @@
         border-radius: 12px;
         box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
         width: 100%;
-        max-width: 400px;
+        max-width: 450px;
         text-align: center;
-    }
-    h1 {
-        margin-top: 0;
-        margin-bottom: 1.5rem;
-        color: #333;
     }
 
     /* Role Toggle Styles */
@@ -131,9 +131,10 @@
         border-radius: 8px;
         padding: 4px;
         margin-bottom: 1.5rem;
+        width: 100%; /* Make toggle fill the card width */
     }
     .role-button {
-        flex: 1;
+        flex: 1 1 0;
         padding: 0.75rem 0;
         border: none;
         background-color: transparent;
@@ -147,6 +148,7 @@
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
+        white-space: normal;
     }
     .role-icon {
         font-size: 1.2rem;
