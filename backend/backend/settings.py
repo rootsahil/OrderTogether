@@ -97,13 +97,13 @@ WSGI_APPLICATION = 'backend.wsgi.application'
 
 
 # Supabase
-DATABASES = {
-    "default": env.db_url(
-        "SUPABASE_URL",
-        default="sqlite:///" + str(BASE_DIR / "db.sqlite3"), # fallback option
-        engine="django.db.backends.postgresql"
-    )
-}
+# DATABASES = {
+#     "default": env.db_url(
+#         "SUPABASE_URL",
+#         default="sqlite:///" + str(BASE_DIR / "db.sqlite3"), # fallback option
+#         engine="django.db.backends.postgresql"
+#     )
+# }
 
 # Local SQLite
 # DATABASES = {
@@ -140,6 +140,7 @@ CORS_ALLOW_HEADERS = [
 CORS_ALLOW_ALL_ORIGINS = False  # 🔥 Development only! Not for production
 
 CSRF_TRUSTED_ORIGINS = [
+    'https://drp54.vercel.app', # production URL
     'http://localhost:4173',
     'http://127.0.0.1:4173', # Good to have both
     'http://localhost:5173',
@@ -150,6 +151,13 @@ CSRF_TRUSTED_ORIGINS = [
 
 if IS_HEROKU_APP:
     # --- Production Settings ---
+    DATABASES = {
+        "default": env.db_url(
+            "SUPABASE_URL",
+            default="sqlite:///" + str(BASE_DIR / "db.sqlite3"), # fallback option
+            engine="django.db.backends.postgresql"
+        )
+    }
     # In production, cookies must be secure and can be sent cross-site.
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
@@ -157,6 +165,12 @@ if IS_HEROKU_APP:
     CSRF_COOKIE_SAMESITE = 'None'
 else:
     # --- Development Settings ---
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
     # In development (HTTP), cookies cannot be marked as Secure.
     # 'Lax' is a safe default for development.
     SESSION_COOKIE_SAMESITE = 'Lax'
