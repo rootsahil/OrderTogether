@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'users',
     'kitchens',
+    'group_carts',
 
 ]
 

@@ -5,10 +5,11 @@ from rest_framework.permissions import IsAuthenticated
 from .models import Kitchen, KitchenInvitation
 from .serializers import KitchenSerializer, KitchenInvitationSerializer, KitchenCreateSerializer
 from .permissions import IsKitchenAdmin, IsKitchenMember
-
+from rest_framework.views import APIView
 
 from django.shortcuts import get_object_or_404
 from orders.models import Order
+from group_carts.models import SharedCart, IndividualBasket
 
 class KitchenCreateAPIView(generics.CreateAPIView):
     queryset = Kitchen.objects.all()
@@ -247,4 +248,41 @@ class MemberOfKitchenAPIView(views.APIView):
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             return Response({"error": "User is not a member of any kitchen."}, status=status.HTTP_404_NOT_FOUND)
+
+class KitchenActiveCartView(APIView):
+    """
+    GET /api/kitchens/{kitchen_id}/active-cart/
+    
+    Retrieves the active SharedCart for a given Kitchen.
+    If no active cart exists, it creates one.
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, kitchen_id):
+        kitchen = get_object_or_404(Kitchen, id=kitchen_id)
+
+        # Security check: Ensure the user is part of this kitchen
+        is_admin = kitchen.admin == request.user
+        is_member = kitchen.members.filter(id=request.user.id).exists()
         
+        if not is_admin and not is_member:
+            return Response({'error': 'You are not a member of this kitchen.'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Find or create the active shared cart for this kitchen
+        active_cart, created = SharedCart.objects.get_or_create(
+            kitchen=kitchen,
+            is_active=True,
+            # You can add default values here if you want
+            # defaults={'name': f"{kitchen.name} Cart"}
+        )
+        
+        # Ensure the current user has a personal basket within this shared cart
+        # This is crucial for associating the user with the cart
+        IndividualBasket.objects.get_or_create(
+            user=request.user, 
+            shared_cart=active_cart
+        )
+
+        return Response({
+            'shared_cart_id': active_cart.id
+        }, status=status.HTTP_200_OK)

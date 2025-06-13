@@ -5,6 +5,7 @@ from decimal import Decimal
 from datetime import datetime, timedelta, time   
 from django.utils import timezone
 import uuid
+from kitchens.models import Kitchen
 
 # Utility functions for default values
 def default_delivery_time():
@@ -88,6 +89,7 @@ class SharedCart(models.Model):
     Represents a group-order “container” to which multiple IndividualBaskets belong.
     """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    kitchen = models.ForeignKey(Kitchen, on_delete=models.CASCADE, related_name='shared_carts', null=True, blank=True)
     delivery_at = models.DateTimeField(default=default_delivery_time)
     order_at = models.DateTimeField(editable=False, default=default_order_time)
     free_delivery_threshold = models.DecimalField(
@@ -196,7 +198,7 @@ class IndividualBasket(models.Model):
         get_user_model(),         #   (many-to-one relationship)
         null=True,  #   null=True allows for anonymous users
         on_delete=models.CASCADE,
-        related_name='baskets'
+        related_name='group_cart_baskets'
     )
     shared_cart = models.ForeignKey(SharedCart, on_delete=models.CASCADE, blank=True, null=True)
     name = models.CharField(max_length=200, default="My basket")
