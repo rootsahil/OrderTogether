@@ -48,7 +48,7 @@
 </script>
 
 <svelte:head>
-    <title>Register - OrderTogether</title>
+    <title>Register | OrderTogether</title>
 </svelte:head>
 
 <div class="page-container">

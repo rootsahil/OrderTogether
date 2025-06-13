@@ -1,6 +1,12 @@
 <script>
-    import { page } from '$app/stores';
-    import { auth, logoutUser, DJANGO_API_URL } from '$lib/authStore.js';
+    import { page } from "$app/stores";
+    import { auth, logoutUser, DJANGO_API_URL } from "$lib/authStore.js";
+
+    export let collapsed = false;
+
+    function toggleSidebar() {
+        collapsed = !collapsed;
+    }
 
     // Helper to check if a link is active
     function isActive(path) {
@@ -8,24 +14,56 @@
     }
 </script>
 
-<aside class="sidebar-container">
+<aside class="sidebar-container {collapsed ? 'collapsed' : ''}">
     <div class="sidebar-header">
-        <a href="/dashboard" class="logo">🛒 OrderTogether</a>
+        <button
+            class="sidebar-toggle"
+            on:click={toggleSidebar}
+            aria-label="Toggle sidebar"
+        >
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                class:collapsed={collapsed}
+            >
+                <path
+                    fill="currentColor"
+                    d="m9.55 12l7.35 7.35q.375.375.363.875t-.388.875t-.875.375t-.875-.375l-7.7-7.675q-.3-.3-.45-.675t-.15-.75t.15-.75t.45-.675l7.7-7.7q.375-.375.888-.363t.887.388t.375.875t-.375.875z"
+                />
+            </svg>
+        </button>
+        <a href="/dashboard" class="logo" class:hide={collapsed}>
+            <span class="logo-emoji">🛒</span>
+            <span class="logo-text">OrderTogether</span>
+        </a>
     </div>
 
     {#if $auth.isAuthenticated}
         <nav class="main-nav">
-            <a href="/dashboard" class:active={isActive('/dashboard')}>
-                <span>🏠</span> Dashboard
+            <a href="/dashboard" class:active={isActive("/dashboard")}>
+                <span class="icon">🏠</span>
+                <span class:hide={collapsed}>Dashboard</span>
             </a>
-            <a href="/orders" class:active={isActive('/orders')}>
-                <span>🛍️</span> My Orders
+            <!-- <a href="/orders" class:active={isActive("/orders")}>
+                <span class="icon">🛍️</span>
+                <span class:hide={collapsed}>My Orders</span>
+            </a> -->
+            <a href="/catalogue" class:active={isActive("/catalogue")}>
+                <span class="icon">🛒</span>
+                <span class:hide={collapsed}>Products</span>
             </a>
-            <a href="/recipe-recommender" class:active={isActive('/recipe-recommender')}>
-                <span>🍳</span> Recipes
+            <a
+                href="/recipe-recommender"
+                class:active={isActive("/recipe-recommender")}
+            >
+                <span class="icon">🍳</span>
+                <span class:hide={collapsed}>Recipes</span>
             </a>
-            <a href="/profile" class:active={isActive('/profile')}>
-                <span>👤</span> My Profile
+            <a href="/profile" class:active={isActive("/profile")}>
+                <span class="icon">👤</span>
+                <span class:hide={collapsed}>My Profile</span>
             </a>
         </nav>
     {/if}
@@ -35,48 +73,136 @@
             <div class="user-profile-widget">
                 <div class="avatar">
                     {#if $auth.user.profile_picture_url}
-                        <img src="{DJANGO_API_URL}{$auth.user.profile_picture_url}" alt={$auth.user.username} />
+                        <img
+                            src="{DJANGO_API_URL}{$auth.user
+                                .profile_picture_url}"
+                            alt={$auth.user.username}
+                        />
                     {:else}
-                        <span>{$auth.user.username.charAt(0).toUpperCase()}</span>
+                        <span
+                            >{$auth.user.username.charAt(0).toUpperCase()}</span
+                        >
                     {/if}
                 </div>
-                <div class="user-info">
+                <div class="user-info" class:hide={collapsed}>
                     <span class="username">{$auth.user.username}</span>
                     <span class="role">{$auth.user.role}</span>
                 </div>
-                <button class="logout-button" on:click={logoutUser} title="Logout">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
-                        <path fill-rule="evenodd" d="M7.5 3.75A1.5 1.5 0 006 5.25v13.5a1.5 1.5 0 001.5 1.5h6a1.5 1.5 0 001.5-1.5V15a.75.75 0 011.5 0v3.75a3 3 0 01-3 3h-6a3 3 0 01-3-3V5.25a3 3 0 013-3h6a3 3 0 013 3V9A.75.75 0 0115 9V5.25a1.5 1.5 0 00-1.5-1.5h-6zm10.72 4.72a.75.75 0 011.06 0l3 3a.75.75 0 010 1.06l-3 3a.75.75 0 11-1.06-1.06l1.72-1.72H9a.75.75 0 010-1.5h10.94l-1.72-1.72a.75.75 0 010-1.06z" clip-rule="evenodd" />
+                <button
+                    class="logout-button"
+                    on:click={logoutUser}
+                    title="Logout"
+                >
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        width="20"
+                        height="20"
+                    >
+                        <path
+                            fill-rule="evenodd"
+                            d="M7.5 3.75A1.5 1.5 0 006 5.25v13.5a1.5 1.5 0 001.5 1.5h6a1.5 1.5 0 001.5-1.5V15a.75.75 0 011.5 0v3.75a3 3 0 01-3 3h-6a3 3 0 01-3-3V5.25a3 3 0 013-3h6a3 3 0 013 3V9A.75.75 0 0115 9V5.25a1.5 1.5 0 00-1.5-1.5h-6zm10.72 4.72a.75.75 0 011.06 0l3 3a.75.75 0 010 1.06l-3 3a.75.75 0 11-1.06-1.06l1.72-1.72H9a.75.75 0 010-1.5h10.94l-1.72-1.72a.75.75 0 010-1.06z"
+                            clip-rule="evenodd"
+                        />
                     </svg>
                 </button>
             </div>
         {:else}
-             <div class="login-prompt">
-                 <a href="/login" class="btn-login">Login / Register</a>
-             </div>
+            <div class="login-prompt">
+                <a href="/login" class="btn-login" class:hide={collapsed}
+                    >Login / Register</a
+                >
+            </div>
         {/if}
     </div>
 </aside>
 
 <style>
-    /* All the styles for the sidebar go here */
     .sidebar-container {
-        background-color: #111827; /* A dark, modern background */
+        background-color: #111827;
         color: #d1d5db;
         display: flex;
         flex-direction: column;
         padding: 1.5rem;
         border-right: 1px solid #1f2937;
-        grid-row: 1 / -1; /* Make sidebar span all rows */
+        grid-row: 1 / -1;
+        width: auto; /* changed from fixed width */
+        min-width: 72px;
+        max-width: none;
+        transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+    }
+    .sidebar-container:not(.collapsed) {
+        width: max-content; /* allow content to define width */
+        min-width: 260px; /* minimum width for aesthetics */
+        max-width: 340px; /* optional: prevent excessive width */
+    }
+    .sidebar-container.collapsed {
+        width: 72px;
+        min-width: 72px;
+        max-width: 72px;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
     }
     .sidebar-header {
         margin-bottom: 2rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .sidebar-toggle {
+        background: none;
+        border: none;
+        color: #d1d5db;
+        cursor: pointer;
+        padding: 0.25rem;
+        border-radius: 6px;
+        margin-right: 0.5rem;
+        transition: background 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .sidebar-toggle:hover {
+        background: #374151;
+    }
+    .sidebar-toggle svg {
+        transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .sidebar-toggle svg.collapsed {
+        transform: rotate(180deg);
     }
     .logo {
         font-size: 1.5rem;
         font-weight: 800;
         color: white;
         text-decoration: none;
+        transition: opacity 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        white-space: nowrap;
+        min-width: 0;
+    }
+    .logo-emoji {
+        font-size: 1.5rem;
+        line-height: 1;
+    }
+    .logo-text {
+        line-height: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 200px;
+        display: inline-block;
+    }
+    .hide {
+        opacity: 0;
+        width: 0;
+        pointer-events: none;
+        overflow: hidden;
+        display: inline-block;
     }
     .main-nav {
         display: flex;
@@ -96,14 +222,19 @@
         font-size: 1.05rem;
         transition: all 0.2s ease;
     }
+    .main-nav a .icon {
+        min-width: 24px;
+        text-align: center;
+        font-size: 1.2rem;
+    }
     .main-nav a:hover {
         background-color: #374151;
         color: white;
     }
     .main-nav a.active {
-        background: linear-gradient(90deg, #10B981, #3b82f6);
+        background: linear-gradient(90deg, #10b981, #3b82f6);
         color: white;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
     }
     .sidebar-footer {
         margin-top: auto;
@@ -118,20 +249,55 @@
         border-radius: 10px;
     }
     .avatar {
-        width: 40px; height: 40px; border-radius: 50%;
-        background-color: #4f46e5; display: flex; align-items: center;
-        justify-content: center; font-weight: bold; color: white;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background-color: #4f46e5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: white;
         overflow: hidden;
     }
-    .avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .user-info { display: flex; flex-direction: column; overflow: hidden; }
-    .username { font-weight: 600; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
-    .role { font-size: 0.8rem; color: #9ca3af; text-transform: capitalize; }
-    .logout-button {
-        background: none; border: none; cursor: pointer; color: #9ca3af;
-        padding: 0.5rem; border-radius: 6px; transition: all 0.2s;
+    .avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
     }
-    .logout-button:hover { background-color: #4b5563; color: white; }
+    .user-info {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .user-info.hide {
+        display: none;
+    }
+    .username {
+        font-weight: 600;
+        color: white;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .role {
+        font-size: 0.8rem;
+        color: #9ca3af;
+        text-transform: capitalize;
+    }
+    .logout-button {
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: #9ca3af;
+        padding: 0.5rem;
+        border-radius: 6px;
+        transition: all 0.2s;
+    }
+    .logout-button:hover {
+        background-color: #4b5563;
+        color: white;
+    }
 
     .login-prompt {
         padding-top: 1rem;

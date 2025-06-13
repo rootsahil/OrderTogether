@@ -6,12 +6,14 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from django.contrib.auth import get_user_model
-from decimal import Decimal
 
 
 from .models import SharedCart, SharedCartItem, BasketItem, IndividualBasket, Product
 from .serializers import SharedCartSerializer, BasketItemSerializer, BasketSerializer, ProductSerializer, SharedCartItemSerializer, UserSerializer
-from group_carts.utils2 import (get_suggestion_on_quantity_increase, get_suggestions_and_breakdown)
+from .utils2 import (
+    get_suggestion_on_quantity_increase, 
+    get_suggestions_and_breakdown
+)
 
 # Import our utils
 from .utils import (

@@ -76,8 +76,6 @@ urlpatterns = [
 
     path('api/auth/', include('users.urls')),
     path('api/kitchens/', include('kitchens.urls')),
-    path('api/', include('orders.urls')),
-
 ]
 
 if settings.DEBUG:

@@ -492,8 +492,27 @@
         padding: 0.5rem 1rem;
         font-size: 0.875rem;
         font-weight: 600;
-        background-color: var(--brand-secondary);
-        color: white;
+        color: var(--brand-secondary);
+        text-decoration: none;
+        font-size: 1.1rem;
+    }
+    .welcome-message.center-align {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+    .invite-link-form {
+        margin-top: 2rem;
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    .invite-input {
+        padding: 0.75rem 1rem;
         border-radius: 8px;
         transition: background-color 0.2s;
     }
