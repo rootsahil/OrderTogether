@@ -657,8 +657,6 @@
         align-items: center;
         justify-content: center;
         text-align: center;
-        min-height: 300px;
-        background: var(--bg-light);
     }
     .invite-link-form {
         margin-top: 2rem;
