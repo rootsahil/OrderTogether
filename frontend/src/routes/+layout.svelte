@@ -1,6 +1,8 @@
 <script>
     import { initializeAuthStore } from "$lib/authStore.js";
     import Sidebar from "$lib/components/Sidebar.svelte";
+    import { page } from "$app/stores";
+    import { loginRole } from "$lib/stores.js";
     import "../styles.css";
     let { data, children } = $props();
 
@@ -10,15 +12,19 @@
 
 <div class="app-shell">
     <Sidebar />
-
-    <main class="main-content">
+    <main
+        class="main-content
+            {$page.url.pathname === '/login'
+            ? `login-main ${$loginRole === 'KITCHEN_ADMIN' ? 'admin-theme' : 'chef-theme'}`
+            : ''}"
+    >
         <!-- Render the children passed to this layout -->
-        <nav>
+        <!-- <nav>
             <a href="/">Home</a>
             <a href="/catalogue">Products</a>
             <a href="/carts">Carts</a>
             <a href="/recipe-recommender">Recipes</a>
-        </nav>
+        </nav> -->
 
         {#if children}
             {@render children()}
@@ -53,5 +59,16 @@
         100% {
             background-position: 0% 50%;
         }
+    }
+
+    .main-content.login-main {
+        background: none !important;
+        animation: none !important;
+    }
+    .main-content.login-main.chef-theme {
+        background: #f0fdf4 !important;
+    }
+    .main-content.login-main.admin-theme {
+        background: #eff6ff !important;
     }
 </style>

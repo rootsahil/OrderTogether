@@ -1,53 +1,63 @@
 <script>
-    import { goto } from '$app/navigation';
-    import { auth, loginUser } from '$lib/authStore.js';
-    import { onMount } from 'svelte';
+    import { goto } from "$app/navigation";
+    import { auth, loginUser } from "$lib/authStore.js";
+    import { onMount } from "svelte";
+    import { loginRole } from "$lib/stores.js";
 
-    // State for the UI theme toggle. This is purely for fun visuals!
-    let selectedRole = 'STUDENT'; 
-    
-    let username = '';
-    let password = '';
-    let errorMessage = '';
+    // State for the UI theme toggle.
+    let selectedRole = "STUDENT";
+
+    let username = "";
+    let password = "";
+    let errorMessage = "";
     let isLoading = false;
 
     // Redirect if already logged in
     onMount(() => {
         if (!$auth.isLoading && $auth.isAuthenticated) {
-            goto('/');
+            goto("/");
         }
     });
 
     async function handleSubmit() {
         isLoading = true;
-        errorMessage = '';
+        errorMessage = "";
         const result = await loginUser(username, password); // Logic is the same regardless of theme
         if (!result.success) {
-            errorMessage = result.error || 'Login failed.';
+            errorMessage = result.error || "Login failed.";
         }
         isLoading = false;
     }
 </script>
 
 <svelte:head>
-    <title>Login - OrderTogether</title>
+    <title>Login | OrderTogether</title>
 </svelte:head>
 
-<div class="login-page-container" class:chef-theme={selectedRole === 'STUDENT'} class:admin-theme={selectedRole === 'KITCHEN_ADMIN'}>
+<div
+    class="login-page-container {selectedRole === 'STUDENT'
+        ? 'chef-theme'
+        : 'admin-theme'}"
+>
     <div class="login-form-card">
-        
         <div class="role-toggle">
             <button
                 class="role-button"
-                class:active={selectedRole === 'STUDENT'}
-                on:click={() => selectedRole = 'STUDENT'}
+                class:active={selectedRole === "STUDENT"}
+                on:click={() => {
+                    selectedRole = "STUDENT";
+                    loginRole.set("STUDENT");
+                }}
             >
                 <span class="role-icon">🧑‍🍳</span> Kitchen Member
             </button>
             <button
                 class="role-button"
-                class:active={selectedRole === 'KITCHEN_ADMIN'}
-                on:click={() => selectedRole = 'KITCHEN_ADMIN'}
+                class:active={selectedRole === "KITCHEN_ADMIN"}
+                on:click={() => {
+                    selectedRole = "KITCHEN_ADMIN";
+                    loginRole.set("KITCHEN_ADMIN");
+                }}
             >
                 <span class="role-icon">👑</span> Kitchen Admin
             </button>
@@ -62,11 +72,23 @@
         <form on:submit|preventDefault={handleSubmit}>
             <div class="form-group">
                 <label for="username">Username</label>
-                <input type="text" id="username" bind:value={username} required disabled={isLoading} />
+                <input
+                    type="text"
+                    id="username"
+                    bind:value={username}
+                    required
+                    disabled={isLoading}
+                />
             </div>
             <div class="form-group">
                 <label for="password">Password</label>
-                <input type="password" id="password" bind:value={password} required disabled={isLoading} />
+                <input
+                    type="password"
+                    id="password"
+                    bind:value={password}
+                    required
+                    disabled={isLoading}
+                />
             </div>
             <button type="submit" class="btn-login" disabled={isLoading}>
                 {#if isLoading}Logging in...{:else}Login{/if}
@@ -86,19 +108,21 @@
         justify-content: center;
         align-items: center;
         min-height: 80vh;
-        padding: 2rem;
-        transition: background-color 0.4s ease;
     }
     .login-form-card {
         background-color: #fff;
         padding: 2rem 2.5rem;
         border-radius: 12px;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
         width: 100%;
         max-width: 400px;
         text-align: center;
     }
-    h1 { margin-top: 0; margin-bottom: 1.5rem; color: #333; }
+    h1 {
+        margin-top: 0;
+        margin-bottom: 1.5rem;
+        color: #333;
+    }
 
     /* Role Toggle Styles */
     .role-toggle {
@@ -129,28 +153,99 @@
     }
 
     /* Form Styles */
-    .form-group { margin-bottom: 1.25rem; text-align: left; }
-    .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; color: #555; }
-    .form-group input { width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; font-size: 1rem; }
-    .btn-login { display: block; width: 100%; padding: 0.85rem; color: white; border: none; border-radius: 4px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: background-color 0.3s ease; }
-    .btn-login:disabled { background-color: #cccccc; cursor: not-allowed; }
-    .error-message { color: #D8000C; background-color: #FFD2D2; padding: 0.75rem; border-radius: 4px; margin-top: 1rem; text-align: center; }
-    .extra-links { text-align: center; margin-top: 1.5rem; font-size: 0.9rem; }
-    .extra-links a { color: #10B981; text-decoration: none; }
+    .form-group {
+        margin-bottom: 1.25rem;
+        text-align: left;
+    }
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 500;
+        color: #555;
+    }
+    .form-group input {
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        box-sizing: border-box;
+        font-size: 1rem;
+    }
+    .btn-login {
+        display: block;
+        width: 100%;
+        padding: 0.85rem;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        font-size: 1rem;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background-color 0.3s ease;
+    }
+    .btn-login:disabled {
+        background-color: #cccccc;
+        cursor: not-allowed;
+    }
+    .error-message {
+        color: #d8000c;
+        background-color: #ffd2d2;
+        padding: 0.75rem;
+        border-radius: 4px;
+        margin-top: 1rem;
+        text-align: center;
+    }
+    .extra-links {
+        text-align: center;
+        margin-top: 1.5rem;
+        font-size: 0.9rem;
+    }
+    .extra-links a {
+        color: #10b981;
+        text-decoration: none;
+    }
 
     /* --- THEME STYLES --- */
 
     /* "Kitchen Member" (Chef) Theme */
-    .chef-theme { background-color: #f0fdf4; /* Light green background */ }
-    .chef-theme .role-button.active { background-color: #10B981; color: white; box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2); }
-    .chef-theme .btn-login { background-color: #10B981; }
-    .chef-theme .btn-login:hover { background-color: #0D9269; }
-    .chef-theme .form-group input:focus { border-color: #10B981; outline: none; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2); }
+    .login-page-container.chef-theme {
+        background-color: #f0fdf4; /* Light green background */
+    }
+    .login-page-container.chef-theme .role-button.active {
+        background-color: #10b981;
+        color: white;
+        box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+    }
+    .login-page-container.chef-theme .btn-login {
+        background-color: #10b981;
+    }
+    .login-page-container.chef-theme .btn-login:hover {
+        background-color: #0d9269;
+    }
+    .login-page-container.chef-theme .form-group input:focus {
+        border-color: #10b981;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    }
 
     /* Kitchen Admin Theme */
-    .admin-theme { background-color: #eff6ff; /* Light blue background */ }
-    .admin-theme .role-button.active { background-color: #3b82f6; color: white; box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2); }
-    .admin-theme .btn-login { background-color: #3b82f6; }
-    .admin-theme .btn-login:hover { background-color: #2563eb; }
-    .admin-theme .form-group input:focus { border-color: #3b82f6; outline: none; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
+    .login-page-container.admin-theme {
+        background-color: #eff6ff; /* Light blue background */
+    }
+    .login-page-container.admin-theme .role-button.active {
+        background-color: #3b82f6;
+        color: white;
+        box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
+    }
+    .login-page-container.admin-theme .btn-login {
+        background-color: #3b82f6;
+    }
+    .login-page-container.admin-theme .btn-login:hover {
+        background-color: #2563eb;
+    }
+    .login-page-container.admin-theme .form-group input:focus {
+        border-color: #3b82f6;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
 </style>
