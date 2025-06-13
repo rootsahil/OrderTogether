@@ -5,8 +5,10 @@ export async function load({ parent }) {
     const { isAuthenticated } = await parent();
 
     if (isAuthenticated) {
-        // If the user is logged in, they have no business being on the
-        // homepage. Send them straight to their dashboard.
+        // If the user is logged in, redirect to their dashboard.
         throw redirect(303, '/dashboard');
+    } else {
+        // If the user is not logged in, redirect to the login page.
+        throw redirect(303, '/login');
     }
 }
