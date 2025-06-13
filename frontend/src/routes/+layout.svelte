@@ -15,6 +15,13 @@
     initializeAuthStore(data);
 </script>
 
+<svelte:head>
+    <!-- 1️⃣ brand font – include ONCE, here -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+</svelte:head>
+
 <div class="app-shell">
     <Sidebar bind:collapsed={$sidebarCollapsed} />
     <main
@@ -33,6 +40,7 @@
 </div>
 
 <style>
+    /* NOTE: structure is the same; just switched to CSS vars we’ll define in global.css */
     .app-shell {
         /* display: grid; */
         /* Sidebar width and main content */
@@ -51,9 +59,10 @@
         overflow-y: auto; /* Allows content to scroll */
         padding: 2rem 3rem;
 
-        background: linear-gradient(-45deg, #eef2ff, #f0fdf4, #fffbeb, #fef2f2);
-        background-size: 400% 400%;
-        animation: gradient-flow 15s ease infinite;
+        /* subtle animated BG that matches dashboard */
+        background:linear-gradient(-45deg, var(--brand-grad-stops));
+        background-size:400% 400%;
+        animation:breathing-gradient 15s ease infinite;
     }
     .main-content.collapsed {
         margin-left: var(--sidebar-collapsed-width);
