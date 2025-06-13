@@ -4,6 +4,7 @@
     import { baseURL } from "$lib/constants";
     import { onMount } from "svelte";
     import { goto } from "$app/navigation";
+    import SuccessModal from '$lib/components/SuccessModal.svelte';
     
     /** @type {import('./$types').PageData} */
     export let data;
@@ -12,6 +13,7 @@
     $: username = data.user?.username || "there";
 
     let isNavigating = {}; // Use an object to track loading state per kitchen
+    let showSuccess     = false;
 
     async function goToSharedCart(kitchenId) {
         isNavigating[kitchenId] = true; // Set loading state for this specific kitchen
@@ -106,8 +108,8 @@
                 joinError = responseData.error || responseData.message || "Failed to join kitchen.";
                 return;
             }
-            alert(responseData.message);
-            location.reload();
+            showSuccess = true;      
+            
         } catch (e) {
             joinError = "Something went wrong. Please try again.";
         }
@@ -133,7 +135,7 @@
             );
             const responseData = await response.json();
             if (!response.ok) throw new Error(responseData.error || "Failed to leave kitchen.");
-            alert(responseData.message);
+            showLeaveModal = false; 
             goto("/dashboard", { invalidateAll: true });
         } catch (err) {
             leaveError = err.message;
@@ -256,6 +258,19 @@
                 <div class="invite-error">{joinError}</div>
             {/if}
         </div>
+    {/if}
+
+    {#if showSuccess}
+    <SuccessModal
+        title="🎉 You’ve joined!"
+        message="Head over to your dashboard and add your first items."
+        redirectAfter={1800}              
+        showButton={false}
+        on:close={() => {
+        showSuccess = false;             // ① unmount the modal
+        goto('/dashboard', { invalidateAll: true });  // ② fresh data load
+        }}
+    />
     {/if}
 
     {#if data.status === "member" && data.kitchen}

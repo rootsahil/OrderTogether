@@ -1038,7 +1038,7 @@ function applyDiscountsToCartItems(cartItems) {
           <div class="text-sm font-medium">
             Items in cart: {Object.values(quantities).reduce(
               (sum, qty) => sum + qty,
-              0,
+              0,  
             )}
           </div>
           <div class="text-lg font-bold">

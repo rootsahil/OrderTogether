@@ -3,6 +3,7 @@
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
     import { onMount } from 'svelte';
+    import SuccessModal from '$lib/components/SuccessModal.svelte';
 
     export let data;
     // The 'invite' object (containing kitchen details) comes from our +page.js
@@ -10,6 +11,7 @@
 
     let isLoading = false;
     let errorMessage = '';
+    let showSuccess = false;
 
     // If the user is logged out, we can store the token to use after login
     onMount(() => {
@@ -34,8 +36,7 @@
             if (!response.ok) throw new Error(responseData.error || "Failed to join kitchen.");
 
             // Success!
-            alert(responseData.message);
-            goto('/'); // Redirect to the dashboard
+            showSuccess = true;
 
         } catch(err) {
             errorMessage = err.message;
@@ -71,6 +72,16 @@
 
         {#if errorMessage}
             <p class="error-message">{errorMessage}</p>
+        {/if}
+
+        {#if showSuccess}                          
+        <SuccessModal
+            title="Welcome to the kitchen 🥳"
+            message="You’re now part of {invite.kitchen.name}. Let’s get cooking!"
+            on:close={() => goto('/dashboard', { invalidateAll: true })}
+        
+            showButton={true}
+        />
         {/if}
     </div>
 </div>
