@@ -13,18 +13,18 @@
 
     <main class="main-content">
         <!-- Render the children passed to this layout -->
+        <nav>
+            <a href="/">Home</a>
+            <a href="/catalogue">Products</a>
+            <a href="/carts">Carts</a>
+            <a href="/recipe-recommender">Recipes</a>
+        </nav>
+
         {#if children}
             {@render children()}
         {/if}
     </main>
 </div>
-
-<nav>
-    <a href="/">Home</a>
-    <a href="/catalogue">Products</a>
-    <a href="/carts">Carts</a>
-    <a href="/recipe-recommender">Recipes</a>
-</nav>
 
 <style>
     .app-shell {
