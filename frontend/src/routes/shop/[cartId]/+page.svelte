@@ -727,22 +727,10 @@ function applyDiscountsToCartItems(cartItems) {
     </button>
   {/if}
 
-  <div class="flex-1 bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 p-4 transition-all duration-300">
+  <div class="flex-1 p-8"
+     style="background:linear-gradient(-45deg,var(--brand-grad-stops));
+            background-size:400% 400%;animation:breathing-gradient 18s ease infinite;">
     <div class="max-w-7xl mx-auto">
-      <!-- Header -->
-      <div class="mb-8">
-        <div class="flex items-center gap-3 mb-2">
-            <div class="p-2 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg shadow-lg">
-                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-1.5 6M7 13l-1.5 6m0 0h9m-9 0V19a2 2 0 002 2h7a2 2 0 002-2v-6m-9 6h9"></path>
-                </svg>
-            </div>
-            <h1 class="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
-                Shop Together
-            </h1>
-        </div>
-        <p class="text-gray-600">Save more using multi-buy offers and group-buy orders</p>
-    </div>
 
       <!-- Filter Section -->
       <div class="mb-8 bg-white rounded-lg shadow-sm p-6">
@@ -844,27 +832,7 @@ function applyDiscountsToCartItems(cartItems) {
         </div>
       {/if}
 
-      <!-- Cart Summary (if items selected) -->
-      {#if Object.values(quantities).some((qty) => qty > 0)}
-        <div
-          class="fixed bottom-6 right-6 bg-blue-600 text-white p-4 rounded-lg shadow-lg"
-        >
-          <div class="text-sm font-medium">
-            Items in cart: {Object.values(quantities).reduce(
-              (sum, qty) => sum + qty,
-              0,
-            )}
-          </div>
-          <div class="text-lg font-bold">
-            Total: £{Object.entries(quantities)
-              .reduce((total, [productId, qty]) => {
-                const product = products.find((p) => p.id === productId);
-                return total + (product ? product.unit_price * qty : 0);
-              }, 0)
-              .toFixed(2)}
-          </div>
-        </div>
-      {/if}
+   
     </div>
   </div>
   {#if $sidebarIsVisible}

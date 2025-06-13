@@ -11,6 +11,7 @@ from .permissions import IsKitchenAdmin, IsKitchenMember
 from rest_framework.views import APIView
 
 from django.shortcuts import get_object_or_404
+from orders.models import Order
 from group_carts.models import SharedCart, IndividualBasket
 
 class KitchenCreateAPIView(generics.CreateAPIView):
@@ -189,7 +190,7 @@ def create_next_order_for_kitchen(kitchen):
     If so, creates the next scheduled order.
     """
     # Don't do anything if there's no schedule or an order is already active
-    if kitchen.delivery_day is None or SharedCart.objects.filter(kitchen=kitchen, is_active=True).exists():
+    if kitchen.delivery_day is None or Order.objects.filter(kitchen=kitchen, is_active=True).exists():
         return None
 
     today = timezone.now().date()
@@ -202,7 +203,7 @@ def create_next_order_for_kitchen(kitchen):
         timezone.datetime.combine(next_delivery_date, timezone.datetime.min.time().replace(hour=delivery_time))
     )
 
-    return SharedCart.objects.create(kitchen=kitchen, delivery_at=delivery_datetime)
+    return Order.objects.create(kitchen=kitchen, delivery_at=delivery_datetime)
 
 class KitchenScheduleUpdateView(generics.UpdateAPIView):
     """
