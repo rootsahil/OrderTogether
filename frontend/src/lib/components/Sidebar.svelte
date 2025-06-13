@@ -46,10 +46,10 @@
                 <span class="icon">🏠</span>
                 <span class:hide={collapsed}>Dashboard</span>
             </a>
-            <a href="/orders" class:active={isActive("/orders")}>
+            <!-- <a href="/orders" class:active={isActive("/orders")}>
                 <span class="icon">🛍️</span>
                 <span class:hide={collapsed}>My Orders</span>
-            </a>
+            </a> -->
             <a href="/catalogue" class:active={isActive("/catalogue")}>
                 <span class="icon">🛒</span>
                 <span class:hide={collapsed}>Products</span>

@@ -18,20 +18,14 @@
 <div class="app-shell">
     <Sidebar bind:collapsed={$sidebarCollapsed} />
     <main
-        class="main-content
-            {$page.url.pathname === '/login'
-            ? `login-main ${$loginRole === 'KITCHEN_ADMIN' ? 'admin-theme' : 'chef-theme'}`
-            : ''}"
         class:collapsed={$sidebarCollapsed}
+        class={$page.url.pathname === "/catalogue"
+            ? ""
+            : "main-content" +
+              ($page.url.pathname === "/login"
+                  ? ` login-main ${$loginRole === "KITCHEN_ADMIN" ? "admin-theme" : "chef-theme"}`
+                  : "")}
     >
-        <!-- Render the children passed to this layout -->
-        <!-- <nav>
-            <a href="/">Home</a>
-            <a href="/catalogue">Products</a>
-            <a href="/carts">Carts</a>
-            <a href="/recipe-recommender">Recipes</a>
-        </nav> -->
-
         {#if children}
             {@render children()}
         {/if}

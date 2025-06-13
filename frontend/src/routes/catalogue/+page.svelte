@@ -32,7 +32,7 @@
 
   function formatUnit(qty, label) {
     const n = Number(qty);
-    if (label === 'kg') {
+    if (label === "kg") {
       if (n < 1) {
         const g = Math.round(n * 1000);
         return `${g} g`;
@@ -41,7 +41,7 @@
         return `${Math.round(n)} kg`;
       }
     }
-    if (label === 'pc') {
+    if (label === "pc") {
       return `${Math.round(n)} pc`;
     }
     // fallback, if you add 'g' as a unit_label later, it'll just show decimals
@@ -97,7 +97,9 @@
     const newCanShare = !item.can_share;
     try {
       // PATCH just the can_share field
-      const updated = await updateBasketItem(product.id, item.quantity, { can_share: newCanShare });
+      const updated = await updateBasketItem(product.id, item.quantity, {
+        can_share: newCanShare,
+      });
       // update local state
       item.can_share = updated.can_share;
       userBasketItems = [...userBasketItems];
@@ -112,8 +114,8 @@
     try {
       // This endpoint now returns the item-centric breakdown directly
       const response = await fetch(`${baseURL}/suggestions/check-on-update/`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ cart_id: $cartId }),
       });
 
@@ -122,9 +124,9 @@
         suggestionsBreakdown = {}; // Clear out old suggestions on failure
         return;
       }
-      
+
       const breakdown = await response.json();
-      
+
       if (breakdown && Object.keys(breakdown).length > 0) {
         suggestionsBreakdown = breakdown;
         console.log("Updated Suggestions Breakdown:", suggestionsBreakdown);
@@ -136,185 +138,253 @@
       console.error("Error during fetchSuggestions:", error);
       suggestionsBreakdown = {}; // Ensure clean state on error
     }
-}
+  }
 
-function applyDiscountsToCartItems(cartItems) {
-  // Group items by product ID
-  const itemsByProduct = {};
-  
-  cartItems.forEach(item => {
-    const productId = item.product.id;
-    if (!itemsByProduct[productId]) {
-      itemsByProduct[productId] = [];
-    }
-    itemsByProduct[productId].push(item);
-  });
+  function applyDiscountsToCartItems(cartItems) {
+    // Group items by product ID
+    const itemsByProduct = {};
 
-  // Apply discounts for each product group
-  Object.keys(itemsByProduct).forEach(productId => {
-    const items = itemsByProduct[productId];
-    const product = items[0].product;
-    
-    // Skip if no offer
-    if (!product.offer) return;
-    
-    // Parse offer (e.g., "4 for £3" -> buy 4, pay £3 total)
-    const offerMatch = product.offer.match(/(\d+)\s+for\s+£?(\d+(?:\.\d+)?)/);
-    if (!offerMatch) return;
-    
-    const buyQuantity = parseInt(offerMatch[1]);
-    const totalPayAmount = parseFloat(offerMatch[2]);
-    
-    // Group items by user (assuming each item has a user identifier)
-    // If items don't have user info, we'll use basket ID as proxy
-    const itemsByUser = {};
-    items.forEach(item => {
-      const userKey = item.basket; // Using basket as user identifier
-      if (!itemsByUser[userKey]) {
-        itemsByUser[userKey] = [];
+    cartItems.forEach((item) => {
+      const productId = item.product.id;
+      if (!itemsByProduct[productId]) {
+        itemsByProduct[productId] = [];
       }
-      itemsByUser[userKey].push(item);
+      itemsByProduct[productId].push(item);
     });
-    
-    // Step 1: Apply individual user discounts first
-    let processedItems = [];
-    let remainingItems = [];
-    
-    Object.keys(itemsByUser).forEach(userKey => {
-      const userItems = itemsByUser[userKey];
-      // Sort user's items by earliest added_at
-      userItems.sort((a, b) => new Date(a.added_at) - new Date(b.added_at));
-      
-      const userTotalQty = userItems.reduce((sum, item) => sum + item.quantity, 0);
-      const userDiscountSets = Math.floor(userTotalQty / buyQuantity);
-      const userDiscountedItems = userDiscountSets * buyQuantity;
-      
-      if (userDiscountSets > 0) {
-        console.log(`\n👤 USER DISCOUNT: ${product.base_name} (User: ${userKey})`);
-        console.log(`   User's quantity: ${userTotalQty}`);
-        console.log(`   User's discount sets: ${userDiscountSets}`);
-        
-        // Apply discount to this user's items
-        let userProcessedQty = 0;
-        userItems.forEach((item, index) => {
-          const itemStartPos = userProcessedQty;
-          const itemEndPos = userProcessedQty + item.quantity;
-          const originalPrice = parseFloat(item.unit_price);
-          
-          if (itemStartPos >= userDiscountedItems) {
-            // No discount for this item
-            item.discounted_unit_price = originalPrice;
+
+    // Apply discounts for each product group
+    Object.keys(itemsByProduct).forEach((productId) => {
+      const items = itemsByProduct[productId];
+      const product = items[0].product;
+
+      // Skip if no offer
+      if (!product.offer) return;
+
+      // Parse offer (e.g., "4 for £3" -> buy 4, pay £3 total)
+      const offerMatch = product.offer.match(/(\d+)\s+for\s+£?(\d+(?:\.\d+)?)/);
+      if (!offerMatch) return;
+
+      const buyQuantity = parseInt(offerMatch[1]);
+      const totalPayAmount = parseFloat(offerMatch[2]);
+
+      // Group items by user (assuming each item has a user identifier)
+      // If items don't have user info, we'll use basket ID as proxy
+      const itemsByUser = {};
+      items.forEach((item) => {
+        const userKey = item.basket; // Using basket as user identifier
+        if (!itemsByUser[userKey]) {
+          itemsByUser[userKey] = [];
+        }
+        itemsByUser[userKey].push(item);
+      });
+
+      // Step 1: Apply individual user discounts first
+      let processedItems = [];
+      let remainingItems = [];
+
+      Object.keys(itemsByUser).forEach((userKey) => {
+        const userItems = itemsByUser[userKey];
+        // Sort user's items by earliest added_at
+        userItems.sort((a, b) => new Date(a.added_at) - new Date(b.added_at));
+
+        const userTotalQty = userItems.reduce(
+          (sum, item) => sum + item.quantity,
+          0,
+        );
+        const userDiscountSets = Math.floor(userTotalQty / buyQuantity);
+        const userDiscountedItems = userDiscountSets * buyQuantity;
+
+        if (userDiscountSets > 0) {
+          console.log(
+            `\n👤 USER DISCOUNT: ${product.base_name} (User: ${userKey})`,
+          );
+          console.log(`   User's quantity: ${userTotalQty}`);
+          console.log(`   User's discount sets: ${userDiscountSets}`);
+
+          // Apply discount to this user's items
+          let userProcessedQty = 0;
+          userItems.forEach((item, index) => {
+            const itemStartPos = userProcessedQty;
+            const itemEndPos = userProcessedQty + item.quantity;
+            const originalPrice = parseFloat(item.unit_price);
+
+            if (itemStartPos >= userDiscountedItems) {
+              // No discount for this item
+              item.discounted_unit_price = originalPrice;
+              remainingItems.push(item);
+            } else if (itemEndPos <= userDiscountedItems) {
+              // Full discount
+              const discountedUnitPrice = totalPayAmount / buyQuantity;
+              item.discounted_unit_price = discountedUnitPrice;
+              processedItems.push(item);
+
+              console.log(
+                `     Item ${index + 1}: Qty ${item.quantity} - INDIVIDUAL DISCOUNT`,
+              );
+              console.log(
+                `       Before: £${originalPrice.toFixed(2)} each = £${(originalPrice * item.quantity).toFixed(2)} total`,
+              );
+              console.log(
+                `       After:  £${item.discounted_unit_price.toFixed(2)} each = £${(item.discounted_unit_price * item.quantity).toFixed(2)} total`,
+              );
+              console.log(
+                `       Saved:  £${((originalPrice - item.discounted_unit_price) * item.quantity).toFixed(2)}`,
+              );
+            } else {
+              // Partial discount
+              const discountedQty = userDiscountedItems - itemStartPos;
+              const regularQty = item.quantity - discountedQty;
+
+              const discountedUnitPrice = totalPayAmount / buyQuantity;
+              const totalCost =
+                discountedQty * discountedUnitPrice +
+                regularQty * originalPrice;
+              item.discounted_unit_price = totalCost / item.quantity;
+              processedItems.push(item);
+
+              console.log(
+                `     Item ${index + 1}: Qty ${item.quantity} - PARTIAL INDIVIDUAL DISCOUNT`,
+              );
+              console.log(
+                `       ${discountedQty} items at £${discountedUnitPrice.toFixed(2)} each = £${(discountedQty * discountedUnitPrice).toFixed(2)}`,
+              );
+              console.log(
+                `       ${regularQty} items at £${originalPrice.toFixed(2)} each = £${(regularQty * originalPrice).toFixed(2)}`,
+              );
+              console.log(
+                `       Before: £${originalPrice.toFixed(2)} each = £${(originalPrice * item.quantity).toFixed(2)} total`,
+              );
+              console.log(
+                `       After:  £${item.discounted_unit_price.toFixed(2)} each = £${(item.discounted_unit_price * item.quantity).toFixed(2)} total`,
+              );
+              console.log(
+                `       Saved:  £${(originalPrice * item.quantity - item.discounted_unit_price * item.quantity).toFixed(2)}`,
+              );
+            }
+
+            userProcessedQty += item.quantity;
+          });
+        } else {
+          // User doesn't qualify for individual discount, add all items to remaining
+          userItems.forEach((item) => {
+            item.discounted_unit_price = parseFloat(item.unit_price);
             remainingItems.push(item);
-          } else if (itemEndPos <= userDiscountedItems) {
-            // Full discount
-            const discountedUnitPrice = totalPayAmount / buyQuantity;
-            item.discounted_unit_price = discountedUnitPrice;
-            processedItems.push(item);
-            
-            console.log(`     Item ${index + 1}: Qty ${item.quantity} - INDIVIDUAL DISCOUNT`);
-            console.log(`       Before: £${originalPrice.toFixed(2)} each = £${(originalPrice * item.quantity).toFixed(2)} total`);
-            console.log(`       After:  £${item.discounted_unit_price.toFixed(2)} each = £${(item.discounted_unit_price * item.quantity).toFixed(2)} total`);
-            console.log(`       Saved:  £${((originalPrice - item.discounted_unit_price) * item.quantity).toFixed(2)}`);
-          } else {
-            // Partial discount
-            const discountedQty = userDiscountedItems - itemStartPos;
-            const regularQty = item.quantity - discountedQty;
-            
-            const discountedUnitPrice = totalPayAmount / buyQuantity;
-            const totalCost = (discountedQty * discountedUnitPrice) + (regularQty * originalPrice);
-            item.discounted_unit_price = totalCost / item.quantity;
-            processedItems.push(item);
-            
-            console.log(`     Item ${index + 1}: Qty ${item.quantity} - PARTIAL INDIVIDUAL DISCOUNT`);
-            console.log(`       ${discountedQty} items at £${discountedUnitPrice.toFixed(2)} each = £${(discountedQty * discountedUnitPrice).toFixed(2)}`);
-            console.log(`       ${regularQty} items at £${originalPrice.toFixed(2)} each = £${(regularQty * originalPrice).toFixed(2)}`);
-            console.log(`       Before: £${originalPrice.toFixed(2)} each = £${(originalPrice * item.quantity).toFixed(2)} total`);
-            console.log(`       After:  £${item.discounted_unit_price.toFixed(2)} each = £${(item.discounted_unit_price * item.quantity).toFixed(2)} total`);
-            console.log(`       Saved:  £${((originalPrice * item.quantity) - (item.discounted_unit_price * item.quantity)).toFixed(2)}`);
-          }
-          
-          userProcessedQty += item.quantity;
-        });
-      } else {
-        // User doesn't qualify for individual discount, add all items to remaining
-        userItems.forEach(item => {
-          item.discounted_unit_price = parseFloat(item.unit_price);
-          remainingItems.push(item);
-        });
+          });
+        }
+      });
+
+      // Step 2: Apply shared discounts to remaining items
+      if (remainingItems.length > 0) {
+        // Sort remaining items by earliest added_at across all users
+        remainingItems.sort(
+          (a, b) => new Date(a.added_at) - new Date(b.added_at),
+        );
+
+        const remainingTotalQty = remainingItems.reduce(
+          (sum, item) => sum + item.quantity,
+          0,
+        );
+        const sharedDiscountSets = Math.floor(remainingTotalQty / buyQuantity);
+        const sharedDiscountedItems = sharedDiscountSets * buyQuantity;
+
+        if (sharedDiscountSets > 0) {
+          console.log(`\n🤝 SHARED DISCOUNT: ${product.base_name}`);
+          console.log(`   Remaining quantity: ${remainingTotalQty}`);
+          console.log(`   Shared discount sets: ${sharedDiscountSets}`);
+
+          let sharedProcessedQty = 0;
+          remainingItems.forEach((item, index) => {
+            const itemStartPos = sharedProcessedQty;
+            const itemEndPos = sharedProcessedQty + item.quantity;
+            const originalPrice = parseFloat(item.unit_price);
+
+            if (itemStartPos >= sharedDiscountedItems) {
+              // No shared discount
+              // Price already set to original price above
+            } else if (itemEndPos <= sharedDiscountedItems) {
+              // Full shared discount
+              const discountedUnitPrice = totalPayAmount / buyQuantity;
+              item.discounted_unit_price = discountedUnitPrice;
+
+              console.log(
+                `     Item ${index + 1}: Qty ${item.quantity} - SHARED DISCOUNT`,
+              );
+              console.log(
+                `       Before: £${originalPrice.toFixed(2)} each = £${(originalPrice * item.quantity).toFixed(2)} total`,
+              );
+              console.log(
+                `       After:  £${item.discounted_unit_price.toFixed(2)} each = £${(item.discounted_unit_price * item.quantity).toFixed(2)} total`,
+              );
+              console.log(
+                `       Saved:  £${((originalPrice - item.discounted_unit_price) * item.quantity).toFixed(2)}`,
+              );
+            } else {
+              // Partial shared discount
+              const discountedQty = sharedDiscountedItems - itemStartPos;
+              const regularQty = item.quantity - discountedQty;
+
+              const discountedUnitPrice = totalPayAmount / buyQuantity;
+              const totalCost =
+                discountedQty * discountedUnitPrice +
+                regularQty * originalPrice;
+              item.discounted_unit_price = totalCost / item.quantity;
+
+              console.log(
+                `     Item ${index + 1}: Qty ${item.quantity} - PARTIAL SHARED DISCOUNT`,
+              );
+              console.log(
+                `       ${discountedQty} items at £${discountedUnitPrice.toFixed(2)} each = £${(discountedQty * discountedUnitPrice).toFixed(2)}`,
+              );
+              console.log(
+                `       ${regularQty} items at £${originalPrice.toFixed(2)} each = £${(regularQty * originalPrice).toFixed(2)}`,
+              );
+              console.log(
+                `       Before: £${originalPrice.toFixed(2)} each = £${(originalPrice * item.quantity).toFixed(2)} total`,
+              );
+              console.log(
+                `       After:  £${item.discounted_unit_price.toFixed(2)} each = £${(item.discounted_unit_price * item.quantity).toFixed(2)} total`,
+              );
+              console.log(
+                `       Saved:  £${(originalPrice * item.quantity - item.discounted_unit_price * item.quantity).toFixed(2)}`,
+              );
+            }
+
+            sharedProcessedQty += item.quantity;
+          });
+        }
+      }
+
+      // Final summary
+      const allProcessedItems = [...processedItems, ...remainingItems];
+      if (
+        allProcessedItems.some(
+          (item) => item.discounted_unit_price !== parseFloat(item.unit_price),
+        )
+      ) {
+        const totalOriginalCost = allProcessedItems.reduce(
+          (sum, item) => sum + parseFloat(item.unit_price) * item.quantity,
+          0,
+        );
+        const totalDiscountedCost = allProcessedItems.reduce(
+          (sum, item) => sum + item.discounted_unit_price * item.quantity,
+          0,
+        );
+        const totalSavings = totalOriginalCost - totalDiscountedCost;
+
+        console.log(`\n📊 FINAL SUMMARY for ${product.base_name}:`);
+        console.log(
+          `   Total before discount: £${totalOriginalCost.toFixed(2)}`,
+        );
+        console.log(
+          `   Total after discount:  £${totalDiscountedCost.toFixed(2)}`,
+        );
+        console.log(`   Total savings:         £${totalSavings.toFixed(2)}`);
+        console.log(`   ✅ All discounts applied successfully!\n`);
       }
     });
-    
-    // Step 2: Apply shared discounts to remaining items
-    if (remainingItems.length > 0) {
-      // Sort remaining items by earliest added_at across all users
-      remainingItems.sort((a, b) => new Date(a.added_at) - new Date(b.added_at));
-      
-      const remainingTotalQty = remainingItems.reduce((sum, item) => sum + item.quantity, 0);
-      const sharedDiscountSets = Math.floor(remainingTotalQty / buyQuantity);
-      const sharedDiscountedItems = sharedDiscountSets * buyQuantity;
-      
-      if (sharedDiscountSets > 0) {
-        console.log(`\n🤝 SHARED DISCOUNT: ${product.base_name}`);
-        console.log(`   Remaining quantity: ${remainingTotalQty}`);
-        console.log(`   Shared discount sets: ${sharedDiscountSets}`);
-        
-        let sharedProcessedQty = 0;
-        remainingItems.forEach((item, index) => {
-          const itemStartPos = sharedProcessedQty;
-          const itemEndPos = sharedProcessedQty + item.quantity;
-          const originalPrice = parseFloat(item.unit_price);
-          
-          if (itemStartPos >= sharedDiscountedItems) {
-            // No shared discount
-            // Price already set to original price above
-          } else if (itemEndPos <= sharedDiscountedItems) {
-            // Full shared discount
-            const discountedUnitPrice = totalPayAmount / buyQuantity;
-            item.discounted_unit_price = discountedUnitPrice;
-            
-            console.log(`     Item ${index + 1}: Qty ${item.quantity} - SHARED DISCOUNT`);
-            console.log(`       Before: £${originalPrice.toFixed(2)} each = £${(originalPrice * item.quantity).toFixed(2)} total`);
-            console.log(`       After:  £${item.discounted_unit_price.toFixed(2)} each = £${(item.discounted_unit_price * item.quantity).toFixed(2)} total`);
-            console.log(`       Saved:  £${((originalPrice - item.discounted_unit_price) * item.quantity).toFixed(2)}`);
-          } else {
-            // Partial shared discount
-            const discountedQty = sharedDiscountedItems - itemStartPos;
-            const regularQty = item.quantity - discountedQty;
-            
-            const discountedUnitPrice = totalPayAmount / buyQuantity;
-            const totalCost = (discountedQty * discountedUnitPrice) + (regularQty * originalPrice);
-            item.discounted_unit_price = totalCost / item.quantity;
-            
-            console.log(`     Item ${index + 1}: Qty ${item.quantity} - PARTIAL SHARED DISCOUNT`);
-            console.log(`       ${discountedQty} items at £${discountedUnitPrice.toFixed(2)} each = £${(discountedQty * discountedUnitPrice).toFixed(2)}`);
-            console.log(`       ${regularQty} items at £${originalPrice.toFixed(2)} each = £${(regularQty * originalPrice).toFixed(2)}`);
-            console.log(`       Before: £${originalPrice.toFixed(2)} each = £${(originalPrice * item.quantity).toFixed(2)} total`);
-            console.log(`       After:  £${item.discounted_unit_price.toFixed(2)} each = £${(item.discounted_unit_price * item.quantity).toFixed(2)} total`);
-            console.log(`       Saved:  £${((originalPrice * item.quantity) - (item.discounted_unit_price * item.quantity)).toFixed(2)}`);
-          }
-          
-          sharedProcessedQty += item.quantity;
-        });
-      }
-    }
-    
-    // Final summary
-    const allProcessedItems = [...processedItems, ...remainingItems];
-    if (allProcessedItems.some(item => item.discounted_unit_price !== parseFloat(item.unit_price))) {
-      const totalOriginalCost = allProcessedItems.reduce((sum, item) => sum + (parseFloat(item.unit_price) * item.quantity), 0);
-      const totalDiscountedCost = allProcessedItems.reduce((sum, item) => sum + (item.discounted_unit_price * item.quantity), 0);
-      const totalSavings = totalOriginalCost - totalDiscountedCost;
-      
-      console.log(`\n📊 FINAL SUMMARY for ${product.base_name}:`);
-      console.log(`   Total before discount: £${totalOriginalCost.toFixed(2)}`);
-      console.log(`   Total after discount:  £${totalDiscountedCost.toFixed(2)}`);
-      console.log(`   Total savings:         £${totalSavings.toFixed(2)}`);
-      console.log(`   ✅ All discounts applied successfully!\n`);
-    }
-  });
-  
-  return cartItems;
-}
+
+    return cartItems;
+  }
   onMount(async () => {
     // --- Initial Setup (unchanged) ---
     categories = await (await fetch(`${baseURL}/products/categories/`)).json();
@@ -407,7 +477,7 @@ function applyDiscountsToCartItems(cartItems) {
     // Multi-category filter
     if (selectedCategories.length > 0) {
       filtered = filtered.filter((product) =>
-        selectedCategories.includes(product.category)
+        selectedCategories.includes(product.category),
       );
     }
 
@@ -430,7 +500,7 @@ function applyDiscountsToCartItems(cartItems) {
       // Toggle the category in the selectedCategories array
       if (selectedCategories.includes(category)) {
         // Remove category if already selected
-        selectedCategories = selectedCategories.filter(c => c !== category);
+        selectedCategories = selectedCategories.filter((c) => c !== category);
       } else {
         // Add category if not selected
         selectedCategories = [...selectedCategories, category];
@@ -475,8 +545,8 @@ function applyDiscountsToCartItems(cartItems) {
     try {
       // Call the new endpoint you created
       const response = await fetch(`${baseURL}/suggestions/check-on-update/`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           cart_id: $cartId,
         }),
@@ -484,10 +554,13 @@ function applyDiscountsToCartItems(cartItems) {
 
       if (!response.ok) {
         // Handle cases where the API call itself fails (e.g., 500 server error)
-        console.error("Suggestion check API call failed with status:", response.status);
+        console.error(
+          "Suggestion check API call failed with status:",
+          response.status,
+        );
         return;
       }
-      
+
       const suggestion = await response.json();
 
       // Your API returns an empty object {} if no suggestion is found.
@@ -498,7 +571,9 @@ function applyDiscountsToCartItems(cartItems) {
         console.log("Grouped Buy Suggestion Found:", suggestion);
       } else {
         // This is useful for debugging to confirm the check ran but found nothing.
-        console.log("Suggestion check ran successfully, but no new suggestion was found.");
+        console.log(
+          "Suggestion check ran successfully, but no new suggestion was found.",
+        );
       }
     } catch (error) {
       // This will catch network errors (e.g., server is down)
@@ -628,7 +703,7 @@ function applyDiscountsToCartItems(cartItems) {
     }
   }
   async function updateBasketItem(productId, itemQuantity, extraFields = {}) {
-    const existing = userBasketItems.find(i => i.product.id === productId);
+    const existing = userBasketItems.find((i) => i.product.id === productId);
     if (existing) {
       const body = { quantity: itemQuantity, ...extraFields };
       const res = await fetch(`${baseURL}/basket-items/${existing.id}/`, {
@@ -733,22 +808,40 @@ function applyDiscountsToCartItems(cartItems) {
     </button>
   {/if}
 
-  <div class="flex-1 bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 p-4 transition-all duration-300">
+  <div
+    class="flex-1 bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 p-4 transition-all duration-300"
+  >
     <div class="max-w-7xl mx-auto">
       <!-- Header -->
       <div class="mb-8">
         <div class="flex items-center gap-3 mb-2">
-            <div class="p-2 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg shadow-lg">
-                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-1.5 6M7 13l-1.5 6m0 0h9m-9 0V19a2 2 0 002 2h7a2 2 0 002-2v-6m-9 6h9"></path>
-                </svg>
-            </div>
-            <h1 class="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
-                Shop Together
-            </h1>
+          <div
+            class="p-2 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg shadow-lg"
+          >
+            <svg
+              class="w-8 h-8 text-white"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-1.5 6M7 13l-1.5 6m0 0h9m-9 0V19a2 2 0 002 2h7a2 2 0 002-2v-6m-9 6h9"
+              ></path>
+            </svg>
+          </div>
+          <h1
+            class="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent"
+          >
+            Shop Together
+          </h1>
         </div>
-        <p class="text-gray-600">Save more using multi-buy offers and group-buy orders</p>
-    </div>
+        <p class="text-gray-600">
+          Save more using multi-buy offers and group-buy orders
+        </p>
+      </div>
 
       <!-- Filter Section -->
       <div class="mb-8 bg-white rounded-lg shadow-sm p-6">
@@ -757,21 +850,26 @@ function applyDiscountsToCartItems(cartItems) {
         >
           <!-- Category Filters -->
           <div class="flex flex-wrap gap-2">
-            <span class="text-sm font-medium text-gray-700 mr-3 py-2">Categories:</span>
-            
+            <span class="text-sm font-medium text-gray-700 mr-3 py-2"
+              >Categories:</span
+            >
+
             <!-- All button -->
             <button
-              class="px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 {selectedCategories.length === 0
+              class="px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 {selectedCategories.length ===
+              0
                 ? 'bg-blue-600 text-white shadow-md'
                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}"
-              on:click={() => selectCategory('All')}
+              on:click={() => selectCategory("All")}
             >
               All
             </button>
-            
+
             {#each categories as category}
               <button
-                class="px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 {selectedCategories.includes(category)
+                class="px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 {selectedCategories.includes(
+                  category,
+                )
                   ? 'bg-blue-600 text-white shadow-md'
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}"
                 on:click={() => selectCategory(category)}
@@ -806,201 +904,223 @@ function applyDiscountsToCartItems(cartItems) {
       <div
         class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
       >
-      {#each filteredProducts as product (product.id)}
-        {@const participants = getParticipantsWithProduct(product.id)}
-        {@const item = findItem(product.id)}
-        {@const isShared = Boolean(item && suggestionsBreakdown[String(item.id)])}
+        {#each filteredProducts as product (product.id)}
+          {@const participants = getParticipantsWithProduct(product.id)}
+          {@const item = findItem(product.id)}
+          {@const isShared = Boolean(
+            item && suggestionsBreakdown[String(item.id)],
+          )}
 
-        <div
-          class="bg-white rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden
+          <div
+            class="bg-white rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden
             {isShared
               ? 'ring-4 ring-violet-500'
               : product.offer
                 ? 'ring-4 ring-green-400'
                 : ''}"
-        >
-          <div class="relative">
-            <!-- product image -->
-            <img
-              src={product.image_url || "https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&h=200&fit=crop"}
-              alt={product.base_name}
-              class="w-full h-48 object-contain"
-            />
-      
-            <!-- category badge top-left -->
-            <div class="absolute top-3 left-3 bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm font-medium shadow-lg">
-              {product.category}
-            </div>
-      
-            <!-- SINGLE badge top-right -->
-            {#if isShared}
-              <div class="absolute top-3 right-3 bg-gradient-to-r from-violet-500 to-purple-600 text-white px-3 py-1 rounded-full text-sm font-bold shadow-lg">
-                GROUP BUY
-              </div>
-            {:else if product.offer}
-              <div class="absolute top-3 right-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-3 py-1 rounded-full text-sm font-bold shadow-lg">
-                OFFER: {product.offer}
-              </div>
-            {/if}
-          </div>
+          >
+            <div class="relative">
+              <!-- product image -->
+              <img
+                src={product.image_url ||
+                  "https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&h=200&fit=crop"}
+                alt={product.base_name}
+                class="w-full h-48 object-contain"
+              />
 
-          <div class="p-6">
-            <!-- Product Header with Better Spacing -->
-            <div class="mb-6">
-              <div class="flex justify-between items-start mb-3">
-                <!-- Left: Name and unit -->
-                <div class="flex-1 pr-4">
-                  <h3 class="text-xl font-bold text-gray-900 leading-tight">
-                    {product.base_name}
-                  </h3>
-                  <p class="text-lg font-semibold text-gray-600 mt-1">
-                    {formatUnit(product.unit_quantity, product.unit_label)}
-                  </p>
+              <!-- category badge top-left -->
+              <div
+                class="absolute top-3 left-3 bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm font-medium shadow-lg"
+              >
+                {product.category}
+              </div>
+
+              <!-- SINGLE badge top-right -->
+              {#if isShared}
+                <div
+                  class="absolute top-3 right-3 bg-gradient-to-r from-violet-500 to-purple-600 text-white px-3 py-1 rounded-full text-sm font-bold shadow-lg"
+                >
+                  GROUP BUY
                 </div>
-              
-                <!-- Right: Price -->
-                <div class="text-right">
-                  <div class="text-2xl font-bold text-gray-900">
-                    £{product.base_price}
+              {:else if product.offer}
+                <div
+                  class="absolute top-3 right-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-3 py-1 rounded-full text-sm font-bold shadow-lg"
+                >
+                  OFFER: {product.offer}
+                </div>
+              {/if}
+            </div>
+
+            <div class="p-6">
+              <!-- Product Header with Better Spacing -->
+              <div class="mb-6">
+                <div class="flex justify-between items-start mb-3">
+                  <!-- Left: Name and unit -->
+                  <div class="flex-1 pr-4">
+                    <h3 class="text-xl font-bold text-gray-900 leading-tight">
+                      {product.base_name}
+                    </h3>
+                    <p class="text-lg font-semibold text-gray-600 mt-1">
+                      {formatUnit(product.unit_quantity, product.unit_label)}
+                    </p>
+                  </div>
+
+                  <!-- Right: Price -->
+                  <div class="text-right">
+                    <div class="text-2xl font-bold text-gray-900">
+                      £{product.base_price}
+                    </div>
                   </div>
                 </div>
+
+                <!-- Subtotal on its own line, right-aligned -->
+                <div class="text-right">
+                  {#if quantities[product.id] > 0}
+                    <div class="text-lg text-gray-900">
+                      Subtotal: £{(
+                        product.base_price * quantities[product.id]
+                      ).toFixed(2)}
+                    </div>
+                  {:else}
+                    <div class="text-lg text-transparent">
+                      <!-- Invisible placeholder to maintain spacing -->
+                      Subtotal: £0.00
+                    </div>
+                  {/if}
+                </div>
               </div>
-              
-              <!-- Subtotal on its own line, right-aligned -->
-              <div class="text-right">
-                {#if quantities[product.id] > 0}
-                  <div class="text-lg text-gray-900">
-                    Subtotal: £{(product.base_price * quantities[product.id]).toFixed(2)}
+
+              <!-- Quantity Controls with Better Spacing -->
+              <div class="mb-4">
+                <!-- Separated quantity controls from total cost -->
+                <div class="flex items-center justify-end gap-4 mb-4">
+                  <button
+                    class="w-10 h-10 rounded-full flex items-center justify-center transition-colors
+                {quantities[product.id] === 0
+                      ? 'bg-gray-100 opacity-50 cursor-not-allowed'
+                      : 'bg-blue-600 hover:bg-blue-700'}"
+                    on:click={() => decreaseQuantity(product)}
+                    disabled={quantities[product.id] === 0}
+                  >
+                    <svg
+                      class="w-4 h-4 {quantities[product.id] === 0
+                        ? 'text-gray-600'
+                        : 'text-white'}"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M20 12H4"
+                      />
+                    </svg>
+                  </button>
+
+                  <span
+                    class="text-xl font-semibold text-gray-900 min-w-[3rem] text-center"
+                  >
+                    {quantities[product.id] || 0}
+                  </span>
+
+                  <button
+                    class="w-10 h-10 rounded-full bg-blue-600 hover:bg-blue-700 flex items-center justify-center transition-colors"
+                    on:click={() => increaseQuantity(product)}
+                  >
+                    <svg
+                      class="w-4 h-4 text-white"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Group Participants Section -->
+              <div class="mb-3">
+                {#if participants.length > 0}
+                  <div
+                    class="flex items-center gap-3 bg-gray-50 px-4 py-3 rounded-lg border border-gray-100"
+                  >
+                    <div
+                      class="flex -space-x-2"
+                      title={participants.map((p) => p.name).join(", ")}
+                    >
+                      {#each participants as participant (participant.id)}
+                        <div
+                          class="w-8 h-8 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center border-2 border-white font-bold text-sm"
+                        >
+                          {participant.name.charAt(0).toUpperCase()}
+                        </div>
+                      {/each}
+                    </div>
+                    <div class="text-sm text-gray-700">
+                      <span class="font-medium">
+                        {getTotalQuantityFromOthers(product.id)} in group cart
+                      </span>
+                      <div class="text-xs text-gray-500 mt-0.5">
+                        (from others)
+                      </div>
+                    </div>
                   </div>
                 {:else}
-                  <div class="text-lg text-transparent">
-                    <!-- Invisible placeholder to maintain spacing -->
-                    Subtotal: £0.00
+                  <!-- Invisible placeholder to maintain spacing -->
+                  <div
+                    class="flex items-center gap-3 bg-transparent px-4 py-3 rounded-lg border border-transparent"
+                  >
+                    <div class="text-sm text-transparent">
+                      <span class="font-medium">0 in group cart</span>
+                      <div class="text-xs mt-0.5">(from others)</div>
+                    </div>
+                  </div>
+                {/if}
+              </div>
+
+              <!-- Group Buy Option -->
+              <div class="">
+                {#if quantities[product.id] > 0 && !product.offer}
+                  <div
+                    class="flex items-center gap-3 bg-blue-50 px-4 py-3 rounded-lg border border-blue-100"
+                  >
+                    <input
+                      type="checkbox"
+                      id="share-{product.id}"
+                      checked={!!findItem(product.id)?.can_share}
+                      on:change={() => toggleCanShare(product)}
+                      class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                    />
+                    <label
+                      for="share-{product.id}"
+                      class="text-sm font-medium text-blue-700 cursor-pointer"
+                    >
+                      Opt For Group Buy
+                    </label>
+                  </div>
+                {:else}
+                  <!-- Invisible placeholder to maintain spacing -->
+                  <div
+                    class="flex items-center gap-3 bg-transparent px-4 py-3 rounded-lg border border-transparent"
+                  >
+                    <div class="h-4 w-4"></div>
+                    <div class="text-sm font-medium text-transparent">
+                      Opt For Group Buy
+                    </div>
                   </div>
                 {/if}
               </div>
             </div>
-
-            <!-- Quantity Controls with Better Spacing -->
-            <div class="mb-4">
-              <!-- Separated quantity controls from total cost -->
-              <div class="flex items-center justify-end gap-4 mb-4">
-                <button
-                  class="w-10 h-10 rounded-full flex items-center justify-center transition-colors
-                {quantities[product.id] === 0
-                  ? 'bg-gray-100 opacity-50 cursor-not-allowed'
-                  : 'bg-blue-600 hover:bg-blue-700'}"
-                  on:click={() => decreaseQuantity(product)}
-                  disabled={quantities[product.id] === 0}
-                >
-                  <svg
-                    class="w-4 h-4 {quantities[product.id] === 0
-                      ? 'text-gray-600'
-                      : 'text-white'}"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M20 12H4"
-                    />
-                  </svg>
-                </button>
-
-                <span
-                  class="text-xl font-semibold text-gray-900 min-w-[3rem] text-center"
-                >
-                  {quantities[product.id] || 0}
-                </span>
-
-                <button
-                  class="w-10 h-10 rounded-full bg-blue-600 hover:bg-blue-700 flex items-center justify-center transition-colors"
-                  on:click={() => increaseQuantity(product)}
-                >
-                  <svg
-                    class="w-4 h-4 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                    />
-                  </svg>
-                </button>
-              </div>
-            </div>
-            
-            <!-- Group Participants Section -->
-            <div class="mb-3">
-              {#if participants.length > 0}
-                <div class="flex items-center gap-3 bg-gray-50 px-4 py-3 rounded-lg border border-gray-100">
-                  <div
-                    class="flex -space-x-2"
-                    title={participants.map((p) => p.name).join(", ")}
-                  >
-                    {#each participants as participant (participant.id)}
-                      <div
-                        class="w-8 h-8 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center border-2 border-white font-bold text-sm"
-                      >
-                        {participant.name.charAt(0).toUpperCase()}
-                      </div>
-                    {/each}
-                  </div>
-                  <div class="text-sm text-gray-700">
-                    <span class="font-medium">
-                      {getTotalQuantityFromOthers(product.id)} in group cart
-                    </span>
-                    <div class="text-xs text-gray-500 mt-0.5">
-                      (from others)
-                    </div>
-                  </div>
-                </div>
-              {:else}
-                <!-- Invisible placeholder to maintain spacing -->
-                <div class="flex items-center gap-3 bg-transparent px-4 py-3 rounded-lg border border-transparent">
-                  <div class="text-sm text-transparent">
-                    <span class="font-medium">0 in group cart</span>
-                    <div class="text-xs mt-0.5">(from others)</div>
-                  </div>
-                </div>
-              {/if}
-            </div>
-
-            <!-- Group Buy Option -->
-            <div class="">
-              {#if quantities[product.id] > 0 && !product.offer}
-                <div class="flex items-center gap-3 bg-blue-50 px-4 py-3 rounded-lg border border-blue-100">
-                  <input
-                    type="checkbox"
-                    id="share-{product.id}"
-                    checked={!!(findItem(product.id)?.can_share)}
-                    on:change={() => toggleCanShare(product)}
-                    class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                  />
-                  <label for="share-{product.id}" class="text-sm font-medium text-blue-700 cursor-pointer">
-                    Opt For Group Buy
-                  </label>
-                </div>
-              {:else}
-                <!-- Invisible placeholder to maintain spacing -->
-                <div class="flex items-center gap-3 bg-transparent px-4 py-3 rounded-lg border border-transparent">
-                  <div class="h-4 w-4"></div>
-                  <div class="text-sm font-medium text-transparent">
-                    Opt For Group Buy
-                  </div>
-                </div>
-              {/if}
-            </div>
           </div>
-        </div>
-      {/each}
+        {/each}
       </div>
 
       <!-- Empty State -->
