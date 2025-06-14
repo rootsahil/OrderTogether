@@ -10,7 +10,7 @@
 
 <aside class="sidebar-container">
     <div class="sidebar-header">
-        <a href="/dashboard" class="logo">🛒 OrderTogether</a>
+        <a href="/dashboard" class="logo">🛒 Together</a>
     </div>
 
     {#if $auth.isAuthenticated}

@@ -30,7 +30,7 @@
 </script>
 
 <svelte:head>
-    <title>Login - OrderTogether</title>
+    <title>Login - Together</title>
 </svelte:head>
 
 <div class="login-page-container" class:chef-theme={selectedRole === 'STUDENT'} class:admin-theme={selectedRole === 'KITCHEN_ADMIN'}>

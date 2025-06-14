@@ -175,7 +175,7 @@
         href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
         rel="stylesheet"
     />
-    <title>Your Dashboard | OrderTogether</title>
+    <title>Your Dashboard | Together</title>
 </svelte:head>
 
 <div class="dashboard-container {data.status === 'member' && data.kitchen ? 'member-view-active' : ''}">
@@ -248,7 +248,7 @@
 
     {#if data.status === "member_no_kitchen"}
         <div class="welcome-message center-align">
-            <h1>Welcome to OrderTogether!</h1>
+            <h1>Welcome to Together!</h1>
             <p>You're all set! Just use an invite link from your Kitchen Admin to join their kitchen.</p>
             <form class="invite-link-form" on:submit|preventDefault={joinKitchen}>
                 <input type="text" placeholder="Paste invite link here" bind:value={inviteLink} class="invite-input" required />

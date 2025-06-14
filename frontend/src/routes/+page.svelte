@@ -4,7 +4,7 @@
 </script>
 
 <svelte:head>
-	<title>Dashboard | OrderTogether</title>
+	<title>Dashboard | Together</title>
 </svelte:head>
 
 <div class="dashboard-container">
@@ -34,7 +34,7 @@
 
 	{#if data.status === 'member_no_kitchen'}
 		<div class="welcome-message">
-			<h1>Welcome to OrderTogether!</h1>
+			<h1>Welcome to Together!</h1>
 			<p>You are not currently a member of any kitchen.</p>
 			<p>To get started, please use an invite link provided by your kitchen's admin.</p>
 		</div>
@@ -42,7 +42,7 @@
 
 	{#if data.status === 'guest' || data.status === 'authenticated'}
 		<div class="welcome-message">
-			<h1>Welcome to OrderTogether</h1>
+			<h1>Welcome to Together</h1>
 			<p>The easiest way to manage group orders with your flatmates.</p>
 			<p>Please log in or register to continue.</p>
 			<div class="auth-buttons">
