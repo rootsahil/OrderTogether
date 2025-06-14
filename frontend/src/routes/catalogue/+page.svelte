@@ -1,7 +1,7 @@
 <script>
   import { onMount } from "svelte";
   import { baseURL } from "$lib/constants";
-  import GrocerySidebar from "$lib/GrocerySidebar.svelte";
+  import GrocerySidebar from "$lib/components/GrocerySidebar.svelte";
   import { cartId, userId, basketId, sidebarIsVisible } from "$lib/stores";
 
   // Sample data - replace with actual API call
@@ -1158,7 +1158,7 @@
           <div class="text-sm font-medium">
             Items in cart: {Object.values(quantities).reduce(
               (sum, qty) => sum + qty,
-              0,  
+              0,
             )}
           </div>
           <div class="text-lg font-bold">

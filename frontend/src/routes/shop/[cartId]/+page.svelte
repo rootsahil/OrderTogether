@@ -1,7 +1,7 @@
 <script>
   import { onMount } from "svelte";
   import { baseURL } from "$lib/constants";
-  import GrocerySidebar from "$lib/GrocerySidebar.svelte";
+  import GrocerySidebar from "$lib/components/GrocerySidebar.svelte";
   import { cartId, userId, basketId, sidebarIsVisible } from "$lib/stores";
   import ProductCard from '$lib/components/ProductCard.svelte';
   import { formatUnit } from '$lib/utils.js';   // reuse global helper, so you can delete the local copy
