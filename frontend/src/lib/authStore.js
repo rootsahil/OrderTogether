@@ -46,11 +46,12 @@ export async function registerUser(username, email, password, password2, role) {
 	}
 
 	try {
+		const csrftoken = getCookie('csrftoken') || currentCsrfToken;
 		const response = await fetch(`${DJANGO_API_URL}/api/auth/register/`, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
-				'X-CSRFToken': currentCsrfToken,
+				'X-CSRFToken': csrftoken,
 			},
 			body: JSON.stringify({ username, email, password, password2, role }),
 			credentials: 'include',
