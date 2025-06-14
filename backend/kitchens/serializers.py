@@ -1,8 +1,12 @@
 # kitchens/serializers.py
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
+
 from .models import Kitchen, KitchenInvitation
+
 from group_carts.models import SharedCart
+from orders.models import Order
+from users.models import Profile
 
 User = get_user_model()
 
@@ -50,7 +54,7 @@ class KitchenSerializer(serializers.ModelSerializer):
         }
 
     def get_active_order(self, kitchen_obj):
-        active_order = SharedCart.objects.filter(kitchen=kitchen_obj, is_active=True).first()
+        active_order = Order.objects.filter(kitchen=kitchen_obj, is_active=True).first()
         if active_order:
             return {
                 'id': active_order.id,
@@ -80,5 +84,5 @@ class KitchenInvitationSerializer(serializers.ModelSerializer):
 class KitchenScheduleSerializer(serializers.ModelSerializer):
     class Meta:
         model = Kitchen
-        fields = ("delivery_day", "delivery_time_slot")   # nothing else
+        fields = ("delivery_day", "delivery_time_slot") # nothing else
 

@@ -156,7 +156,7 @@
 </script>
 <div class="flex flex-col h-full">
   <!-- Header -->
-  <div class="bg-gradient-to-r from-indigo-500 to-purple-600 text-white p-4">
+  <div class="bg-gradient-to-r from-indigo-500 to-purple-600 text-white p-4 rounded-md">
     <div class="flex items-center justify-between mb-2">
       <h2 class="text-xl font-bold">Order Summary</h2>
       <button

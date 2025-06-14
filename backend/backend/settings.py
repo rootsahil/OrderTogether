@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     'group_carts',
     'users',
     'kitchens',
+    'orders',
 ]
 
 MIDDLEWARE = [
@@ -140,7 +141,7 @@ CORS_ALLOW_HEADERS = [
 CORS_ALLOW_ALL_ORIGINS = False  # 🔥 Development only! Not for production
 
 CSRF_TRUSTED_ORIGINS = [
-    'https://drp54.vercel.app', # production URL
+    "https://drp54.vercel.app", # production URL
     'http://localhost:4173',
     'http://127.0.0.1:4173', # Good to have both
     'http://localhost:5173',
