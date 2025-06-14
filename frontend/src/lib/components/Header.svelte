@@ -1,10 +1,11 @@
 <script>
     import { auth, logoutUser } from "$lib/authStore.js";
+    import { baseURL } from "$lib/constants";
 </script>
 
 <header class="app-header">
     <div class="logo">
-        <a href="/">Together</a> 
+        <a href="/">Together</a>
     </div>
     <nav class="main-nav">
         {#if $auth.isAuthenticated}

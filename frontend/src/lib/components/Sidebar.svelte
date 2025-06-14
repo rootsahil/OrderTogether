@@ -74,8 +74,7 @@
                 <div class="avatar">
                     {#if $auth.user.profile_picture_url}
                         <img
-                            src="{DJANGO_API_URL}{$auth.user
-                                .profile_picture_url}"
+                            src="{DJANGO_API_URL}{$auth.user.profile_picture_url}"
                             alt={$auth.user.username}
                         />
                     {:else}
