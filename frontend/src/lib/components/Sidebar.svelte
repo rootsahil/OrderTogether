@@ -18,8 +18,8 @@
             <a href="/dashboard" class:active={isActive('/dashboard')}>
                 <span>🏠</span> Dashboard
             </a>
-            <a href="/orders" class:active={isActive('/orders')}>
-                <span>🛍️</span> My Orders
+            <a href="/order-summary" class:active={isActive('/order-summary')}>
+                <span>🛍️</span> Order Summary
             </a>
             <a href="/recipe-recommender" class:active={isActive('/recipe-recommender')}>
                 <span>🍳</span> Recipes
