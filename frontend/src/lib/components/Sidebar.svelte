@@ -10,7 +10,7 @@
 
 <aside class="sidebar-container">
     <div class="sidebar-header">
-        <a href="/dashboard" class="logo">🛒 Together</a>
+        <img src="/appLogo2.png" alt="App Logo" style="width: 200px;" />
     </div>
 
     {#if $auth.isAuthenticated}
@@ -61,13 +61,13 @@
 <style>
     /* All the styles for the sidebar go here */
     .sidebar-container {
-        background-color: #111827; /* A dark, modern background */
-        color: #d1d5db;
-        display: flex;
-        flex-direction: column;
-        padding: 1.5rem;
-        border-right: 1px solid #1f2937;
-        grid-row: 1 / -1; /* Make sidebar span all rows */
+    background: linear-gradient(to right, #6366f1, #8b5cf6); /* indigo-500 to purple-600 */
+    color: white;
+    padding: 1rem;
+    border-radius: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    grid-row: 1 / -1;
     }
     .sidebar-header {
         margin-bottom: 2rem;
@@ -91,7 +91,7 @@
         padding: 0.75rem 1rem;
         border-radius: 8px;
         text-decoration: none;
-        color: #d1d5db;
+        color: white;
         font-weight: 500;
         font-size: 1.05rem;
         transition: all 0.2s ease;
