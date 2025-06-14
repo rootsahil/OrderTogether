@@ -156,18 +156,10 @@ if IS_HEROKU_APP:
     # In production, cookies must be secure and can be sent cross-site.
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    if os.environ.get("USE_FRONTEND_COOKIE_DOMAIN") == "True":
-        # Set cookies for frontend API calls
-        SESSION_COOKIE_DOMAIN = '.drp54.vercel.app'
-        CSRF_COOKIE_DOMAIN = '.drp54.vercel.app'
-        SESSION_COOKIE_SAMESITE = 'None'
-        CSRF_COOKIE_SAMESITE = 'None'
-    else:
-        # Leave cookies to use backend domain for admin access
-        SESSION_COOKIE_DOMAIN = None
-        CSRF_COOKIE_DOMAIN = None
-        SESSION_COOKIE_SAMESITE = 'Lax'
-        CSRF_COOKIE_SAMESITE = 'Lax'
+    SESSION_COOKIE_SAMESITE = 'None'
+    CSRF_COOKIE_SAMESITE = 'None'
+    SESSION_COOKIE_DOMAIN = None
+    CSRF_COOKIE_DOMAIN = None
 else:
     # --- Development Settings ---
     DATABASES = {
@@ -178,10 +170,10 @@ else:
     }
     # In development (HTTP), cookies cannot be marked as Secure.
     # 'Lax' is a safe default for development.
-    SESSION_COOKIE_SAMESITE = 'Lax'
-    CSRF_COOKIE_SAMESITE = 'Lax'
     SESSION_COOKIE_SECURE = False
     CSRF_COOKIE_SECURE = False
+    SESSION_COOKIE_SAMESITE = 'Lax'
+    CSRF_COOKIE_SAMESITE = 'Lax'
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
