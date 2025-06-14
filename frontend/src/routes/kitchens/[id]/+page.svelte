@@ -143,8 +143,9 @@
 						<button
 							class="btn btn-invite"
 							on:click={handleOpenInviteModal}
-							>+ Invite New Members</button
 						>
+							+ Invite New Members
+						</button>
 					{/if}
 				</div>
 
@@ -206,8 +207,9 @@
 					<button
 						class="btn btn-danger"
 						on:click={() => (showLeaveModal = true)}
-						>Leave this Kitchen</button
 					>
+						Leave this Kitchen
+					</button>
 				{/if}
 			</div>
 		</div>

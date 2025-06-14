@@ -244,8 +244,8 @@
                     <button
                         class="btn btn-secondary"
                         on:click={handleOpenInviteModal}
-                        >+ Invite New Members</button
-                    >
+                        >+ Invite New Members
+                    </button>
                 {/if}
             </div>
 
@@ -479,9 +479,9 @@
                         class="invite-input"
                         required
                     />
-                    <button type="submit" class="btn btn-join"
-                        >Join Kitchen</button
-                    >
+                    <button type="submit" class="btn btn-join">
+                        Join Kitchen
+                    </button>
                 </form>
                 {#if joinError}
                     <div class="invite-error">{joinError}</div>

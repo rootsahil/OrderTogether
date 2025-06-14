@@ -26,7 +26,7 @@
                 width="24"
                 height="24"
                 viewBox="0 0 24 24"
-                class:collapsed={collapsed}
+                class:collapsed
             >
                 <path
                     fill="currentColor"
@@ -89,6 +89,7 @@
                     <span class="role">{$auth.user.role}</span>
                 </div>
                 <button
+                    aria-label="Logout"
                     class="logout-button"
                     on:click={logoutUser}
                     title="Logout"
