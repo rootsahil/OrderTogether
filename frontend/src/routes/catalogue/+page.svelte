@@ -782,28 +782,21 @@
 <div class="flex min-h-screen">
   {#if !$sidebarIsVisible}
     <button
+      aria-label="Open Sidebar"
       class="fixed right-4 top-4 bg-blue-600 text-white p-3 rounded-full shadow-lg hover:bg-blue-700 transition-colors z-40"
       on:click={() => sidebarIsVisible.set(true)}
     >
+      <!-- material-symbols:add-shopping-cart-rounded -->
       <svg
         xmlns="http://www.w3.org/2000/svg"
         width="24"
         height="24"
         viewBox="0 0 24 24"
       >
-        <g
-          fill="none"
-          stroke="currentColor"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-        >
-          <path
-            d="M4 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0m11 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0"
-          />
-          <path d="M17 17H6V3H4" />
-          <path d="m6 5l14 1l-1 7H6" />
-        </g>
+        <path
+          fill="#fff"
+          d="M11 6H9q-.425 0-.712-.288T8 5t.288-.712T9 4h2V2q0-.425.288-.712T12 1t.713.288T13 2v2h2q.425 0 .713.288T16 5t-.288.713T15 6h-2v2q0 .425-.288.713T12 9t-.712-.288T11 8zM7 22q-.825 0-1.412-.587T5 20t.588-1.412T7 18t1.413.588T9 20t-.587 1.413T7 22m10 0q-.825 0-1.412-.587T15 20t.588-1.412T17 18t1.413.588T19 20t-.587 1.413T17 22M3 4H2q-.425 0-.712-.288T1 3t.288-.712T2 2h1.65q.275 0 .525.15t.375.425L8.525 11h7l3.625-6.5q.125-.25.35-.375T20 4q.575 0 .863.488t.012.987L17.3 11.95q-.275.5-.737.775T15.55 13H8.1L7 15h11q.425 0 .713.288T19 16t-.288.713T18 17H7q-1.125 0-1.713-.975T5.25 14.05L6.6 11.6z"
+        />
       </svg>
     </button>
   {/if}
@@ -818,18 +811,17 @@
           <div
             class="p-2 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg shadow-lg"
           >
+            <!-- material-symbols:shopping-cart-rounded -->
             <svg
-              class="w-8 h-8 text-white"
-              fill="none"
-              stroke="currentColor"
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
               viewBox="0 0 24 24"
             >
               <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-1.5 6M7 13l-1.5 6m0 0h9m-9 0V19a2 2 0 002 2h7a2 2 0 002-2v-6m-9 6h9"
-              ></path>
+                fill="#fff"
+                d="M7 22q-.825 0-1.412-.587T5 20t.588-1.412T7 18t1.413.588T9 20t-.587 1.413T7 22m10 0q-.825 0-1.412-.587T15 20t.588-1.412T17 18t1.413.588T19 20t-.587 1.413T17 22M5.2 4h14.75q.575 0 .875.513t.025 1.037l-3.55 6.4q-.275.5-.737.775T15.55 13H8.1L7 15h11q.425 0 .713.288T19 16t-.288.713T18 17H7q-1.125 0-1.7-.987t-.05-1.963L6.6 11.6L3 4H2q-.425 0-.712-.288T1 3t.288-.712T2 2h1.625q.275 0 .525.15t.375.425z"
+              />
             </svg>
           </div>
           <h1
@@ -885,6 +877,7 @@
               >Show offers only:</span
             >
             <button
+              aria-label="Toggle Offers Filter"
               class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors {showOffersOnly
                 ? 'bg-blue-600'
                 : 'bg-gray-200'}"
@@ -995,6 +988,7 @@
                 <!-- Separated quantity controls from total cost -->
                 <div class="flex items-center justify-end gap-4 mb-4">
                   <button
+                    aria-label="Decrease Quantity"
                     class="w-10 h-10 rounded-full flex items-center justify-center transition-colors
                 {quantities[product.id] === 0
                       ? 'bg-gray-100 opacity-50 cursor-not-allowed'
@@ -1026,6 +1020,7 @@
                   </span>
 
                   <button
+                    aria-label="Increase Quantity"
                     class="w-10 h-10 rounded-full bg-blue-600 hover:bg-blue-700 flex items-center justify-center transition-colors"
                     on:click={() => increaseQuantity(product)}
                   >
