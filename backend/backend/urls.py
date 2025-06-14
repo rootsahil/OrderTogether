@@ -75,9 +75,9 @@ urlpatterns = [
     path('suggestions/check-on-update/', ProductSuggestionCheckAPI.as_view(), name='check-product-suggestion'),
 
     path('api/auth/', include('users.urls')),
+
     path('api/kitchens/', include('kitchens.urls')),
     path('api/', include('orders.urls')),
-
 ]
 
 if settings.DEBUG:

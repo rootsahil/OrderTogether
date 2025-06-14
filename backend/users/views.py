@@ -19,7 +19,6 @@ User = get_user_model()
 
 
 # --- Authentication Views ---
-
 @ensure_csrf_cookie
 def get_csrf_token_view(request):
     """
@@ -58,7 +57,7 @@ class LogoutView(views.APIView):
     """
     Handles user logout.
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
 
     def post(self, request, *args, **kwargs):
         logout(request)
