@@ -46,7 +46,7 @@
 </script>
 
 <svelte:head>
-    <title>Join Kitchen - OrderTogether</title>
+    <title>Join Kitchen - Together</title>
 </svelte:head>
 
 <div class="page-container">

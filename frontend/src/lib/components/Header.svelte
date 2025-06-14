@@ -4,7 +4,7 @@
 
 <header class="app-header">
     <div class="logo">
-        <a href="/">OrderTogether</a>
+        <a href="/">Together</a> 
     </div>
     <nav class="main-nav">
         {#if $auth.isAuthenticated}

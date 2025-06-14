@@ -4,6 +4,5 @@
 </script>
 
 <svelte:head>
-	<title>Dashboard | OrderTogether</title>
+	<title>Dashboard | Together</title>
 </svelte:head>
-

@@ -36,7 +36,7 @@
         </button>
         <a href="/dashboard" class="logo" class:hide={collapsed}>
             <span class="logo-emoji">🛒</span>
-            <span class="logo-text">OrderTogether</span>
+            <span class="logo-text">Together</span>
         </a>
     </div>
 

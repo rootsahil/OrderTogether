@@ -31,7 +31,7 @@
 </script>
 
 <svelte:head>
-    <title>Login | OrderTogether</title>
+    <title>Login | Together</title>
 </svelte:head>
 
 <div
