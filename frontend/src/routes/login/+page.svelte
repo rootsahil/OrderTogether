@@ -78,6 +78,7 @@
                     bind:value={username}
                     required
                     disabled={isLoading}
+                    autocomplete="username"
                 />
             </div>
             <div class="form-group">
