@@ -9,6 +9,7 @@ https://docs.djangoproject.com/en/5.2/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
+import django_heroku
 import os
 from pathlib import Path
 import environ
@@ -30,12 +31,12 @@ IS_HEROKU_APP = "DYNO" in os.environ and "CI" not in os.environ
 
 if IS_HEROKU_APP:
     ALLOWED_HOSTS = ["*"]
-    SECURE_SSL_REDIRECT = True # Redirect all HTTP requests to HTTPS
+    SECURE_SSL_REDIRECT = True  # Redirect all HTTP requests to HTTPS
 else:
     ALLOWED_HOSTS = [
-        ".localhost", 
-        "127.0.0.1", "[::1]", 
-        "0.0.0.0", "[::]", 
+        ".localhost",
+        "127.0.0.1", "[::1]",
+        "0.0.0.0", "[::]",
     ]
 
 
@@ -49,7 +50,7 @@ SUPABASE_KEY = env('SUPABASE_KEY')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
-    "corsheaders",  
+    "corsheaders",
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -63,7 +64,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
-    "corsheaders.middleware.CorsMiddleware", 
+    "corsheaders.middleware.CorsMiddleware",
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -115,9 +116,9 @@ WSGI_APPLICATION = 'backend.wsgi.application'
 #     }
 
 CORS_ALLOWED_ORIGINS = [
-    "https://drp54.vercel.app", # production URL
+    "https://drp54.vercel.app",  # production URL
     'http://localhost:5173',
-    'http://127.0.0.1:5173', # Good to have both
+    'http://127.0.0.1:5173',  # Good to have both
 ]
 
 CORS_ALLOW_CREDENTIALS = True
@@ -137,7 +138,7 @@ CORS_ALLOW_HEADERS = [
 CORS_ALLOW_ALL_ORIGINS = False  # 🔥 Development only! Not for production
 
 CSRF_TRUSTED_ORIGINS = [
-    "https://drp54.vercel.app", # production URL
+    "https://drp54.vercel.app",  # production URL
     'http://localhost:5173',
     'http://127.0.0.1:5173',
 ]
@@ -148,17 +149,25 @@ if IS_HEROKU_APP:
     DATABASES = {
         "default": env.db_url(
             "SUPABASE_URL",
-            default="sqlite:///" + str(BASE_DIR / "db.sqlite3"), # fallback option
+            default="sqlite:///" + str(BASE_DIR / "db.sqlite3"),  # fallback option
             engine="django.db.backends.postgresql"
         )
     }
     # In production, cookies must be secure and can be sent cross-site.
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    SESSION_COOKIE_DOMAIN = '.drp54.vercel.app'
-    CSRF_COOKIE_DOMAIN = '.drp54.vercel.app'
-    SESSION_COOKIE_SAMESITE = 'None'
-    CSRF_COOKIE_SAMESITE = 'None'
+    if os.environ.get("USE_FRONTEND_COOKIE_DOMAIN") == "true":
+        # Set cookies for frontend API calls
+        SESSION_COOKIE_DOMAIN = '.drp54.vercel.app'
+        CSRF_COOKIE_DOMAIN = '.drp54.vercel.app'
+        SESSION_COOKIE_SAMESITE = 'None'
+        CSRF_COOKIE_SAMESITE = 'None'
+    else:
+        # Leave cookies to use backend domain for admin access
+        SESSION_COOKIE_DOMAIN = None
+        CSRF_COOKIE_DOMAIN = None
+        SESSION_COOKIE_SAMESITE = 'Lax'
+        CSRF_COOKIE_SAMESITE = 'Lax'
 else:
     # --- Development Settings ---
     DATABASES = {
@@ -218,7 +227,6 @@ STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Change it to be conditional
-import django_heroku
 if IS_HEROKU_APP:
     django_heroku.settings(locals())
 

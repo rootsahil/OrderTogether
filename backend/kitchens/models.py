@@ -29,9 +29,7 @@ class Kitchen(models.Model):
 
     delivery_day = models.IntegerField(choices=Weekday.choices, null=True, blank=True)
     delivery_time_slot = models.CharField(max_length=10, choices=TimeSlot.choices, null=True, blank=True)  
-    
-    
-    
+
     def __str__(self):
         return self.name
 
