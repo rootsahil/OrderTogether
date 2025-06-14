@@ -6,7 +6,7 @@
     import { get } from 'svelte/store';
     import { baseURL } from "$lib/constants";
     import { onMount } from 'svelte';
-    import AvatarRow from "$lib/AvatarRow.svelte";
+    import AvatarRow from "$lib/components/AvatarRow.svelte";
     $: cartId = page?.params?.cartId  
     let user_basket = [];
     let other_baskets = [];

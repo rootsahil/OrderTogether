@@ -2,7 +2,7 @@
   import { goto } from "$app/navigation";
   import { onMount } from "svelte"; // onDestroy removed as no timeouts are used
   import { userId, basketId, cart } from "$lib/stores.js";
-  import AvatarRow  from "$lib/AvatarRow.svelte";
+  import AvatarRow  from "$lib/components/AvatarRow.svelte";
   import { baseURL } from "$lib/constants";
 
   let shoppingCarts = [];
