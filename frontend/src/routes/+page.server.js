@@ -4,6 +4,8 @@ import { redirect } from '@sveltejs/kit';
 export async function load({ parent }) {
     const { isAuthenticated } = await parent();
 
+    console.log('isAuthenticated:', isAuthenticated);
+
     if (isAuthenticated) {
         // If the user is logged in, redirect to their dashboard.
         throw redirect(303, '/dashboard');

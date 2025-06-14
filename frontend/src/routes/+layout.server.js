@@ -13,7 +13,12 @@ export async function load({ fetch, request }) {
 
     const res = await fetch(`${DJANGO_API_URL}/api/auth/check-status/`, opts);
     if (res.ok) {
-        return await res.json();          // { isAuthenticated, user, csrfToken }
+        return await res.json(); // { isAuthenticated, user, csrfToken }
     }
-    return { isAuthenticated: false, user: null, csrfToken: null };
+
+    return {
+        isAuthenticated: false,
+        user: null,
+        csrfToken: null
+    };
 }
