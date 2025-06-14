@@ -156,7 +156,7 @@ if IS_HEROKU_APP:
     # In production, cookies must be secure and can be sent cross-site.
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    if os.environ.get("USE_FRONTEND_COOKIE_DOMAIN") == "true":
+    if os.environ.get("USE_FRONTEND_COOKIE_DOMAIN") == "True":
         # Set cookies for frontend API calls
         SESSION_COOKIE_DOMAIN = '.drp54.vercel.app'
         CSRF_COOKIE_DOMAIN = '.drp54.vercel.app'
