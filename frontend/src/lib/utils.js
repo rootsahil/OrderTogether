@@ -1,11 +1,22 @@
-/* ---------- existing helper ---------- */
+/* ---------- Get Cookie ---------- */
 export function getCookie(name) {
-  const value = `; ${document.cookie}`;
-  const parts = value.split(`; ${name}=`);
-  if (parts.length === 2) return parts.pop().split(';').shift();
+  if (typeof document === 'undefined') return null;
+
+  const cookieString = document.cookie;
+
+  if (!cookieString) return null;
+
+  const cookies = cookieString.split(';');
+  for (let cookie of cookies) {
+    const trimmed = cookie.trim();
+    if (trimmed.startsWith(name + '=')) {
+      return decodeURIComponent(trimmed.substring(name.length + 1));
+    }
+  }
+  return null;
 }
 
-/* ---------- NEW helper ---------- */
+/* ---------- Format Unit ---------- */
 export function formatUnit(qty, label) {
   const n = Number(qty);
 

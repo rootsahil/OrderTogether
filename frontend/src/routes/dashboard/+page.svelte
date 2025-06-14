@@ -4,6 +4,7 @@
     import { baseURL } from "$lib/constants";
     import { onMount } from "svelte";
     import { goto } from "$app/navigation";
+    import { getCookie } from "$lib/utils";
     import SuccessModal from "$lib/components/SuccessModal.svelte";
 
     /** @type {import('./$types').PageData} */
@@ -48,12 +49,12 @@
         return new Date(dateString).toLocaleDateString("en-US", options);
     }
 
-    function getCookie(name) {
-        if (typeof document === "undefined") return null;
-        const value = `; ${document.cookie}`;
-        const parts = value.split(`; ${name}=`);
-        if (parts.length === 2) return parts.pop().split(";").shift();
-    }
+    // function getCookie(name) {
+    //     if (typeof document === "undefined") return null;
+    //     const value = `; ${document.cookie}`;
+    //     const parts = value.split(`; ${name}=`);
+    //     if (parts.length === 2) return parts.pop().split(";").shift();
+    // }
 
     let showInviteModal = false;
     let showLeaveModal = false;
