@@ -155,6 +155,8 @@ if IS_HEROKU_APP:
     # In production, cookies must be secure and can be sent cross-site.
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_DOMAIN = '.drp54.vercel.app'
+    CSRF_COOKIE_DOMAIN = '.drp54.vercel.app'
     SESSION_COOKIE_SAMESITE = 'None'
     CSRF_COOKIE_SAMESITE = 'None'
 else:
