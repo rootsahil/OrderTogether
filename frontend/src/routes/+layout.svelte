@@ -16,10 +16,13 @@
 </script>
 
 <svelte:head>
-    <!-- 1️⃣ brand font – include ONCE, here -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <!-- (1) brand font – include ONCE, here -->
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    />
 </svelte:head>
 
 <div class="app-shell">
@@ -60,9 +63,9 @@
         padding: 2rem 3rem;
 
         /* subtle animated BG that matches dashboard */
-        background:linear-gradient(-45deg, var(--brand-grad-stops));
-        background-size:400% 400%;
-        animation:breathing-gradient 15s ease infinite;
+        background: linear-gradient(-45deg, var(--brand-grad-stops));
+        background-size: 400% 400%;
+        animation: breathing-gradient 15s ease infinite;
     }
     .main-content.collapsed {
         margin-left: var(--sidebar-collapsed-width);

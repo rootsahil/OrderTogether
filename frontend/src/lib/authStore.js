@@ -6,21 +6,6 @@ import { getCookie } from '$lib/utils';
 
 export const DJANGO_API_URL = baseURL;
 
-// function getCookie(name) {
-// 	let cookieValue = null;
-// 	if (typeof document !== 'undefined' && document.cookie && document.cookie !== '') {
-// 		const cookies = document.cookie.split(';');
-// 		for (let i = 0; i < cookies.length; i++) {
-// 			const cookie = cookies[i].trim();
-// 			if (cookie.substring(0, name.length + 1) === name + '=') {
-// 				cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-// 				break;
-// 			}
-// 		}
-// 	}
-// 	return cookieValue;
-// }
-
 const initialAuthState = {
 	isAuthenticated: false,
 	user: null,
@@ -44,11 +29,58 @@ export function initializeAuthStore(sessionData) {
 	});
 }
 
-// Keep all your other functions (loginUser, logoutUser, registerUser) exactly as they were.
-// I've just copied them below for completeness.
+
+export async function registerUser(username, email, password, password2, role) {
+	let currentCsrfToken;
+
+	const unsubscribe = auth.subscribe(value => {
+		currentCsrfToken = value.csrfToken;
+	});
+	unsubscribe();
+
+	if (!currentCsrfToken) {
+		currentCsrfToken = getCookie('csrftoken');
+
+		console.error('CSRF token not available for registration.');
+		return { success: false, error: 'A security token is missing. Please refresh the page and try again.' };
+	}
+
+	try {
+		const response = await fetch(`${DJANGO_API_URL}/api/auth/register/`, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-CSRFToken': currentCsrfToken,
+			},
+			body: JSON.stringify({ username, email, password, password2, role }),
+			credentials: 'include',
+		});
+
+		const data = await response.json();
+
+		if (response.ok || response.status === 201) {
+			auth.set({
+				isAuthenticated: true,
+				user: data.user,
+				isLoading: false,
+				csrfToken: getCookie('csrftoken'),
+			});
+			goto('/');
+			return { success: true, user: data.user };
+		} else {
+			return { success: false, error: data.error || 'Registration failed.' };
+		}
+	} catch (error) {
+		console.error('Registration request error:', error);
+		if (error instanceof SyntaxError && error.message.includes("Unexpected token '<'")) {
+			return { success: false, error: 'The server returned an unexpected error. Please try again later.' }
+		}
+		return { success: false, error: 'An unexpected network error occurred during registration.' };
+	}
+}
+
 
 export async function loginUser(username, password) {
-	// no TS types here ⬇
 	let currentCsrfToken;
 
 	const unsubscribe = auth.subscribe((v) => {
@@ -56,9 +88,8 @@ export async function loginUser(username, password) {
 	});
 	unsubscribe();
 
-	if (!currentCsrfToken) currentCsrfToken = getCookie('csrftoken');
-
 	if (!currentCsrfToken) {
+		currentCsrfToken = getCookie('csrftoken');
 		console.error('CSRF token not available for login.');
 		return {
 			success: false,
@@ -86,9 +117,7 @@ export async function loginUser(username, password) {
 			};
 		}
 
-
-
-		/* 1️⃣ update the store */
+		/* (1) update the store */
 		auth.set({
 			isAuthenticated: true,
 			user: data.user,
@@ -96,10 +125,10 @@ export async function loginUser(username, password) {
 			csrfToken: getCookie('csrftoken')
 		});
 
-		/* 2️⃣ refresh every +load so parent() has fresh auth data */
+		/* (2) refresh every +load so parent() has fresh auth data */
 		await invalidateAll();
 
-		/* 3️⃣ navigate */
+		/* (3) navigate */
 		window.location.href = '/dashboard'
 
 		return { success: true };
@@ -108,6 +137,7 @@ export async function loginUser(username, password) {
 		return { success: false, error: 'An unexpected error occurred during login.' };
 	}
 }
+
 
 export async function logoutUser() {
 	let currentCsrfToken;
@@ -161,56 +191,5 @@ export async function logoutUser() {
 		auth.set(initialAuthState);
 		window.location.href = '/login';
 		return { success: false, error: 'An unexpected network error occurred during logout.' };
-	}
-}
-
-
-export async function registerUser(username, email, password, password2, role) {
-	let currentCsrfToken;
-	const unsubscribe = auth.subscribe(value => {
-		currentCsrfToken = value.csrfToken;
-	});
-	unsubscribe();
-
-	if (!currentCsrfToken) {
-		currentCsrfToken = getCookie('csrftoken');
-	}
-
-	if (!currentCsrfToken) {
-		console.error('CSRF token not available for registration.');
-		return { success: false, error: 'A security token is missing. Please refresh the page and try again.' };
-	}
-
-	try {
-		const response = await fetch(`${DJANGO_API_URL}/api/auth/register/`, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				'X-CSRFToken': currentCsrfToken,
-			},
-			body: JSON.stringify({ username, email, password, password2, role }),
-			credentials: 'include',
-		});
-
-		const data = await response.json();
-
-		if (response.ok || response.status === 201) {
-			auth.set({
-				isAuthenticated: true,
-				user: data.user,
-				isLoading: false,
-				csrfToken: getCookie('csrftoken'),
-			});
-			goto('/');
-			return { success: true, user: data.user };
-		} else {
-			return { success: false, error: data.error || 'Registration failed.' };
-		}
-	} catch (error) {
-		console.error('Registration request error:', error);
-		if (error instanceof SyntaxError && error.message.includes("Unexpected token '<'")) {
-			return { success: false, error: 'The server returned an unexpected error. Please try again later.' }
-		}
-		return { success: false, error: 'An unexpected network error occurred during registration.' };
 	}
 }

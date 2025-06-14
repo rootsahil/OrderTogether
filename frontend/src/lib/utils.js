@@ -1,10 +1,14 @@
 /* ---------- Get Cookie ---------- */
 export function getCookie(name) {
-  if (typeof document === 'undefined') return null;
+  if (typeof document === 'undefined') {
+    return null;
+  }
 
   const cookieString = document.cookie;
 
-  if (!cookieString) return null;
+  if (!cookieString) {
+    return null;
+  }
 
   const cookies = cookieString.split(';');
   for (let cookie of cookies) {
