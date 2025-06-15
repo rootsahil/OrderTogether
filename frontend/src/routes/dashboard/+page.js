@@ -1,19 +1,12 @@
-import { DJANGO_API_URL, auth } from '$lib/authStore.js';
-import { goto } from '$app/navigation';
+import { DJANGO_API_URL } from '$lib/authStore.js';
+import { redirect } from '@sveltejs/kit';
 
 /** @type {import('./$types').PageLoad} */
-export async function load({ fetch }) {
-    let isAuthenticated, user;
-    // Get the current value from the Svelte store
-    auth.subscribe(value => {
-        isAuthenticated = value.isAuthenticated;
-        user = value.user;
-    })();
+export async function load({ fetch, parent }) {
+    const { isAuthenticated, user } = await parent();
 
-    // If a guest somehow gets here, send them to the login page.
     if (!isAuthenticated) {
-        goto('/login');
-        return;
+        throw redirect(303, '/login');
     }
 
     if (user?.role === 'ADMIN') {
@@ -21,7 +14,6 @@ export async function load({ fetch }) {
             credentials: 'include'
         });
 
-        // If the API fails, show an error instead of the wrong page.
         if (!response.ok) {
             throw new Error('Could not load admin dashboard data.');
         }

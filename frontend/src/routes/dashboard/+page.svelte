@@ -1,6 +1,5 @@
 <script>
     import { auth, DJANGO_API_URL } from "$lib/authStore";
-    import { page } from "$app/stores";
     import { baseURL } from "$lib/constants";
     import { onMount } from "svelte";
     import { goto } from "$app/navigation";
