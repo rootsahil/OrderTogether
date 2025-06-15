@@ -43,7 +43,7 @@ export async function registerUser(username, email, password, password2, role) {
 		}
 
 		const payload = { username, email, password, password2, role };
-		const res = await fetch(`${DJANGO_API_URL}/api/auth/register`, {
+		const res = await fetch(`${DJANGO_API_URL}/api/auth/register/`, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
@@ -81,7 +81,7 @@ export async function registerUser(username, email, password, password2, role) {
 
 export async function loginUser(username, password) {
 	try {
-		const csrfResponse = await fetch(`${DJANGO_API_URL}/api/auth/get-csrf-token/`, {
+		const csrfResponse = await fetch(`${DJANGO_API_URL}/api/auth/get-csrf-token`, {
 			method: 'GET',
 			credentials: 'include',
 		});
@@ -94,7 +94,7 @@ export async function loginUser(username, password) {
 		}
 
 		const payload = { username, password };
-		const res = await fetch(`${DJANGO_API_URL}/api/auth/login`, {
+		const res = await fetch(`${DJANGO_API_URL}/api/auth/login/`, {
 			method: 'POST',
 			credentials: 'include',
 			headers: {
@@ -134,7 +134,7 @@ export async function loginUser(username, password) {
 export async function logoutUser() {
 	try {
 		// Step 1: Fetch CSRF token from backend
-		const csrfResponse = await fetch(`${DJANGO_API_URL}/api/auth/get-csrf-token/`, {
+		const csrfResponse = await fetch(`${DJANGO_API_URL}/api/auth/get-csrf-token`, {
 			method: 'GET',
 			credentials: 'include',
 		});
