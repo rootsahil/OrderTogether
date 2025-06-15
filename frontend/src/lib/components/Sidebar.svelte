@@ -61,7 +61,19 @@
                 <span class:hide={collapsed}>Recipes</span>
             </a>
             <a href="/profile" class:active={isActive("/profile")}>
-                <span class="icon">👤</span>
+                <span class="icon">
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="24"
+                        height="24"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            fill="#fff"
+                            d="M12 12q-1.65 0-2.825-1.175T8 8t1.175-2.825T12 4t2.825 1.175T16 8t-1.175 2.825T12 12m-8 8v-2.8q0-.85.438-1.562T5.6 14.55q1.55-.775 3.15-1.162T12 13t3.25.388t3.15 1.162q.725.375 1.163 1.088T20 17.2V20z"
+                        />
+                    </svg>
+                </span>
                 <span class:hide={collapsed}>My Profile</span>
             </a>
         </nav>
@@ -69,7 +81,7 @@
 
     <div class="sidebar-footer">
         {#if $auth.isAuthenticated && $auth.user}
-            <div class="user-profile-widget">
+            <div class="user-profile-widget" class:collapsed>
                 <div class="avatar">
                     {#if $auth.user.profile_picture_url}
                         <img
@@ -184,7 +196,7 @@
         white-space: nowrap;
         min-width: 0;
     }
-    .logo-emoji {
+    /* .logo-emoji {
         font-size: 1.5rem;
         line-height: 1;
     }
@@ -195,7 +207,7 @@
         white-space: nowrap;
         max-width: 200px;
         display: inline-block;
-    }
+    } */
     .hide {
         opacity: 0;
         width: 0;
@@ -246,6 +258,14 @@
         background-color: #1f2937;
         padding: 0.75rem;
         border-radius: 10px;
+    }
+    .user-profile-widget.collapsed {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    .user-profile-widget.collapsed .logout-button {
+        margin-top: 0.75rem;
     }
     .avatar {
         width: 40px;
