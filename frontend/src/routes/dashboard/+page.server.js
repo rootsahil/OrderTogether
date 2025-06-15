@@ -2,6 +2,8 @@
 import { DJANGO_API_URL } from '$lib/authStore.js';
 import { redirect, error } from '@sveltejs/kit';
 
+export const ssr = false;
+
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ fetch, parent, request }) {
     const { isAuthenticated, user } = await parent();
