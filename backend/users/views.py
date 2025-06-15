@@ -24,7 +24,10 @@ def get_csrf_token_view(request):
     """
     Sets the CSRF cookie on the client and returns the token value.
     """
-    return JsonResponse({'detail': 'CSRF cookie set', 'csrfToken': get_token(request)})
+    return JsonResponse({
+        'detail': 'CSRF cookie set',
+        'csrfToken': get_token(request)
+    })
 
 
 @ensure_csrf_cookie
