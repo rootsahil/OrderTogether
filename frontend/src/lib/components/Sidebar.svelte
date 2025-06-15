@@ -42,26 +42,82 @@
     {#if $auth.isAuthenticated}
         <nav class="main-nav">
             <a href="/dashboard" class:active={isActive("/dashboard")}>
-                <span class="icon">🏠</span>
+                <span class="icon">
+                    <!-- material-symbols:home -->
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="24"
+                        height="24"
+                        viewBox="0 0 24 24"
+                    >
+                        <path fill="#fff" d="M4 21V9l8-6l8 6v12h-6v-7h-4v7z" />
+                    </svg>
+                </span>
                 <span class:hide={collapsed}>Dashboard</span>
             </a>
             <a href="/order-summary" class:active={isActive("/order-summary")}>
-                <span class="icon">🛍️</span>
+                <span class="icon">
+                    <!-- material-symbols:receipt-long-rounded -->
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="24"
+                        height="24"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            fill="#fff"
+                            d="M6 22q-1.25 0-2.125-.875T3 19v-2q0-.425.288-.712T4 16h2V2.6q0-.175.15-.238t.275.063l.725.725q.15.15.35.15t.35-.15l.8-.8Q8.8 2.2 9 2.2t.35.15l.8.8q.15.15.35.15t.35-.15l.8-.8q.15-.15.35-.15t.35.15l.8.8q.15.15.35.15t.35-.15l.8-.8q.15-.15.35-.15t.35.15l.8.8q.15.15.35.15t.35-.15l.8-.8q.15-.15.35-.15t.35.15l.8.8q.15.15.35.15t.35-.15l.725-.725q.125-.125.275-.063T21 2.6V19q0 1.25-.875 2.125T18 22zm12-2q.425 0 .713-.288T19 19V5H8v11h8q.425 0 .713.288T17 17v2q0 .425.288.713T18 20M10 7h4q.425 0 .713.288T15 8t-.288.713T14 9h-4q-.425 0-.712-.288T9 8t.288-.712T10 7m0 3h4q.425 0 .713.288T15 11t-.288.713T14 12h-4q-.425 0-.712-.288T9 11t.288-.712T10 10m7-1q-.425 0-.712-.288T16 8t.288-.712T17 7t.713.288T18 8t-.288.713T17 9m0 3q-.425 0-.712-.288T16 11t.288-.712T17 10t.713.288T18 11t-.288.713T17 12"
+                        />
+                    </svg>
+                </span>
                 <span class:hide={collapsed}>Order Summary</span>
             </a>
             <a href="/theme" class:active={isActive("/theme")}>
-                <span class="icon">🥢</span>
+                <span class="icon">
+                    <!-- Chopsticks -->
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="24"
+                        height="24"
+                        viewBox="0 0 24 24"
+                        stroke="#fff"
+                        stroke-width="1.25"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path
+                            fill="#fff"
+                            d="M4 11h16a1 1 0 0 1 1 1v.5c0 1.5 -2.517 5.573 -4 6.5v1a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-1c-1.687 -1.054 -4 -5 -4 -6.5v-.5a1 1 0 0 1 1 -1z"
+                        />
+                        <path d="M19 7l-14 1" />
+                        <path d="M19 2l-14 3" />
+                    </svg>
+                </span>
                 <span class:hide={collapsed}>Theme</span>
             </a>
             <a
                 href="/recipe-recommender"
                 class:active={isActive("/recipe-recommender")}
             >
-                <span class="icon">🍳</span>
+                <!-- material-symbols:skillet-cooktop-rounded -->
+                <span class="icon">
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="24"
+                        height="24"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            fill="#fff"
+                            d="M6 15q-1.25 0-2.125-.875T3 12V9q0-.425.288-.712T4 8h12.025q.125-.825.675-1.475t1.35-.925l3.675-1.225q.4-.125.775.05T23 5t-.062.775t-.588.5L18.675 7.5q-.3.1-.488.363T18 8.45V12q0 1.25-.875 2.125T15 15zm3 5v-2H3q-.425 0-.712-.288T2 17t.288-.712T3 16h6q.825 0 1.413.588T11 18v2q0 .425-.288.713T10 21t-.712-.288T9 20m4 0v-2q0-.825.588-1.412T15 16h6q.425 0 .713.288T22 17t-.288.713T21 18h-6v2q0 .425-.288.713T14 21t-.712-.288T13 20"
+                        />
+                    </svg>
+                </span>
                 <span class:hide={collapsed}>Recipes</span>
             </a>
             <a href="/profile" class:active={isActive("/profile")}>
                 <span class="icon">
+                    <!-- material-symbols:person -->
                     <svg
                         xmlns="http://www.w3.org/2000/svg"
                         width="24"
