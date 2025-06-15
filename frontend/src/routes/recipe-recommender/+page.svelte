@@ -21,6 +21,26 @@
     let otherParticipants = [];
     let userBasketItems = [];
     let otherUserItems = [];
+
+    let selectedCuisine = "";
+    let cuisineOptions = [
+        { value: "", label: "Any Cuisine" },
+        { value: "italian", label: "🇮🇹 Italian" },
+        { value: "chinese", label: "🇨🇳 Chinese" },
+        { value: "indian", label: "🇮🇳 Indian" },
+        { value: "mexican", label: "🇲🇽 Mexican" },
+        { value: "japanese", label: "🇯🇵 Japanese" },
+        { value: "french", label: "🇫🇷 French" },
+        { value: "thai", label: "🇹🇭 Thai" },
+        { value: "greek", label: "🇬🇷 Greek" },
+        { value: "korean", label: "🇰🇷 Korean" },
+        { value: "spanish", label: "🇪🇸 Spanish" },
+        { value: "middle-eastern", label: "🇱🇧 Middle Eastern" },
+        { value: "british", label: "🇬🇧 British" },
+        { value: "american", label: "🇺🇸 American" },
+        { value: "vegetarian", label: "🌱 Vegetarian" },
+        { value: "vegan", label: "🌿 Vegan" }
+    ];
     
     // Reactive statement to filter other participants (excluding current user)
     $: {
@@ -397,80 +417,101 @@ async function fetchSharedCart() {
     }
     
     async function generateRecipeWithIngredients() {
-        if (selectedIngredients.length === 0 && !userInput.trim()) {
-            alert('Please select some ingredients from your basket or enter additional ingredients');
-            return;
-        }
-        
-        loading = true;
-        
-        // Prepare ingredient list
-        let ingredientList = selectedIngredients.map(ing => 
-            `${ing.name} (${formatQuantity(ing.quantity, ing.unit)})`
-        ).join(', ');
-        
-        if (userInput.trim()) {
-            ingredientList += ingredientList ? ', ' + userInput : userInput;
-        }
-        
-        // Create enhanced prompt with context about group-buy items
-        const groupBuyItems = selectedIngredients.filter(ing => ing.canShare || ing.isInSharedCart);
-        const multiByDealItems = selectedIngredients.filter(ing => ing.offer);
-        
-        let contextPrompt = `Generate a recipe using these ingredients: ${ingredientList}`;
-        
-        if (groupBuyItems.length > 0) {
-            contextPrompt += `\n\nNote: These ingredients are being bought as part of a group purchase with others: ${groupBuyItems.map(item => item.name).join(', ')}. Consider suggesting recipes that could be cooked together or shared with others.`;
-        }
-        
-        if (multiByDealItems.length > 0) {
-            contextPrompt += `\n\nThese ingredients have multi-buy deals: ${multiByDealItems.map(item => `${item.name} (${item.offer})`).join(', ')}. Consider recipes that make good use of these bulk quantities.`;
-        }
-        
-        contextPrompt += `\n\nPlease provide:\n1. A complete recipe with instructions\n2. If applicable, suggestions for cooking with others or meal prep ideas\n3. Tips for using bulk quantities efficiently`;
-        
-        chatLog = [...chatLog, { role: "user", content: `Selected ingredients: ${ingredientList}` }];
-        
-        try {
-            const res = await recommendRecipe([...chatLog.slice(-3), { role: "user", content: contextPrompt }]);
-            if (res.message) {
-                chatLog = [...chatLog, res.message];
-            } else {
-                chatLog = [...chatLog, { role: "assistant", content: res.error || "Sorry, there was an error." }];
-            }
-        } catch (e) {
-            chatLog = [...chatLog, { role: "assistant", content: "Sorry, there was an error generating the recipe." }];
-        }
-        
-        userInput = "";
-        loading = false;
-        showIngredientSelector = false;
+    if (selectedIngredients.length === 0 && !userInput.trim()) {
+        alert('Please select some ingredients from your basket or enter additional ingredients');
+        return;
     }
     
-    async function sendMessage() {
-        if (!userInput.trim()) return;
-        
-        loading = true;
-        const prompt = "Generate a recipe using the following ingredients: " + userInput;
-        chatLog = [...chatLog, { role: "user", content: prompt }];
-        
-        try {
-            const res = await recommendRecipe(chatLog);
-            if (res.message) {
-                chatLog = [...chatLog, res.message];
-            } else {
-                chatLog = [...chatLog, { role: "assistant", content: res.error || "Sorry, there was an error." }];
-            }
-        } catch (e) {
-            chatLog = [...chatLog, { role: "assistant", content: "Sorry, there was an error." }];
-        }
-        
-        userInput = "";
-        loading = false;
+    loading = true;
+    
+    // Prepare ingredient list
+    let ingredientList = selectedIngredients.map(ing => 
+        `${ing.name} (${formatQuantity(ing.quantity, ing.unit)})`
+    ).join(', ');
+    
+    if (userInput.trim()) {
+        ingredientList += ingredientList ? ', ' + userInput : userInput;
     }
+    
+    // Create enhanced prompt with cuisine theme
+    const groupBuyItems = selectedIngredients.filter(ing => ing.canShare || ing.isInSharedCart);
+    const multiByDealItems = selectedIngredients.filter(ing => ing.offer);
+    
+    let contextPrompt = `Generate a recipe using these ingredients: ${ingredientList}`;
+    
+    // Add cuisine preference to the prompt
+    if (selectedCuisine) {
+        contextPrompt += `\n\nCuisine Style: Please create a ${selectedCuisine} cuisine recipe.`;
+    }
+    
+    if (groupBuyItems.length > 0) {
+        contextPrompt += `\n\nNote: These ingredients are being bought as part of a group purchase with others: ${groupBuyItems.map(item => item.name).join(', ')}. Consider suggesting recipes that could be cooked together or shared with others.`;
+    }
+    
+    if (multiByDealItems.length > 0) {
+        contextPrompt += `\n\nThese ingredients have multi-buy deals: ${multiByDealItems.map(item => `${item.name} (${item.offer})`).join(', ')}. Consider recipes that make good use of these bulk quantities.`;
+    }
+    
+    contextPrompt += `\n\nPlease provide:\n1. A complete recipe with instructions`;
+    if (selectedCuisine) {
+        contextPrompt += ` in ${selectedCuisine} style`;
+    }
+    contextPrompt += `\n2. If applicable, suggestions for cooking with others or meal prep ideas\n3. Tips for using bulk quantities efficiently`;
+    
+    // Include cuisine in the chat log display
+    let displayMessage = `Selected ingredients: ${ingredientList}`;
+    if (selectedCuisine) {
+        displayMessage += `\nCuisine: ${cuisineOptions.find(c => c.value === selectedCuisine)?.label || selectedCuisine}`;
+    }
+    
+    chatLog = [...chatLog, { role: "user", content: displayMessage }];
+    
+    try {
+        const res = await recommendRecipe([...chatLog.slice(-3), { role: "user", content: contextPrompt }]);
+        if (res.message) {
+            chatLog = [...chatLog, res.message];
+        } else {
+            chatLog = [...chatLog, { role: "assistant", content: res.error || "Sorry, there was an error." }];
+        }
+    } catch (e) {
+        chatLog = [...chatLog, { role: "assistant", content: "Sorry, there was an error generating the recipe." }];
+    }
+    
+    userInput = "";
+    loading = false;
+    showIngredientSelector = false;
+}
+    
+async function sendMessage() {
+    if (!userInput.trim()) return;
+    
+    loading = true;
+    let prompt = "Generate a recipe using the following ingredients: " + userInput;
+    
+    if (selectedCuisine) {
+        prompt += ` in ${selectedCuisine} cuisine style`;
+    }
+    
+    chatLog = [...chatLog, { role: "user", content: userInput }];
+    
+    try {
+        const res = await recommendRecipe([...chatLog.slice(-3), { role: "user", content: prompt }]);
+        if (res.message) {
+            chatLog = [...chatLog, res.message];
+        } else {
+            chatLog = [...chatLog, { role: "assistant", content: res.error || "Sorry, there was an error." }];
+        }
+    } catch (e) {
+        chatLog = [...chatLog, { role: "assistant", content: "Sorry, there was an error." }];
+    }
+    
+    userInput = "";
+    loading = false;
+}
     
     function resetSelection() {
         selectedIngredients = [];
+        selectedCuisine = "";
         showIngredientSelector = true;
         chatLog = [];
     }
@@ -491,9 +532,14 @@ async function fetchSharedCart() {
         <div class="loading-basket">Loading your basket items...</div>
     {:else if showIngredientSelector}
         <div class="ingredient-selector">
-            <h2>Smart Ingredient Selection</h2>
-            <p class="subtitle">Items from your basket and shared cart, prioritized by group-buy potential</p>
-            
+            <div class="cuisine-selector">
+                <h3>Choose Your Cuisine Style</h3>
+                <select bind:value={selectedCuisine} class="cuisine-dropdown">
+                    {#each cuisineOptions as option}
+                        <option value={option.value}>{option.label}</option>
+                    {/each}
+                </select>
+            </div>
             {#if suggestedIngredients.length > 0}
                 <div class="ingredients-grid">
                     {#each suggestedIngredients as ingredient}
@@ -984,4 +1030,35 @@ async function fetchSharedCart() {
     .participant-avatars .text-xs {
         font-size: 0.75rem;
     }
+    .cuisine-selector {
+    margin: 2rem 0;
+    text-align: center;
+}
+
+.cuisine-selector h3 {
+    margin-bottom: 1rem;
+    color: #333;
+}
+
+.cuisine-dropdown {
+    width: 100%;
+    max-width: 400px;
+    padding: 0.8rem 1rem;
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    font-size: 1rem;
+    background: white;
+    cursor: pointer;
+    transition: border-color 0.3s ease;
+}
+
+.cuisine-dropdown:focus {
+    outline: none;
+    border-color: #1976d2;
+    box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.1);
+}
+
+.cuisine-dropdown option {
+    padding: 0.5rem;
+}
 </style>
