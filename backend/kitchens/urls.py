@@ -14,6 +14,8 @@ from .views import (
     KitchenScheduleUpdateView,
     KitchenSearchAPIView,
     KitchenJoinRequestAPIView,
+    ThemeListView,
+    KitchenThemeView,
 
     # Import the two new views we just created
     ManagedKitchensAPIView,
@@ -47,4 +49,7 @@ urlpatterns = [
     path('managed/', ManagedKitchensAPIView.as_view(), name='kitchens-managed'),
     path('member-of/', MemberOfKitchenAPIView.as_view(), name='kitchen-member-of'),
     path('<uuid:kitchen_id>/active-cart/', KitchenActiveCartView.as_view(), name='kitchen-active-cart'),
+
+    path('themes/', ThemeListView.as_view(), name='themes-list'),
+    path('kitchens/<uuid:kitchen_id>/theme/', KitchenThemeView.as_view(), name='kitchen-theme'),
 ]

@@ -1,18 +1,16 @@
 # kitchens/views.py
 from rest_framework import generics, views, status
+from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from .models import Kitchen, KitchenInvitation
-from group_carts.models import SharedCart
-from django.utils import timezone
-from datetime import timedelta
-from .serializers import KitchenSerializer, KitchenInvitationSerializer, KitchenCreateSerializer
-from .permissions import IsKitchenAdmin, IsKitchenMember
-from rest_framework.views import APIView
-
-from django.shortcuts import get_object_or_404
+from .models import Kitchen, KitchenInvitation, Theme
 from orders.models import Order
 from group_carts.models import SharedCart, IndividualBasket
+from django.utils import timezone
+from datetime import timedelta
+from .serializers import KitchenSerializer, KitchenInvitationSerializer, KitchenCreateSerializer, ThemeSerializer
+from .permissions import IsKitchenAdmin, IsKitchenMember
+from django.shortcuts import get_object_or_404
 
 class KitchenCreateAPIView(generics.CreateAPIView):
     queryset = Kitchen.objects.all()
@@ -90,8 +88,7 @@ class KitchenCreateInviteView(generics.CreateAPIView):
         # Explicit permission check for safety
         if kitchen.admin != self.request.user:
             # We'll use DRF's standard exception for this
-            from rest_framework.exceptions import PermissionDenied
-            raise PermissionDenied("You do not have permission to create invites for this kitchen.")
+            raise views.PermissionDenied("You do not have permission to create invites for this kitchen.")
 
         # Save the new invitation, associating it with the kitchen and creator
         serializer.save(kitchen=kitchen, created_by=self.request.user)
@@ -289,3 +286,73 @@ class KitchenActiveCartView(APIView):
         return Response({
             'shared_cart_id': active_cart.id
         }, status=status.HTTP_200_OK)
+
+class ThemeListView(APIView):
+    """
+    GET /api/themes/
+    Retrieves all available themes for kitchen selection.
+    """
+    
+    def get(self, request):
+        themes = Theme.objects.filter(is_active=True)
+        serializer = ThemeSerializer(themes, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+class KitchenThemeView(APIView):
+    """
+    GET /api/kitchens/{kitchen_id}/theme/
+    Retrieves the current theme for a given Kitchen.
+    
+    POST /api/kitchens/{kitchen_id}/theme/
+    Sets or updates the theme for a given Kitchen.
+    Only kitchen admin can change the theme.
+    """
+
+    
+    def get(self, request, kitchen_id):
+        kitchen = get_object_or_404(Kitchen, id=kitchen_id)
+        
+        # Security check: Ensure the user is part of this kitchen
+        is_admin = kitchen.admin == request.user
+        is_member = kitchen.members.filter(id=request.user.id).exists()
+        
+        if not is_admin and not is_member:
+            return Response({'error': 'You are not a member of this kitchen.'}, 
+                          status=status.HTTP_403_FORBIDDEN)
+        
+        # Return current kitchen theme
+        if kitchen.theme:
+            serializer = ThemeSerializer(kitchen.theme)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        else:
+            return Response({'theme': None}, status=status.HTTP_200_OK)
+    
+    def post(self, request, kitchen_id):
+        kitchen = get_object_or_404(Kitchen, id=kitchen_id)
+        
+        # Security check: Only kitchen admin can change theme
+        if kitchen.admin != request.user:
+            return Response({'error': 'Only kitchen admin can change the theme.'}, 
+                          status=status.HTTP_403_FORBIDDEN)
+        
+        theme_id = request.data.get('theme_id')
+        
+        if theme_id:
+            # Set new theme
+            theme = get_object_or_404(Theme, id=theme_id, is_active=True)
+            kitchen.theme = theme
+            kitchen.save()
+            
+            serializer = ThemeSerializer(theme)
+            return Response({
+                'message': 'Theme updated successfully',
+                'theme': serializer.data
+            }, status=status.HTTP_200_OK)
+        else:
+            # Remove theme (set to None)
+            kitchen.theme = None
+            kitchen.save()
+            return Response({
+                'message': 'Theme removed successfully',
+                'theme': None
+            }, status=status.HTTP_200_OK)

@@ -1,10 +1,7 @@
 # kitchens/serializers.py
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
-
-from .models import Kitchen, KitchenInvitation
-
-from group_carts.models import SharedCart
+from .models import Kitchen, KitchenInvitation, Theme
 from orders.models import Order
 from users.models import Profile
 
@@ -86,3 +83,14 @@ class KitchenScheduleSerializer(serializers.ModelSerializer):
         model = Kitchen
         fields = ("delivery_day", "delivery_time_slot") # nothing else
 
+class ThemeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Theme
+        fields = ['id', 'name', 'slug', 'emoji', 'color', 'description']
+
+class KitchenWithThemeSerializer(serializers.ModelSerializer):
+    theme = ThemeSerializer(read_only=True)
+    
+    class Meta:
+        model = Kitchen
+        fields = ['id', 'name', 'theme', 'created_at']

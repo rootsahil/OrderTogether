@@ -38,6 +38,7 @@
             <span class="logo-emoji">🛒</span>
             <span class="logo-text">Together</span>
         </a>
+        <!-- <img src="/appLogo2.png" alt="App Logo" style="width: 200px;" /> -->
     </div>
 
     {#if $auth.isAuthenticated}
@@ -46,20 +47,17 @@
                 <span class="icon">🏠</span>
                 <span class:hide={collapsed}>Dashboard</span>
             </a>
-            <!-- <a href="/orders" class:active={isActive("/orders")}>
-                <span class="icon">🛍️</span>
-                <span class:hide={collapsed}>My Orders</span>
-            </a> -->
-            <a href="/catalogue" class:active={isActive("/catalogue")}>
-                <span class="icon">🛒</span>
-                <span class:hide={collapsed}>Products</span>
+            <a href="/order-summary" class:active={isActive("/order-summary")}>
+                <span>🛍️</span> Order Summary
+            </a>
+            <a href="/theme" class:active={isActive("/theme")}>
+                <span>🥢</span> Theme
             </a>
             <a
                 href="/recipe-recommender"
                 class:active={isActive("/recipe-recommender")}
             >
-                <span class="icon">🍳</span>
-                <span class:hide={collapsed}>Recipes</span>
+                <span>🍳</span> Recipes
             </a>
             <a href="/profile" class:active={isActive("/profile")}>
                 <span class="icon">👤</span>
@@ -74,7 +72,8 @@
                 <div class="avatar">
                     {#if $auth.user.profile_picture_url}
                         <img
-                            src="{DJANGO_API_URL}{$auth.user.profile_picture_url}"
+                            src="{DJANGO_API_URL}{$auth.user
+                                .profile_picture_url}"
                             alt={$auth.user.username}
                         />
                     {:else}
@@ -120,18 +119,17 @@
 
 <style>
     .sidebar-container {
-        background-color: #111827;
-        color: #d1d5db;
+        background: linear-gradient(
+            to right,
+            #6366f1,
+            #8b5cf6
+        ); /* indigo-500 to purple-600 */
+        color: white;
+        padding: 1rem;
+        border-radius: 0.75rem;
         display: flex;
         flex-direction: column;
-        padding: 1.5rem;
-        border-right: 1px solid #1f2937;
         grid-row: 1 / -1;
-        width: auto; /* changed from fixed width */
-        min-width: 72px;
-        max-width: none;
-        transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        position: relative;
     }
     .sidebar-container:not(.collapsed) {
         width: max-content; /* allow content to define width */
@@ -217,7 +215,7 @@
         padding: 0.75rem 1rem;
         border-radius: 8px;
         text-decoration: none;
-        color: #d1d5db;
+        color: white;
         font-weight: 500;
         font-size: 1.05rem;
         transition: all 0.2s ease;

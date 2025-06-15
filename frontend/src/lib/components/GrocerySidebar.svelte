@@ -2,6 +2,8 @@
   import { onMount } from "svelte";
   import { slide } from "svelte/transition";
   import { sidebarIsVisible } from "$lib/stores.js";
+  import { goto } from '$app/navigation';
+
 
   // --- Props ---
   export let basketInfo = {};
@@ -684,7 +686,8 @@
         {#if userSavings > 0}
           <div class="text-sm text-emerald-600 font-medium mb-2">You saved {formatPrice(userSavings)}!</div>
         {/if}
-        <button class="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white py-3 px-4 rounded-lg hover:from-indigo-600 hover:to-purple-700 transition-all duration-200 font-semibold shadow-md hover:shadow-lg">
+        <button class="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white py-3 px-4 rounded-lg hover:from-indigo-600 hover:to-purple-700 transition-all duration-200 font-semibold shadow-md hover:shadow-lg"
+         on:click={() => goto('/order-summary')}>
           Update Basket
         </button>
       </div>

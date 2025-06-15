@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Kitchen, KitchenInvitation
+from .models import Kitchen, KitchenInvitation, Theme
 
 @admin.register(Kitchen)
 class KitchenAdmin(admin.ModelAdmin):
@@ -16,3 +16,10 @@ class KitchenInvitationAdmin(admin.ModelAdmin):
     """ This customizes the Kitchen Invitations display. """
     list_display = ('kitchen', 'created_by', 'expires_at')
     list_filter = ('kitchen',)
+
+@admin.register(Theme)
+class ThemeAdmin(admin.ModelAdmin):
+    list_display = ('name', 'emoji', 'color', 'is_active', 'created_at')
+    prepopulated_fields = {"slug": ("name",)}
+    list_filter = ('is_active',)
+    search_fields = ('name', 'description', 'slug')
