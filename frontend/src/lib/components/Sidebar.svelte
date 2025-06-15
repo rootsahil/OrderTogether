@@ -48,16 +48,19 @@
                 <span class:hide={collapsed}>Dashboard</span>
             </a>
             <a href="/order-summary" class:active={isActive("/order-summary")}>
-                <span>🛍️</span> Order Summary
+                <span class="icon">🛍️</span>
+                <span class:hide={collapsed}>Order Summary</span>
             </a>
             <a href="/theme" class:active={isActive("/theme")}>
-                <span>🥢</span> Theme
+                <span class="icon">🥢</span>
+                <span class:hide={collapsed}>Theme</span>
             </a>
             <a
                 href="/recipe-recommender"
                 class:active={isActive("/recipe-recommender")}
             >
-                <span>🍳</span> Recipes
+                <span class="icon">🍳</span>
+                <span class:hide={collapsed}>Recipes</span>
             </a>
             <a href="/profile" class:active={isActive("/profile")}>
                 <span class="icon">👤</span>
