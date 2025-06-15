@@ -1,0 +1,4 @@
+.venv/
+env/
+group_carts/migrations/
+kitchen/migrations/
