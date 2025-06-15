@@ -94,6 +94,34 @@ TEMPLATES = [
 WSGI_APPLICATION = 'backend.wsgi.application'
 
 
+CORS_ALLOWED_ORIGINS = [
+    "https://drp54.vercel.app",  # production URL
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+]
+
+CORS_ALLOW_CREDENTIALS = True
+
+CORS_ALLOW_HEADERS = [
+    'accept',
+    'accept-encoding',
+    'authorization',
+    'content-type',
+    'dnt',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
+    'x-requested-with',
+]
+
+CORS_ALLOW_ALL_ORIGINS = False  # Development only! Not for production
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://drp54.vercel.app",  # production URL
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+]
+
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
@@ -115,41 +143,14 @@ WSGI_APPLICATION = 'backend.wsgi.application'
 #         }
 #     }
 
-CORS_ALLOWED_ORIGINS = [
-    "https://drp54.vercel.app",  # production URL
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',  # Good to have both
-]
-
-CORS_ALLOW_CREDENTIALS = True
-
-CORS_ALLOW_HEADERS = [
-    'accept',
-    'accept-encoding',
-    'authorization',
-    'content-type',
-    'dnt',
-    'origin',
-    'user-agent',
-    'x-csrftoken',
-    'x-requested-with',
-]
-
-CORS_ALLOW_ALL_ORIGINS = False  # 🔥 Development only! Not for production
-
-CSRF_TRUSTED_ORIGINS = [
-    "https://drp54.vercel.app",  # production URL
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-]
-
 
 if IS_HEROKU_APP:
     # --- Production Settings ---
     DATABASES = {
         "default": env.db_url(
             "SUPABASE_URL",
-            default="sqlite:///" + str(BASE_DIR / "db.sqlite3"),  # fallback option
+            default="sqlite:///" +
+            str(BASE_DIR / "db.sqlite3"),  # fallback option
             engine="django.db.backends.postgresql"
         )
     }
