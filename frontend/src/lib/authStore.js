@@ -1,8 +1,6 @@
 // src/lib/authStore.js
 import { writable } from 'svelte/store';
-import { goto, invalidateAll } from '$app/navigation';
 import { baseURL } from './constants';
-import { getCookie } from '$lib/utils';
 
 export const DJANGO_API_URL = baseURL;
 
@@ -32,140 +30,103 @@ export function initializeAuthStore(sessionData) {
 
 export async function registerUser(username, email, password, password2, role) {
 	try {
-		// Step 1: Get CSRF token from backend
 		const csrfResponse = await fetch(`${DJANGO_API_URL}/api/auth/get-csrf-token`, {
 			method: 'GET',
-			credentials: 'include', // Important: includes cookies (if any) from Heroku domain
+			credentials: 'include',
 		});
-
 		if (!csrfResponse.ok) {
-			console.error('Failed to fetch CSRF token.');
-			return {
-				success: false,
-				error: 'Could not establish secure communication. Please try again later.',
-			};
+			return { success: false, error: 'Failed to fetch CSRF token.' };
 		}
-
 		const { csrfToken } = await csrfResponse.json();
-
 		if (!csrfToken) {
-			console.error('CSRF token not received in response.');
-			return {
-				success: false,
-				error: 'A security token is missing. Please refresh the page and try again.',
-			};
+			return { success: false, error: 'Missing security token. Please refresh.' };
 		}
 
-		// Step 2: Register user
-		const response = await fetch(`${DJANGO_API_URL}/api/auth/register/`, {
+		const payload = { username, email, password, password2, role };
+		const res = await fetch(`${DJANGO_API_URL}/api/auth/register`, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
 				'X-CSRFToken': csrfToken,
 			},
 			credentials: 'include',
-			body: JSON.stringify({ username, email, password, password2, role }),
+			body: JSON.stringify(payload),
 		});
 
-		const data = await response.json();
-
-		if (response.ok || response.status === 201) {
-			auth.set({
-				isAuthenticated: true,
-				user: data.user,
-				isLoading: false,
-				csrfToken: csrfToken, // save it for later use if needed
-			});
-			goto('/');
-			return { success: true, user: data.user };
-		} else {
-			return {
-				success: false,
-				error: data.error || 'Registration failed.',
-			};
+		// If backend redirects, update location immediately.
+		if (res.redirected) {
+			window.location.href = res.url;
+			return { success: true };
 		}
+
+		const data = await res.json();
+		if (!res.ok) {
+			return { success: false, error: data.error || 'Registration failed.' };
+		}
+
+		auth.set({
+			isAuthenticated: true,
+			user: data.user,
+			csrfToken,
+			isLoading: false
+		});
+
+		return { success: true, user: data.user };
 	} catch (error) {
 		console.error('Registration request error:', error);
-		if (error instanceof SyntaxError && error.message.includes("Unexpected token '<'")) {
-			return {
-				success: false,
-				error: 'The server returned an unexpected error. Please try again later.',
-			};
-		}
-		return {
-			success: false,
-			error: 'An unexpected network error occurred during registration.',
-		};
+		return { success: false, error: 'An unexpected error occurred during registration.' };
 	}
 }
 
 
 export async function loginUser(username, password) {
 	try {
-		// Step 1: Get CSRF token from backend
-		const csrfResponse = await fetch(`${DJANGO_API_URL}/api/auth/get-csrf-token`, {
+		const csrfResponse = await fetch(`${DJANGO_API_URL}/api/auth/get-csrf-token/`, {
 			method: 'GET',
 			credentials: 'include',
 		});
-
 		if (!csrfResponse.ok) {
-			console.error('Failed to fetch CSRF token.');
-			return {
-				success: false,
-				error: 'Could not establish secure communication. Please try again later.',
-			};
+			return { success: false, error: 'Failed to fetch CSRF token.' };
 		}
-
 		const { csrfToken } = await csrfResponse.json();
-
 		if (!csrfToken) {
-			console.error('CSRF token not received in response.');
-			return {
-				success: false,
-				error: 'A security token is missing. Please refresh the page and try again.',
-			};
+			return { success: false, error: 'Missing security token. Please refresh.' };
 		}
 
-		// Step 2: Attempt login
-		const res = await fetch(`${DJANGO_API_URL}/api/auth/login/`, {
+		const payload = { username, password };
+		const res = await fetch(`${DJANGO_API_URL}/api/auth/login`, {
 			method: 'POST',
+			credentials: 'include',
 			headers: {
 				'Content-Type': 'application/json',
 				'X-CSRFToken': csrfToken,
 			},
-			body: JSON.stringify({ username, password }),
-			credentials: 'include',
+			body: JSON.stringify(payload)
 		});
 
-		const data = await res.json();
-
-		if (!res.ok) {
-			return {
-				success: false,
-				error: data.error || 'Login failed. Please check your credentials.',
-			};
+		// If backend redirected, update location immediately.
+		if (res.redirected) {
+			window.location.href = res.url;
+			return { success: true };
 		}
 
-		// Step 3: Update auth store
+		const data = await res.json();
+		if (!res.ok) {
+			return { success: false, error: data.error || 'Login failed.' };
+		}
+
+		// If login was successful, update local auth store.
 		auth.set({
 			isAuthenticated: true,
 			user: data.user,
-			isLoading: false,
-			csrfToken: csrfToken,
-		});
-	
-		// Step 4: Navigate
-		goto('/dashboard', {
-			invalidateAll: true, // Ensure all +load functions are reloaded
+			csrfToken: data.csrfToken,
+			isLoading: false
 		});
 
-		return { success: true };
+		return { success: true, user: data.user };
 	} catch (err) {
 		console.error('Login request error:', err);
-		return {
-			success: false,
-			error: 'An unexpected error occurred during login.',
-		};
+		return { success: false, error: 'An unexpected error occurred during login.' };
 	}
 }
 
