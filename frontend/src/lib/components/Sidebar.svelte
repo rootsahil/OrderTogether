@@ -35,10 +35,8 @@
             </svg>
         </button>
         <a href="/dashboard" class="logo" class:hide={collapsed}>
-            <span class="logo-emoji">🛒</span>
-            <span class="logo-text">Together</span>
+            <img src="/appLogo2.png" alt="App Logo" style="width: 100px;" />
         </a>
-        <!-- <img src="/appLogo2.png" alt="App Logo" style="width: 200px;" /> -->
     </div>
 
     {#if $auth.isAuthenticated}
