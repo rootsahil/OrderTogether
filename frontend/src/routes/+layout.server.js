@@ -1,7 +1,8 @@
 import { DJANGO_API_URL } from '$lib/authStore.js';
 
-/** @type {import('./$types').LayoutLoad} */
+/** @type {import('./$types').LayoutServerLoad} */
 export async function load({ fetch, request }) {
+    /** @type {RequestInit} */
     const opts = {
         credentials: 'include'
     };
