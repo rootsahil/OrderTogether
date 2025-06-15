@@ -5,6 +5,7 @@
     import { loginRole } from "$lib/stores.js";
     import "../styles.css";
     import { writable } from "svelte/store";
+    import { onMount } from "svelte";
 
     let { data, children } = $props();
 
@@ -12,7 +13,13 @@
     export const sidebarCollapsed = writable(false);
 
     // Initialize our client-side auth store with data from the server
-    initializeAuthStore(data);
+    onMount(() => {
+        initializeAuthStore({
+            isAuthenticated: data?.isAuthenticated ?? false,
+            user: data?.user ?? null,
+            csrfToken: data?.csrfToken ?? null,
+        });
+    });
 </script>
 
 <svelte:head>

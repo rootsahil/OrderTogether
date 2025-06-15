@@ -153,12 +153,11 @@ export async function loginUser(username, password) {
 			isLoading: false,
 			csrfToken: csrfToken,
 		});
-
-		// Step 4: Refresh any +load functions
-		await invalidateAll();
-
-		// Step 5: Navigate
-		window.location.href = '/dashboard';
+	
+		// Step 4: Navigate
+		goto('/dashboard', {
+			invalidateAll: true, // Ensure all +load functions are reloaded
+		});
 
 		return { success: true };
 	} catch (err) {
