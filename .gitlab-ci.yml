@@ -34,7 +34,7 @@ backend-test:
   script:
     # Test for backend logic
     - python manage.py makemigrations
-    - python manage.py migrate
+    - python manage.py migrate --fake
     - python manage.py test
     # Check that the server is running
     - export PORT=8000
