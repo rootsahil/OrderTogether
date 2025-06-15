@@ -6,6 +6,8 @@ import { redirect, error } from '@sveltejs/kit';
 export async function load({ fetch, parent, request }) {
     const { isAuthenticated, user } = await parent();
 
+    console.log('isAuthenticated:', isAuthenticated);
+
     // If a guest somehow gets here, send them to the login page.
     if (!isAuthenticated) {
         throw redirect(303, '/login');
