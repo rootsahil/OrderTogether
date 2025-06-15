@@ -1,5 +1,5 @@
 import { DJANGO_API_URL, auth } from '$lib/authStore.js';
-import { goto } from '$app/navigation';
+import { redirect } from '@sveltejs/kit';
 
 /** @type {import('./$types').PageLoad} */
 export async function load({ fetch }) {
@@ -12,8 +12,7 @@ export async function load({ fetch }) {
 
     // If a guest somehow gets here, send them to the login page.
     if (!isAuthenticated) {
-        goto('/login');
-        return;
+        throw redirect(303, '/login');
     }
 
     if (user?.role === 'ADMIN') {

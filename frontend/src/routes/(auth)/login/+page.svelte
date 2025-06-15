@@ -14,7 +14,7 @@
 
     // Redirect if already logged in
     onMount(() => {
-        if (!$auth.isLoading && $auth.isAuthenticated) {
+        if ($auth.isAuthenticated) {
             goto("/");
         }
     });
