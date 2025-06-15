@@ -6,7 +6,7 @@ from django.http import JsonResponse
 from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
-from rest_framework import generics, views, status, permissions
+from rest_framework import generics, views, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
@@ -25,6 +25,30 @@ def get_csrf_token_view(request):
     Sets the CSRF cookie on the client and returns the token value.
     """
     return JsonResponse({'detail': 'CSRF cookie set', 'csrfToken': get_token(request)})
+
+
+@ensure_csrf_cookie
+def check_auth_status_view(request):
+    """
+    Checks if a user is authenticated and returns their details.
+    """
+    if request.user.is_authenticated and hasattr(request.user, 'profile'):
+        return JsonResponse({
+            'isAuthenticated': True,
+            'user': {
+                'id': request.user.id,
+                'username': request.user.username,
+                'email': request.user.email,
+                'role': request.user.profile.role,
+                'profile_picture_url': request.user.profile.profile_picture_url
+            },
+            'csrfToken': get_token(request)
+        })
+
+    return JsonResponse({
+        'isAuthenticated': False,
+        'csrfToken': get_token(request)
+    })
 
 
 class LoginView(views.APIView):
@@ -64,26 +88,6 @@ class LogoutView(views.APIView):
         return Response({'message': 'Logout successful'}, status=status.HTTP_200_OK)
 
 
-@ensure_csrf_cookie
-def check_auth_status_view(request):
-    """
-    Checks if a user is authenticated and returns their details.
-    """
-    if request.user.is_authenticated and hasattr(request.user, 'profile'):
-        return JsonResponse({
-            'isAuthenticated': True,
-            'user': {
-                'id': request.user.id,
-                'username': request.user.username,
-                'email': request.user.email,
-                'role': request.user.profile.role,
-                'profile_picture_url': request.user.profile.profile_picture_url
-            },
-            'csrfToken': get_token(request)
-        })
-    return JsonResponse({'isAuthenticated': False, 'csrfToken': get_token(request)})
-
-
 class RegisterView(views.APIView):
     """
     Handles new user registration.
@@ -112,7 +116,9 @@ class RegisterView(views.APIView):
             if User.objects.filter(username=username).exists():
                 return Response({'error': 'A user with this username already exists.'}, status=status.HTTP_400_BAD_REQUEST)
 
-            user = User.objects.create_user(username=username, email=email, password=password)
+            user = User.objects.create_user(
+                username=username, email=email, password=password
+            )
 
             # Assign the role to the user's profile
             user.profile.role = db_role
