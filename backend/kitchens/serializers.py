@@ -1,7 +1,7 @@
 # kitchens/serializers.py
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
-from .models import Kitchen, KitchenInvitation
+from .models import Kitchen, KitchenInvitation, Theme
 # This will import the Order model from the 'orders' app, which we will create next.
 # It's okay that it doesn't exist yet, as we aren't running the server.
 from orders.models import Order
@@ -85,3 +85,14 @@ class KitchenScheduleSerializer(serializers.ModelSerializer):
         model = Kitchen
         fields = ("delivery_day", "delivery_time_slot")   # nothing else
 
+class ThemeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Theme
+        fields = ['id', 'name', 'slug', 'emoji', 'color', 'description']
+
+class KitchenWithThemeSerializer(serializers.ModelSerializer):
+    theme = ThemeSerializer(read_only=True)
+    
+    class Meta:
+        model = Kitchen
+        fields = ['id', 'name', 'theme', 'created_at']

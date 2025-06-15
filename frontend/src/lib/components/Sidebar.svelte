@@ -21,6 +21,9 @@
             <a href="/order-summary" class:active={isActive('/order-summary')}>
                 <span>🛍️</span> Order Summary
             </a>
+            <a href="/theme" class:active={isActive('/theme')}>
+                <span>🥢</span> Theme
+            </a>
             <a href="/recipe-recommender" class:active={isActive('/recipe-recommender')}>
                 <span>🍳</span> Recipes
             </a>
