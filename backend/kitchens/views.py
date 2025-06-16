@@ -12,14 +12,17 @@ from .serializers import KitchenSerializer, KitchenInvitationSerializer, Kitchen
 from .permissions import IsKitchenAdmin, IsKitchenMember
 from django.shortcuts import get_object_or_404
 
+
 class KitchenCreateAPIView(generics.CreateAPIView):
     queryset = Kitchen.objects.all()
-    serializer_class = KitchenCreateSerializer # <-- Use the new, simpler serializer
+    # <-- Use the new, simpler serializer
+    serializer_class = KitchenCreateSerializer
     permission_classes = [IsAuthenticated, IsKitchenAdmin]
 
     def perform_create(self, serializer):
         kitchen = serializer.save(admin=self.request.user)
         kitchen.members.add(self.request.user)
+
 
 class MyKitchensAPIView(generics.ListAPIView):
     """ Returns a list of kitchens the current user is a member of. """
@@ -29,12 +32,14 @@ class MyKitchensAPIView(generics.ListAPIView):
     def get_queryset(self):
         return self.request.user.kitchens.all().order_by('name')
 
+
 class KitchenDetailView(generics.RetrieveAPIView):
     """ Returns details for a single kitchen, if the user is a member. """
     queryset = Kitchen.objects.all()
     serializer_class = KitchenSerializer
     permission_classes = [IsAuthenticated, IsKitchenMember]
     # The <uuid:pk> from urls.py will be used for the lookup
+
 
 class KitchenSearchAPIView(generics.ListAPIView):
     """ Returns a list of kitchens filtered by a search query 'q'. """
@@ -45,7 +50,8 @@ class KitchenSearchAPIView(generics.ListAPIView):
         query = self.request.query_params.get('q', '')
         if query:
             return Kitchen.objects.filter(name__icontains=query)
-        return Kitchen.objects.none() # Return nothing if no query
+        return Kitchen.objects.none()  # Return nothing if no query
+
 
 class KitchenJoinRequestAPIView(views.APIView):
     """ Allows a Member to join a specific Kitchen immediately (no admin approval). """
@@ -68,7 +74,6 @@ class KitchenJoinRequestAPIView(views.APIView):
 
         kitchen.members.add(user)
         return Response({'message': f'Welcome to {kitchen.name}!'}, status=status.HTTP_200_OK)
-        
 
 
 class KitchenCreateInviteView(generics.CreateAPIView):
@@ -77,23 +82,40 @@ class KitchenCreateInviteView(generics.CreateAPIView):
     Only the admin of that kitchen can perform this action.
     """
     serializer_class = KitchenInvitationSerializer
-    permission_classes = [IsAuthenticated, IsKitchenAdmin] # We are using DRF's permission system
+    # We are using DRF's permission system
+    permission_classes = [IsAuthenticated, IsKitchenAdmin]
+
+    # def perform_create(self, serializer):
+    #     # This is the correct way to handle creation in a CreateAPIView.
+    #     # It gets the kitchen from the URL, checks for permission, and saves.
+    #     kitchen_id = self.kwargs.get('pk')
+    #     kitchen = get_object_or_404(Kitchen, pk=kitchen_id)
+
+    #     # Explicit permission check for safety
+    #     if kitchen.admin != self.request.user:
+    #         # We'll use DRF's standard exception for this
+    #         raise views.PermissionDenied("You do not have permission to create invites for this kitchen.")
+
+    #     # Save the new invitation, associating it with the kitchen and creator
+    #     serializer.save(kitchen=kitchen, created_by=self.request.user)
 
     def perform_create(self, serializer):
-        # This is the correct way to handle creation in a CreateAPIView.
-        # It gets the kitchen from the URL, checks for permission, and saves.
         kitchen_id = self.kwargs.get('pk')
         kitchen = get_object_or_404(Kitchen, pk=kitchen_id)
 
-        # Explicit permission check for safety
-        if kitchen.admin != self.request.user:
-            # We'll use DRF's standard exception for this
-            raise views.PermissionDenied("You do not have permission to create invites for this kitchen.")
+        # Check if invitation already exists
+        existing_invitation = KitchenInvitation.objects.filter(
+            kitchen=kitchen,
+            created_by=self.request.user
+        ).first()
 
-        # Save the new invitation, associating it with the kitchen and creator
-        serializer.save(kitchen=kitchen, created_by=self.request.user)
-
-
+        if existing_invitation:
+            # Update existing invitation (e.g., refresh expiry date)
+            existing_invitation.save()  # This might regenerate the token
+            return existing_invitation
+        else:
+            # Create new invitation
+            serializer.save(kitchen=kitchen, created_by=self.request.user)
 
 
 class KitchenInviteDetailView(generics.RetrieveAPIView):
@@ -123,9 +145,9 @@ class KitchenInviteAcceptView(views.APIView):
 
         # Check if the invitation has expired
         if not invitation.is_valid():
-            invitation.delete() # Clean up the expired invite from the database
+            invitation.delete()  # Clean up the expired invite from the database
             return Response({"error": "This invitation has expired."}, status=status.HTTP_400_BAD_REQUEST)
-        
+
         user = request.user
         kitchen_to_join = invitation.kitchen
 
@@ -133,14 +155,15 @@ class KitchenInviteAcceptView(views.APIView):
         if user.kitchens.exists():
             # In a future iteration, you could add logic here to allow switching kitchens.
             return Response({"error": f"You are already a member of another kitchen ({user.kitchens.first().name}). Please leave it before joining a new one."}, status=status.HTTP_409_CONFLICT)
-        
+
         # If all checks pass, add the user to the kitchen
         kitchen_to_join.members.add(user)
-        
+
         # Delete the invitation so it can't be used again
-        #invitation.delete()
+        # invitation.delete()
 
         return Response({"message": f"Welcome to {kitchen_to_join.name}!"}, status=status.HTTP_200_OK)
+
 
 class LeaveKitchenView(views.APIView):
     """
@@ -159,7 +182,7 @@ class LeaveKitchenView(views.APIView):
         # Check if the user is actually a member
         if not kitchen.members.filter(pk=user.pk).exists():
             return Response({"error": "You are not a member of this kitchen."}, status=status.HTTP_400_BAD_REQUEST)
-        
+
         # Prevent the admin from leaving their own kitchen
         if kitchen.admin == user:
             return Response({"error": "Admins cannot leave their own kitchen. You must delete it or transfer ownership."}, status=status.HTTP_400_BAD_REQUEST)
@@ -168,7 +191,6 @@ class LeaveKitchenView(views.APIView):
         kitchen.members.remove(user)
 
         return Response({"message": f"You have successfully left {kitchen.name}."}, status=status.HTTP_200_OK)
-    
 
 
 def get_next_weekday(start_date, weekday):
@@ -177,9 +199,10 @@ def get_next_weekday(start_date, weekday):
     `weekday` is 0 for Monday, 6 for Sunday.
     """
     days_ahead = weekday - start_date.weekday()
-    if days_ahead <= 0: # Target day has passed this week
+    if days_ahead <= 0:  # Target day has passed this week
         days_ahead += 7
     return start_date + timedelta(days=days_ahead)
+
 
 def create_next_order_for_kitchen(kitchen):
     """
@@ -192,15 +215,18 @@ def create_next_order_for_kitchen(kitchen):
 
     today = timezone.now().date()
     next_delivery_date = get_next_weekday(today, kitchen.delivery_day)
-    
+
     # This is a simple way to set a delivery time based on the slot
-    delivery_time = {"MORNING": 10, "AFTERNOON": 14, "EVENING": 18}.get(kitchen.delivery_time_slot, 12)
-    
+    delivery_time = {"MORNING": 10, "AFTERNOON": 14,
+                     "EVENING": 18}.get(kitchen.delivery_time_slot, 12)
+
     delivery_datetime = timezone.make_aware(
-        timezone.datetime.combine(next_delivery_date, timezone.datetime.min.time().replace(hour=delivery_time))
+        timezone.datetime.combine(
+            next_delivery_date, timezone.datetime.min.time().replace(hour=delivery_time))
     )
 
     return Order.objects.create(kitchen=kitchen, delivery_at=delivery_datetime)
+
 
 class KitchenScheduleUpdateView(generics.UpdateAPIView):
     """
@@ -216,13 +242,14 @@ class KitchenScheduleUpdateView(generics.UpdateAPIView):
         # Security check
         if kitchen.admin != request.user:
             return Response({"error": "You do not have permission to edit this kitchen's schedule."}, status=status.HTTP_403_FORBIDDEN)
-        
+
         response = super().update(request, *args, **kwargs)
 
         # After successfully updating the schedule, trigger the first order creation
         create_next_order_for_kitchen(kitchen)
-        
+
         return response
+
 
 class ManagedKitchensAPIView(generics.ListAPIView):
     """
@@ -249,10 +276,11 @@ class MemberOfKitchenAPIView(views.APIView):
         else:
             return Response({"error": "User is not a member of any kitchen."}, status=status.HTTP_404_NOT_FOUND)
 
+
 class KitchenActiveCartView(APIView):
     """
     GET /api/kitchens/{kitchen_id}/active-cart/
-    
+
     Retrieves the active SharedCart for a given Kitchen.
     If no active cart exists, it creates one.
     """
@@ -264,7 +292,7 @@ class KitchenActiveCartView(APIView):
         # Security check: Ensure the user is part of this kitchen
         is_admin = kitchen.admin == request.user
         is_member = kitchen.members.filter(id=request.user.id).exists()
-        
+
         if not is_admin and not is_member:
             return Response({'error': 'You are not a member of this kitchen.'}, status=status.HTTP_403_FORBIDDEN)
 
@@ -275,11 +303,11 @@ class KitchenActiveCartView(APIView):
             # You can add default values here if you want
             # defaults={'name': f"{kitchen.name} Cart"}
         )
-        
+
         # Ensure the current user has a personal basket within this shared cart
         # This is crucial for associating the user with the cart
         IndividualBasket.objects.get_or_create(
-            user=request.user, 
+            user=request.user,
             shared_cart=active_cart
         )
 
@@ -287,62 +315,63 @@ class KitchenActiveCartView(APIView):
             'shared_cart_id': active_cart.id
         }, status=status.HTTP_200_OK)
 
+
 class ThemeListView(APIView):
     """
     GET /api/themes/
     Retrieves all available themes for kitchen selection.
     """
-    
+
     def get(self, request):
         themes = Theme.objects.filter(is_active=True)
         serializer = ThemeSerializer(themes, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+
 class KitchenThemeView(APIView):
     """
     GET /api/kitchens/{kitchen_id}/theme/
     Retrieves the current theme for a given Kitchen.
-    
+
     POST /api/kitchens/{kitchen_id}/theme/
     Sets or updates the theme for a given Kitchen.
     Only kitchen admin can change the theme.
     """
 
-    
     def get(self, request, kitchen_id):
         kitchen = get_object_or_404(Kitchen, id=kitchen_id)
-        
+
         # Security check: Ensure the user is part of this kitchen
         is_admin = kitchen.admin == request.user
         is_member = kitchen.members.filter(id=request.user.id).exists()
-        
+
         if not is_admin and not is_member:
-            return Response({'error': 'You are not a member of this kitchen.'}, 
-                          status=status.HTTP_403_FORBIDDEN)
-        
+            return Response({'error': 'You are not a member of this kitchen.'},
+                            status=status.HTTP_403_FORBIDDEN)
+
         # Return current kitchen theme
         if kitchen.theme:
             serializer = ThemeSerializer(kitchen.theme)
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             return Response({'theme': None}, status=status.HTTP_200_OK)
-    
+
     def post(self, request, kitchen_id):
         kitchen = get_object_or_404(Kitchen, id=kitchen_id)
-        
+
         # Security check: Only kitchen admin can change theme
         if kitchen.admin != request.user:
-            return Response({'error': 'Only kitchen admin can change the theme.'}, 
-                          status=status.HTTP_403_FORBIDDEN)
-        
+            return Response({'error': 'Only kitchen admin can change the theme.'},
+                            status=status.HTTP_403_FORBIDDEN)
+
         theme_id = request.data.get('theme_id')
-        
+
         if theme_id:
             # Set new theme
             theme = get_object_or_404(Theme, id=theme_id, is_active=True)
             kitchen.theme = theme
             kitchen.save()
-            
+
             serializer = ThemeSerializer(theme)
             return Response({
                 'message': 'Theme updated successfully',
