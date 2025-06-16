@@ -1,6 +1,7 @@
 <script>
 	// --- All your existing script logic from the top of the file remains the same ---
-	import { auth, DJANGO_API_URL } from "$lib/authStore.js";
+	import { auth } from "$lib/authStore.js";
+	import { baseURL } from "$lib/constants";
 	import { page } from "$app/stores";
 	import { goto } from "$app/navigation";
 	import { onMount } from "svelte";
@@ -24,7 +25,7 @@
 		const csrfToken = $auth.csrfToken;
 		try {
 			const response = await fetch(
-				`${DJANGO_API_URL}/api/kitchens/${kitchenId}/create-invite/`,
+				`${baseURL}/api/kitchens/${kitchenId}/create-invite/`,
 				{
 					method: "POST",
 					headers: { "X-CSRFToken": csrfToken },
@@ -49,7 +50,7 @@
 		const csrfToken = $auth.csrfToken;
 		try {
 			const response = await fetch(
-				`${DJANGO_API_URL}/api/kitchens/${kitchenId}/leave/`,
+				`${baseURL}/api/kitchens/${kitchenId}/leave/`,
 				{
 					method: "POST",
 					headers: { "X-CSRFToken": csrfToken },

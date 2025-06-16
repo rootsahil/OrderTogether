@@ -1,6 +1,6 @@
 // FILE: frontend/src/routes/kitchens/[id]/+page.js
 
-import { DJANGO_API_URL } from '$lib/authStore.js';
+import { baseURL } from '$lib/constants';
 import { error } from '@sveltejs/kit';
 
 /** @type {import('./$types').PageLoad} */
@@ -8,7 +8,7 @@ export async function load({ fetch, params }) {
     const kitchenId = params.id;
     try {
         // This is the corrected line.
-        const response = await fetch(`${DJANGO_API_URL}/api/kitchens/${kitchenId}/`, {
+        const response = await fetch(`${baseURL}/api/kitchens/${kitchenId}/`, {
             credentials: 'include',
         });
 

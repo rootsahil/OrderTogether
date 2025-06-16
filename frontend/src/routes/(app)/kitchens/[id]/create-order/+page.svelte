@@ -1,6 +1,7 @@
 <script>
     import { goto } from '$app/navigation';
-    import { auth, DJANGO_API_URL } from '$lib/authStore.js';
+    import { auth } from '$lib/authStore.js';
+    import { baseURL } from '$lib/constants';
     import { page } from '$app/stores';
 
     // Get the kitchen ID from the URL
@@ -20,7 +21,7 @@
         const csrfToken = $auth.csrfToken;
 
         try {
-            const response = await fetch(`${DJANGO_API_URL}/api/kitchens/${kitchenId}/create-order/`, {
+            const response = await fetch(`${baseURL}/api/kitchens/${kitchenId}/create-order/`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
                 credentials: 'include',

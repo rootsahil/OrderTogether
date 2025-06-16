@@ -1,5 +1,6 @@
 <script>
-    import { auth, DJANGO_API_URL } from "$lib/authStore.js";
+    import { auth } from "$lib/authStore.js";
+    import { baseURL } from "$lib/constants";
     import { page } from "$app/stores";
     import { goto } from "$app/navigation";
     import { onMount } from "svelte";
@@ -28,7 +29,7 @@
 
         try {
             const response = await fetch(
-                `${DJANGO_API_URL}/api/kitchens/invites/${inviteToken}/accept/`,
+                `${baseURL}/api/kitchens/invites/${inviteToken}/accept/`,
                 {
                     method: "POST",
                     headers: { "X-CSRFToken": csrfToken },

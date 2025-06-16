@@ -1,4 +1,4 @@
-import { DJANGO_API_URL } from '$lib/authStore.js';
+import { baseURL } from '$lib/constants';
 
 /** @type {import('./$types').LayoutServerLoad} */
 export async function load({ fetch, request }) {
@@ -18,10 +18,10 @@ export async function load({ fetch, request }) {
     console.log(`[+layout.server.js] Cookies being forwarded to Django: ${cookieHeader ? 'Present' : 'Absent'}`);
     // For security, avoid logging the full cookie string in production if it contains sensitive info.
     // console.log(`[+layout.server.js] Cookie header content: ${cookieHeader}`); 
-    console.log(`[+layout.server.js] Fetching from URL: ${DJANGO_API_URL}/api/auth/check-status/`);
+    console.log(`[+layout.server.js] Fetching from URL: ${baseURL}/api/auth/check-status/`);
 
     try {
-        const res = await fetch(`${DJANGO_API_URL}/api/auth/check-status/`, opts);
+        const res = await fetch(`${baseURL}/api/auth/check-status/`, opts);
 
         // Log response status
         console.log(`[+layout.server.js] Auth status response from Django. Status: ${res.status}`);
