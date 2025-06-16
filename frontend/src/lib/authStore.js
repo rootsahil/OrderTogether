@@ -1,4 +1,3 @@
-// src/lib/authStore.js
 import { writable } from 'svelte/store';
 import { baseURL } from './constants';
 
@@ -12,6 +11,12 @@ const initialAuthState = {
 };
 
 export const auth = writable(initialAuthState);
+
+/** @type {RequestInit} */
+const fetchOptions = {
+	headers: { "Content-Type": "application/json" },
+	credentials: "include"
+};
 
 /**
  * Initializes the auth store with data from the server-side load function.
@@ -148,88 +153,31 @@ export async function loginUser(username, password) {
 */
 
 export async function loginUser(username, password) {
-	try {
-		const res = await fetch(`${DJANGO_API_URL}/api/auth/login/`, {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ username, password })
+	const res = await fetch(`${DJANGO_API_URL}/api/auth/login/`, {
+		...fetchOptions,
+		method: "POST",
+		body: JSON.stringify({ username, password })
+	});
+	const data = await res.json();
+	if (res.ok && data.success) {
+		// now cookie is set, fetch user profile
+		const profileRes = await fetch(`${DJANGO_API_URL}/api/auth/check-status/`, {
+			...fetchOptions, 
+			method: "GET"
 		});
-		const data = await res.json();
-
-		if (!res.ok) {
-			let msg = data.detail === "No active account found with the given credentials"
-				? "Incorrect username or password."
-				: (data.detail || "Login failed. Please try again.");
-			return { success: false, error: msg };
-		}
-
-		// (1) store tokens
-		localStorage.setItem("access", data.access);
-		localStorage.setItem("refresh", data.refresh);
-
-		// (2) fetch user profile
-		const userRes = await fetch(`${DJANGO_API_URL}/api/auth/user/`, {
-			headers: { Authorization: `Bearer ${data.access}` }
-		});
-		if (!userRes.ok) {
-			throw new Error("Fetching user info failed");
-		}
-		const user = await userRes.json();
-
-		// (3) update your auth store
-		auth.set({
-			isAuthenticated: true,
-			user,
-			isLoading: false,
-			csrfToken: null  // if you're not using csrf for JWT
-		});
+		const profileData = await profileRes.json();
+		auth.set({ isAuthenticated: true, user: profileData.user, csrfToken: null, isLoading: false });
 		return { success: true };
-	} catch (err) {
-		console.error(err);
-		return { success: false, error: "Network error. Please try again." };
+	} else {
+		return { success: false, error: data.detail || "Login failed" };
 	}
 }
 
 
-
 export async function logoutUser() {
-	try {
-		// Step 1: Fetch CSRF token from backend
-		const csrfResponse = await fetch(`${DJANGO_API_URL}/api/auth/get-csrf-token`, {
-			method: 'GET',
-			credentials: 'include',
-		});
-
-		if (!csrfResponse.ok) {
-			console.warn('Could not fetch CSRF token for logout. Proceeding with client cleanup only.');
-		}
-
-		const { csrfToken } = csrfResponse.ok ? await csrfResponse.json() : { csrfToken: null };
-
-		// Step 2: Attempt logout request if token is available
-		if (csrfToken) {
-			const response = await fetch(`${DJANGO_API_URL}/api/auth/logout/`, {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/json',
-					'X-CSRFToken': csrfToken,
-				},
-				credentials: 'include',
-			});
-
-			if (!response.ok) {
-				console.error('Server-side logout failed.');
-			}
-		} else {
-			console.warn('No CSRF token available — skipping secure logout request.');
-		}
-	} catch (error) {
-		console.error('Logout request error:', error);
-	}
-
-	// Step 3: Always clear client-side auth state
+	await fetch(`${DJANGO_API_URL}/api/auth/logout/`, {
+		...fetchOptions,
+		method: "POST"
+	});
 	auth.set(initialAuthState);
-	window.location.href = '/login';
-
-	return { success: true };
 }

@@ -78,8 +78,11 @@ def get_csrf_token_view(request):
 
 
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
 def check_auth_status_view(request):
+    print(request.user) # Should be a user object, not AnonymousUser
+    print(request.auth) # Should be a token object if authenticated
+
     return Response({
         "isAuthenticated": True,
         "user": {

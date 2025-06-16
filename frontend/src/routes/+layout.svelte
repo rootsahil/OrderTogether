@@ -17,6 +17,7 @@
     onMount(async () => {
         // 1) ask the browser to send the cookie to Heroku
         const res = await fetch(`${baseURL}/api/auth/check-status/`, {
+            method: "GET",
             credentials: "include",
         });
 
