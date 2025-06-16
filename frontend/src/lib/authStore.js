@@ -27,7 +27,7 @@ export function initializeAuthStore(sessionData) {
 	});
 }
 
-
+/*
 export async function registerUser(username, email, password, password2, role) {
 	try {
 		const csrfResponse = await fetch(`${DJANGO_API_URL}/api/auth/get-csrf-token`, {
@@ -77,8 +77,24 @@ export async function registerUser(username, email, password, password2, role) {
 		return { success: false, error: 'An unexpected error occurred during registration.' };
 	}
 }
+*/
 
+export async function registerUser(username, email, password) {
+	const res = await fetch(`${DJANGO_API_URL}/api/auth/register/`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ username, email, password })
+	});
+	const data = await res.json();
+	if (res.ok) {
+		localStorage.setItem("access", data.access);
+		localStorage.setItem("refresh", data.refresh);
+	} else {
+		console.error(data);
+	}
+}
 
+/*
 export async function loginUser(username, password) {
 	try {
 		const csrfResponse = await fetch(`${DJANGO_API_URL}/api/auth/get-csrf-token`, {
@@ -129,6 +145,51 @@ export async function loginUser(username, password) {
 		return { success: false, error: 'An unexpected error occurred during login.' };
 	}
 }
+*/
+
+export async function loginUser(username, password) {
+	try {
+		const res = await fetch(`${DJANGO_API_URL}/api/auth/login/`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ username, password })
+		});
+		const data = await res.json();
+
+		if (!res.ok) {
+			let msg = data.detail === "No active account found with the given credentials"
+				? "Incorrect username or password."
+				: (data.detail || "Login failed. Please try again.");
+			return { success: false, error: msg };
+		}
+
+		// (1) store tokens
+		localStorage.setItem("access", data.access);
+		localStorage.setItem("refresh", data.refresh);
+
+		// (2) fetch user profile
+		const userRes = await fetch(`${DJANGO_API_URL}/api/auth/user/`, {
+			headers: { Authorization: `Bearer ${data.access}` }
+		});
+		if (!userRes.ok) {
+			throw new Error("Fetching user info failed");
+		}
+		const user = await userRes.json();
+
+		// (3) update your auth store
+		auth.set({
+			isAuthenticated: true,
+			user,
+			isLoading: false,
+			csrfToken: null  // if you're not using csrf for JWT
+		});
+		return { success: true };
+	} catch (err) {
+		console.error(err);
+		return { success: false, error: "Network error. Please try again." };
+	}
+}
+
 
 
 export async function logoutUser() {

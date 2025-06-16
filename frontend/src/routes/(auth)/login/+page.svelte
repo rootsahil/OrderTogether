@@ -1,34 +1,31 @@
 <script>
     import { goto } from "$app/navigation";
     import { auth, loginUser } from "$lib/authStore.js";
-    import { onMount } from "svelte";
     import { loginRole } from "$lib/stores.js";
 
-    // State for the UI theme toggle.
+    // Local state
     let selectedRole = "STUDENT";
-
     let username = "";
     let password = "";
     let errorMessage = "";
     let isLoading = false;
 
-    // Redirect if already logged in
-    onMount(() => {
-        console.log(`isAuthenticated: ${$auth.isAuthenticated}`);
-        console.log(`auth.user: ${$auth.user}`);
-        if ($auth.isAuthenticated) {
-            goto("/");
-        }
-    });
+    // Redirect if already logged in (client-side) using a reactive statement
+    $: if ($auth?.isAuthenticated) {
+        goto("/");
+    }
 
     async function handleSubmit() {
         isLoading = true;
         errorMessage = "";
-        const result = await loginUser(username, password); // Logic is the same regardless of theme
+
+        const result = await loginUser(username, password);
+        isLoading = false;
+
         if (!result.success) {
             errorMessage = result.error || "Login failed.";
+            document.getElementById("username")?.focus();
         }
-        isLoading = false;
     }
 </script>
 
