@@ -1,5 +1,5 @@
 // FILE: frontend/src/routes/join/[token]/+page.js
-import { DJANGO_API_URL } from '$lib/authStore.js';
+import { baseURL } from '$lib/constants';
 import { error } from '@sveltejs/kit';
 import { page } from '$app/stores';
 
@@ -7,7 +7,7 @@ import { page } from '$app/stores';
 export async function load({ fetch, params }) {
     const inviteToken = $page.params.token;
     try {
-        const response = await fetch(`${DJANGO_API_URL}/api/kitchens/${inviteToken}/join`);
+        const response = await fetch(`${baseURL}/api/kitchens/${inviteToken}/join`);
         if (response.status === 404) throw error(404, 'This invitation link is invalid or has expired.');
         if (!response.ok) throw new Error('Could not validate invitation.');
         

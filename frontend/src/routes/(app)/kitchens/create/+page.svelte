@@ -1,6 +1,7 @@
 <script>
     import { goto } from '$app/navigation';
-    import { auth, DJANGO_API_URL } from '$lib/authStore.js';
+    import { auth } from '$lib/authStore.js';
+    import { baseURL } from '$lib/constants';
     import { onMount } from 'svelte';
 
     let newKitchenName = '';
@@ -27,7 +28,7 @@
         auth.subscribe(value => { csrfToken = value.csrfToken; })();
 
         try {
-            const response = await fetch(`${DJANGO_API_URL}/api/kitchens/create/`, {
+            const response = await fetch(`${baseURL}/api/kitchens/create/`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
                 credentials: 'include',

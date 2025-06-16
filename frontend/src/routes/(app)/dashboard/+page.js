@@ -1,4 +1,5 @@
-import { DJANGO_API_URL, auth } from '$lib/authStore.js';
+import { auth } from '$lib/authStore.js';
+import { baseURL } from '$lib/constants';
 import { redirect } from '@sveltejs/kit';
 
 /** @type {import('./$types').PageLoad} */
@@ -16,7 +17,7 @@ export async function load({ fetch }) {
     }
 
     if (user?.role === 'ADMIN') {
-        const response = await fetch(`${DJANGO_API_URL}/api/kitchens/managed/`, {
+        const response = await fetch(`${baseURL}/api/kitchens/managed/`, {
             credentials: 'include'
         });
 
@@ -30,7 +31,7 @@ export async function load({ fetch }) {
     }
 
     if (user?.role === 'MEMBER') {
-        const response = await fetch(`${DJANGO_API_URL}/api/kitchens/member-of/`, {
+        const response = await fetch(`${baseURL}/api/kitchens/member-of/`, {
             credentials: 'include'
         });
 

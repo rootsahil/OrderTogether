@@ -1,7 +1,8 @@
 <script>
     import { page } from '$app/stores'; // Correct import for URL parameters
     import { onMount } from 'svelte';
-    import { auth, DJANGO_API_URL } from '$lib/authStore.js'; // For auth state and CSRF token
+    import { auth } from '$lib/authStore.js'; // For auth state and CSRF token
+    import { baseURL } from '$lib/constants';
 
     // --- State for the Page ---
     let basketId = $page.params.id; // Get the specific basket ID from the URL
@@ -23,7 +24,7 @@
     async function fetchItemsInBasket() {
         try {
             // This URL fetches the items for this specific basket
-            const response = await fetch(`${DJANGO_API_URL}/api/baskets/${basketId}/items/`, { credentials: 'include' });
+            const response = await fetch(`${baseURL}/api/baskets/${basketId}/items/`, { credentials: 'include' });
             if (!response.ok) {
                 // If the user doesn't have permission, Django will give a 403 Forbidden
                 if (response.status === 403) throw new Error('You do not have permission to view this basket.');
@@ -39,7 +40,7 @@
     async function fetchAvailableProducts() {
         try {
             // This URL fetches all available products to display on the left
-            const response = await fetch(`${DJANGO_API_URL}/api/products/`, { credentials: 'include' });
+            const response = await fetch(`${baseURL}/api/products/`, { credentials: 'include' });
             if (!response.ok) throw new Error('Failed to load product list.');
             availableProducts = await response.json();
         } catch (err) {
@@ -64,7 +65,7 @@
 
             try {
                 // POST to the list endpoint to create a new item
-                const response = await fetch(`${DJANGO_API_URL}/api/basket-items/`, {
+                const response = await fetch(`${baseURL}/api/basket-items/`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
                     credentials: 'include',
@@ -98,7 +99,7 @@
 
         try {
             // PATCH to the specific item's URL to update its quantity
-            const response = await fetch(`${DJANGO_API_URL}/api/basket-items/${itemToUpdate.id}/`, {
+            const response = await fetch(`${baseURL}/api/basket-items/${itemToUpdate.id}/`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
                 credentials: 'include',
@@ -123,7 +124,7 @@
 
         try {
             // DELETE request to the specific item's URL
-            const response = await fetch(`${DJANGO_API_URL}/api/basket-items/${itemToRemove.id}/`, {
+            const response = await fetch(`${baseURL}/api/basket-items/${itemToRemove.id}/`, {
                 method: 'DELETE',
                 headers: { 'X-CSRFToken': csrfToken },
                 credentials: 'include',
@@ -153,7 +154,7 @@
         // We are just telling the backend to sync up with this new state.
         
         try {
-            const response = await fetch(`${DJANGO_API_URL}/api/basket-items/${itemToUpdate.id}/`, {
+            const response = await fetch(`${baseURL}/api/basket-items/${itemToUpdate.id}/`, {
                 method: 'PATCH', // PATCH is ideal for updating just one field
                 headers: {
                     'Content-Type': 'application/json',
