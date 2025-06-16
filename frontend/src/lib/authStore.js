@@ -94,6 +94,7 @@ export async function loginUser(username, password) {
 		}
 
 		const payload = { username, password };
+		console.log('Login payload:', payload);
 		const res = await fetch(`${DJANGO_API_URL}/api/auth/login/`, {
 			method: 'POST',
 			credentials: 'include',
@@ -103,6 +104,7 @@ export async function loginUser(username, password) {
 			},
 			body: JSON.stringify(payload)
 		});
+		console.log('Login response:', res);
 
 		// If backend redirected, update location immediately.
 		if (res.redirected) {
