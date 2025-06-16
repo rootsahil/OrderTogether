@@ -1,7 +1,9 @@
 <script>
     import { goto } from "$app/navigation";
-    import { auth, registerUser } from "$lib/authStore.js";
+    import { registerUser } from "$lib/authStore.js";
     import { onMount } from "svelte";
+
+    export let data;
 
     // --- State Management ---
     let selectedRole = ""; // Will be 'KITCHEN_ADMIN' or 'STUDENT'
@@ -13,13 +15,6 @@
 
     let errorMessage = "";
     let isLoading = false;
-
-    // Redirect if already logged in
-    onMount(() => {
-        if (!$auth.isLoading && $auth.isAuthenticated) {
-            goto("/");
-        }
-    });
 
     // --- Functions ---
     function selectRole(role) {
@@ -44,13 +39,23 @@
             selectedRole,
         );
 
-        if (!result.success) {
+        if (result.success) {
+            // Redirect after successful login
+            goto("/dashboard");
+        } else {
+            // Handle error
             errorMessage = result.error || "An unknown error occurred.";
         }
-        // On success, registerUser will navigate them to the correct page
 
         isLoading = false;
     }
+
+    // Redirect if already logged in
+    onMount(() => {
+        if (data.isAuthenticated) {
+            goto("/dashboard");
+        }
+    });
 </script>
 
 <svelte:head>

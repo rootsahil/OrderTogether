@@ -1,32 +1,26 @@
 <script>
     import "../styles.css";
-    import { initializeAuthStore } from "$lib/authStore.js";
-    import Sidebar from "$lib/components/Sidebar.svelte";
+    import { auth } from "$lib/authStore.js";
     import { page } from "$app/stores";
     import { loginRole } from "$lib/stores.js";
     import { writable } from "svelte/store";
     import { onMount } from "svelte";
-    import { baseURL } from "$lib/constants.js";
+    import Sidebar from "$lib/components/Sidebar.svelte";
 
-    let { children } = $props();
+    let { data, children } = $props();
 
     // Create a writable store for sidebar collapsed state
     export const sidebarCollapsed = writable(false);
 
     // Initialize our client-side auth store with data from the server
-    onMount(async () => {
-        // 1) ask the browser to send the cookie to Heroku
-        const res = await fetch(`${baseURL}/api/auth/check-status/`, {
-            credentials: "include",
+    onMount(() => {
+        // Initialize auth store with server data
+        auth.set({
+            isAuthenticated: data.isAuthenticated,
+            user: data.user,
+            csrfToken: data.csrfToken,
+            isLoading: false,
         });
-
-        // 2) grab the real session or default to "logged out"
-        const session = res.ok
-            ? await res.json() // { isAuthenticated, user, csrfToken }
-            : { isAuthenticated: false, user: null, csrfToken: null };
-
-        // 3) now hydrate your store with the real data
-        initializeAuthStore(session);
     });
 </script>
 
