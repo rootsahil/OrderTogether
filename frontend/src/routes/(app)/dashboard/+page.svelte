@@ -174,8 +174,21 @@
     }
 
     onMount(() => {
-        window.addEventListener("keydown", handleKeydown);
-        return () => window.removeEventListener("keydown", handleKeydown);
+        // Check server-side auth data first, then client-side store
+        if (data.isAuthenticated) {
+            // Update client store with server data
+            auth.set({
+                isAuthenticated: data.isAuthenticated,
+                user: data.user,
+                csrfToken: data.csrfToken,
+                isLoading: false,
+            });
+            window.addEventListener("keydown", handleKeydown);
+            return () => window.removeEventListener("keydown", handleKeydown);
+        } else if (!$auth.isAuthenticated) {
+            // Only redirect if both server and client say not authenticated
+            goto("/login");
+        }
     });
 </script>
 

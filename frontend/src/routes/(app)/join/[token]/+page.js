@@ -5,12 +5,12 @@ import { page } from '$app/stores';
 
 /** @type {import('./$types').PageLoad} */
 export async function load({ fetch, params }) {
-    const inviteToken = $page.params.token;
+    const inviteToken = params.token;
     try {
         const response = await fetch(`${baseURL}/api/kitchens/${inviteToken}/join`);
         if (response.status === 404) throw error(404, 'This invitation link is invalid or has expired.');
         if (!response.ok) throw new Error('Could not validate invitation.');
-        
+
         const inviteDetails = await response.json();
         // Pass the invite details (which includes the nested kitchen object) to the page
         return { invite: inviteDetails };

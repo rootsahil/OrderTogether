@@ -84,14 +84,17 @@ export async function loginUser(username, password) {
 			method: 'GET',
 			credentials: 'include',
 		});
+
 		if (!csrfResponse.ok) {
 			return { success: false, error: 'Failed to fetch CSRF token.' };
 		}
+
 		const { csrfToken } = await csrfResponse.json();
 		if (!csrfToken) {
 			return { success: false, error: 'Missing security token. Please refresh.' };
 		}
 
+		// Send login request
 		const payload = { username, password };
 		const res = await fetch(`${baseURL}/api/auth/login/`, {
 			method: 'POST',
@@ -102,31 +105,44 @@ export async function loginUser(username, password) {
 			},
 			body: JSON.stringify(payload)
 		});
-		console.log('Login response:', res);
 
-		// If backend redirected, update location immediately.
-		if (res.redirected) {
-			window.location.href = res.url;
-			return { success: true };
-		}
+		console.log('Login response status:', res.status);
 
+		// Parse response data ONCE
 		const data = await res.json();
+		console.log('Login response data:', data);
+
+		// Handle unsuccessful response
 		if (!res.ok) {
-			return { success: false, error: data.error || 'Login failed.' };
+			return {
+				success: false,
+				error: data.error || data.message || 'Login failed.'
+			};
 		}
 
-		// If login was successful, update local auth store.
+		// Handle successful response
+		console.log('isAuthenticated:', data.isAuthenticated);
+
+		// Update local auth store
 		auth.set({
-			isAuthenticated: true,
+			isAuthenticated: data.isAuthenticated || true, // Use backend value or fallback
 			user: data.user,
-			csrfToken: data.csrfToken,
+			csrfToken: data.csrfToken || csrfToken, // Use new token or keep existing
 			isLoading: false
 		});
 
-		return { success: true, user: data.user };
+		return {
+			isAuthenticated: data.isAuthenticated,
+			user: data.user,
+			success: true,
+		};
+
 	} catch (err) {
 		console.error('Login request error:', err);
-		return { success: false, error: 'An unexpected error occurred during login.' };
+		return {
+			success: false,
+			error: 'An unexpected error occurred during login.'
+		};
 	}
 }
 

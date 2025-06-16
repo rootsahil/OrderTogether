@@ -1,20 +1,13 @@
 import { auth } from '$lib/authStore.js';
 import { baseURL } from '$lib/constants';
-import { redirect } from '@sveltejs/kit';
 
 /** @type {import('./$types').PageLoad} */
 export async function load({ fetch }) {
-    let isAuthenticated, user;
+    let user;
     // Get the current value from the Svelte store
     auth.subscribe(value => {
-        isAuthenticated = value.isAuthenticated;
         user = value.user;
     })();
-
-    // If a guest somehow gets here, send them to the login page.
-    if (!isAuthenticated) {
-        throw redirect(303, '/login');
-    }
 
     if (user?.role === 'ADMIN') {
         const response = await fetch(`${baseURL}/api/kitchens/managed/`, {
