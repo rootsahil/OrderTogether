@@ -1,6 +1,6 @@
 <script>
     import { goto } from "$app/navigation";
-    import { auth, loginUser } from "$lib/authStore.js";
+    import { loginUser } from "$lib/authStore.js";
     import { onMount } from "svelte";
     import { loginRole } from "$lib/stores.js";
 

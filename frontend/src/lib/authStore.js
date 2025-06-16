@@ -2,8 +2,6 @@
 import { writable } from 'svelte/store';
 import { baseURL } from './constants';
 
-export const DJANGO_API_URL = baseURL;
-
 const initialAuthState = {
 	isAuthenticated: false,
 	user: null,
@@ -30,7 +28,7 @@ export function initializeAuthStore(sessionData) {
 
 export async function registerUser(username, email, password, password2, role) {
 	try {
-		const csrfResponse = await fetch(`${DJANGO_API_URL}/api/auth/get-csrf-token`, {
+		const csrfResponse = await fetch(`${baseURL}/api/auth/get-csrf-token`, {
 			method: 'GET',
 			credentials: 'include',
 		});
@@ -43,7 +41,7 @@ export async function registerUser(username, email, password, password2, role) {
 		}
 
 		const payload = { username, email, password, password2, role };
-		const res = await fetch(`${DJANGO_API_URL}/api/auth/register/`, {
+		const res = await fetch(`${baseURL}/api/auth/register/`, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
@@ -82,7 +80,7 @@ export async function registerUser(username, email, password, password2, role) {
 export async function loginUser(username, password) {
 	try {
 		// Get CSRF token
-		const csrfResponse = await fetch(`${DJANGO_API_URL}/api/auth/get-csrf-token`, {
+		const csrfResponse = await fetch(`${baseURL}/api/auth/get-csrf-token`, {
 			method: 'GET',
 			credentials: 'include',
 		});
@@ -98,7 +96,7 @@ export async function loginUser(username, password) {
 
 		// Send login request
 		const payload = { username, password };
-		const res = await fetch(`${DJANGO_API_URL}/api/auth/login/`, {
+		const res = await fetch(`${baseURL}/api/auth/login/`, {
 			method: 'POST',
 			credentials: 'include',
 			headers: {
@@ -152,7 +150,7 @@ export async function loginUser(username, password) {
 export async function logoutUser() {
 	try {
 		// Step 1: Fetch CSRF token from backend
-		const csrfResponse = await fetch(`${DJANGO_API_URL}/api/auth/get-csrf-token`, {
+		const csrfResponse = await fetch(`${baseURL}/api/auth/get-csrf-token`, {
 			method: 'GET',
 			credentials: 'include',
 		});
@@ -165,7 +163,7 @@ export async function logoutUser() {
 
 		// Step 2: Attempt logout request if token is available
 		if (csrfToken) {
-			const response = await fetch(`${DJANGO_API_URL}/api/auth/logout/`, {
+			const response = await fetch(`${baseURL}/api/auth/logout/`, {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',

@@ -1,5 +1,6 @@
 <script>
-    import { auth, DJANGO_API_URL } from "$lib/authStore.js";
+    import { auth } from "$lib/authStore.js";
+    import { baseURL } from "$lib/constants";
     import { onMount } from "svelte";
 
     let profile = null;
@@ -14,10 +15,9 @@
     async function fetchProfile() {
         isLoading = true;
         try {
-            const response = await fetch(
-                `${DJANGO_API_URL}/api/auth/profile/`,
-                { credentials: "include" },
-            );
+            const response = await fetch(`${baseURL}/api/auth/profile/`, {
+                credentials: "include",
+            });
             if (!response.ok) throw new Error("Could not load profile.");
             profile = await response.json();
         } catch (err) {
@@ -41,7 +41,7 @@
 
         try {
             const response = await fetch(
-                `${DJANGO_API_URL}/api/auth/profile/upload-picture/`,
+                `${baseURL}/api/auth/profile/upload-picture/`,
                 {
                     method: "PATCH", // Use PATCH to update partially
                     headers: { "X-CSRFToken": csrfToken },
@@ -76,7 +76,7 @@
         <div class="profile-card">
             {#if profile.profile_picture_url}
                 <img
-                    src="{DJANGO_API_URL}{profile.profile_picture_url}"
+                    src="{baseURL}{profile.profile_picture_url}"
                     alt="Profile of {profile.username}"
                     class="profile-img"
                 />
@@ -185,7 +185,9 @@
         color: #fff;
         border: none;
         cursor: pointer;
-        transition: background 0.3s ease, box-shadow 0.2s ease;
+        transition:
+            background 0.3s ease,
+            box-shadow 0.2s ease;
     }
     .btn:hover {
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);

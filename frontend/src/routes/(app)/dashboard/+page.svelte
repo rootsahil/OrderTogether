@@ -1,5 +1,5 @@
 <script>
-    import { auth, DJANGO_API_URL } from "$lib/authStore";
+    import { auth } from "$lib/authStore";
     import { baseURL } from "$lib/constants";
     import { onMount } from "svelte";
     import { goto } from "$app/navigation";
@@ -19,7 +19,7 @@
         isNavigating[kitchenId] = true; // Set loading state for this specific kitchen
         try {
             const res = await fetch(
-                `${DJANGO_API_URL}/api/kitchens/${kitchenId}/active-cart/`,
+                `${baseURL}/api/kitchens/${kitchenId}/active-cart/`,
                 {
                     credentials: "include",
                 },
@@ -132,7 +132,7 @@
         const csrfToken = getCookie("csrftoken");
         try {
             const response = await fetch(
-                `${DJANGO_API_URL}/api/kitchens/${kitchenId}/leave/`,
+                `${baseURL}/api/kitchens/${kitchenId}/leave/`,
                 {
                     method: "POST",
                     headers: { "X-CSRFToken": csrfToken },
