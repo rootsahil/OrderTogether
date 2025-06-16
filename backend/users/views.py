@@ -36,6 +36,10 @@ def check_auth_status_view(request):
     Checks if a user is authenticated and returns their details.
     """
     print("Checking authentication status for user:", request.user)
+    print("User is authenticated:", request.user.is_authenticated)
+    print("User profile exists:", hasattr(request.user, 'profile'))
+    print("User profile role:", getattr(request.user.profile,
+          'role', None) if request.user.is_authenticated else None)
     # Log the user details for debugging
     if request.user.is_authenticated and hasattr(request.user, 'profile'):
         return JsonResponse({
