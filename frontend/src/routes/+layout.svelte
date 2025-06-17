@@ -12,14 +12,31 @@
     // Create a writable store for sidebar collapsed state
     export const sidebarCollapsed = writable(false);
 
+    $effect(() => {
+        if (data) {
+            console.log(
+                "[+layout.svelte] Initializing auth with server data:",
+                {
+                    isAuthenticated: data.isAuthenticated,
+                    hasUser: !!data.user,
+                },
+            );
+
+            auth.set({
+                isAuthenticated: data.isAuthenticated || false,
+                user: data.user || null,
+                csrfToken: data.csrfToken || null,
+                isLoading: false,
+            });
+        }
+    });
+
     // Initialize our client-side auth store with data from the server
     onMount(() => {
         // Initialize auth store with server data
-        auth.set({
-            isAuthenticated: data.isAuthenticated,
-            user: data.user,
-            csrfToken: data.csrfToken,
-            isLoading: false,
+        console.log("[+layout.svelte] Client-side auth initialized:", {
+            isAuthenticated: $auth.isAuthenticated,
+            user: $auth.user,
         });
     });
 </script>
