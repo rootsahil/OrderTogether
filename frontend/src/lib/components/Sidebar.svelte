@@ -1,6 +1,7 @@
 <script>
     import { page } from "$app/stores";
-    import { auth, logoutUser, DJANGO_API_URL } from "$lib/authStore.js";
+    import { auth, logoutUser } from "$lib/authStore.js";
+    import { baseURL } from "$lib/constants";
 
     export let collapsed = false;
 
@@ -141,8 +142,7 @@
                 <div class="avatar">
                     {#if $auth.user.profile_picture_url}
                         <img
-                            src="{DJANGO_API_URL}{$auth.user
-                                .profile_picture_url}"
+                            src="{baseURL}{$auth.user.profile_picture_url}"
                             alt={$auth.user.username}
                         />
                     {:else}

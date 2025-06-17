@@ -1,6 +1,7 @@
 <script>
     import { onMount } from 'svelte';
-    import { auth, DJANGO_API_URL } from '$lib/authStore.js';
+    import { auth } from '$lib/authStore.js';
+    import { baseURL } from '$lib/constants';
     import { goto } from '$app/navigation';
 
     let myBaskets = [];
@@ -22,7 +23,7 @@
     async function fetchMyBaskets() {
         isLoading = true;
         try {
-            const response = await fetch(`${DJANGO_API_URL}/api/my-personal-baskets/`, {
+            const response = await fetch(`${baseURL}/api/my-personal-baskets/`, {
                 credentials: 'include', // Important to send the session cookie!
             });
             if (!response.ok) {
@@ -54,7 +55,7 @@
         }
 
         try {
-            const response = await fetch(`${DJANGO_API_URL}/api/my-personal-baskets/`, {
+            const response = await fetch(`${baseURL}/api/my-personal-baskets/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
