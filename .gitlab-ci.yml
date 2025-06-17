@@ -61,25 +61,29 @@ frontend-test:
     expire_in: 1 day
 
 # ----------------------------------------------------------------------
-# Deploy Backend to Heroku
-# This job deploys the application to Heroku when the main branch is updated.
-heroku-deploy:
+# Deploy Backend to Vercel
+# This job deploys the application to Vercel when the main branch is updated.
+vercel-backend-deploy:
   stage: backend-deploy
   image: python:3.13
   extends: .default-rules
+  variables:
+    VERCEL_PROJECT_ID: ${VERCEL_BACKEND_PROJECT_ID}
   dependencies:
     - backend-test
   before_script:
     - cd ${CI_PROJECT_DIR}/backend
-    - apt-get update -y && apt-get install -y ruby-dev build-essential
-    - gem install dpl
+    - apt-get update -y && apt-get install -y nodejs npm build-essential
 
     - python -m venv .venv
     - source .venv/bin/activate
     - pip install --upgrade pip
     - pip install -r requirements.txt
   script:
-    - dpl heroku api --app=$HEROKU_APP_NAME --api-key=$HEROKU_PRODUCTION_KEY
+    - npm install -g vercel
+    - vercel pull --yes --environment=production --token=$VERCEL_TOKEN
+    - vercel build --prod --token=$VERCEL_TOKEN
+    - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
   artifacts:
     expire_in: 1 day
   environment: staging
@@ -89,10 +93,12 @@ heroku-deploy:
 # ----------------------------------------------------------------------
 # Deploy Frontend to Vercel
 # This job deploys the frontend application to Vercel when the main branch is updated.
-vercel-deploy:
+vercel-frontend-deploy:
   stage: frontend-deploy
   image: node:18.18.0
   extends: .default-rules
+  variables:
+    VERCEL_PROJECT_ID: ${VERCEL_FRONTEND_PROJECT_ID}
   dependencies:
     - frontend-test
   before_script:
