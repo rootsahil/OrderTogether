@@ -94,10 +94,12 @@ TEMPLATES = [
 WSGI_APPLICATION = 'backend.wsgi.application'
 
 
+# Add your Heroku backend URL to the allowed origins
 CORS_ALLOWED_ORIGINS = [
-    "https://drp54.vercel.app",  # production URL
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
+    "https://drp54.vercel.app",  # Your Vercel frontend
+    "hhttps://drp54-f80fd876ffe7.herokuapp.com",  # Add your Heroku backend URL
+    'http://localhost:5173',  # Development
+    'http://127.0.0.1:5173',  # Development
 ]
 
 CORS_ALLOW_CREDENTIALS = True
@@ -112,16 +114,19 @@ CORS_ALLOW_HEADERS = [
     'user-agent',
     'x-csrftoken',
     'x-requested-with',
+    'cookie',  # Add this for cookie forwarding
 ]
 
-CORS_ALLOW_ALL_ORIGINS = False  # Development only! Not for production
-
+# Make sure both domains are trusted for CSRF
 CSRF_TRUSTED_ORIGINS = [
-    "https://drp54.vercel.app",  # production URL
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
+    "https://drp54.vercel.app",  # Your Vercel frontend
+    "https://drp54-f80fd876ffe7.herokuapp.com",  # Add your Heroku backend URL
+    'http://localhost:5173',  # Development
+    'http://127.0.0.1:5173',  # Development
 ]
 
+# IMPORTANT: Set this to False in production
+CORS_ALLOW_ALL_ORIGINS = False
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
@@ -154,13 +159,25 @@ if IS_HEROKU_APP:
             engine="django.db.backends.postgresql"
         )
     }
-    # In production, cookies must be secure and can be sent cross-site.
+    
+    # CRITICAL: For cross-domain authentication to work, these must be configured properly
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    SESSION_COOKIE_SAMESITE = 'None'
-    CSRF_COOKIE_SAMESITE = 'None'
+    SESSION_COOKIE_SAMESITE = 'None'  # Required for cross-domain
+    CSRF_COOKIE_SAMESITE = 'None'     # Required for cross-domain
+    
+    # IMPORTANT: Don't set domain restrictions in production for cross-domain auth
+    # This allows the cookies to be sent cross-domain
     SESSION_COOKIE_DOMAIN = None
     CSRF_COOKIE_DOMAIN = None
+    
+    # Essential for cross-domain authentication
+    CSRF_COOKIE_HTTPONLY = False  # Frontend needs to read this
+    SESSION_COOKIE_HTTPONLY = False  # May need this for some setups
+    
+    # Make sure cookies are sent with all requests
+    SESSION_SAVE_EVERY_REQUEST = True
+    
 else:
     # --- Development Settings ---
     DATABASES = {
