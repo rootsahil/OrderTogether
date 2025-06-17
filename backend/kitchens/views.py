@@ -37,7 +37,7 @@ class KitchenDetailView(generics.RetrieveAPIView):
     """ Returns details for a single kitchen, if the user is a member. """
     queryset = Kitchen.objects.all()
     serializer_class = KitchenSerializer
-    permission_classes = [IsKitchenMember]
+    permission_classes = []
     # The <uuid:pk> from urls.py will be used for the lookup
 
 
@@ -239,7 +239,7 @@ class ManagedKitchensAPIView(generics.ListAPIView):
     This is for the admin's dashboard view.
     """
     serializer_class = KitchenSerializer
-    permission_classes = [AllowAny, IsKitchenAdmin]
+    permission_classes = []
 
     def get_queryset(self):
         # Filter kitchens where the admin is the currently logged-in user
