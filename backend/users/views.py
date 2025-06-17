@@ -30,16 +30,25 @@ def get_csrf_token_view(request):
     })
 
 
+
 @ensure_csrf_cookie
 def check_auth_status_view(request):
     """
     Checks if a user is authenticated and returns their details.
     """
-    print("Checking authentication status for user:", request.user)
-    print("User is authenticated:", request.user.is_authenticated)
-    print("User profile exists:", hasattr(request.user, 'profile'))
-    print("User profile role:", getattr(request.user.profile,
-          'role', None) if request.user.is_authenticated else None)
+    print(f"=== AUTH STATUS CHECK ===")
+    print(f"Session key: {request.session.session_key}")
+    print(f"User: {request.user}")
+    print(f"User ID: {getattr(request.user, 'id', 'Anonymous')}")
+    print(f"User is authenticated: {request.user.is_authenticated}")
+    print(f"User has profile: {hasattr(request.user, 'profile')}")
+    print(f"Session data: {dict(request.session.items())}")
+    print(f"CSRF token: {get_token(request)}")
+    
+    if hasattr(request.user, 'profile'):
+        print(f"User profile role: {request.user.profile.role}")
+    print("========================")
+    
     # Log the user details for debugging
     if request.user.is_authenticated and hasattr(request.user, 'profile'):
         return JsonResponse({
@@ -59,7 +68,6 @@ def check_auth_status_view(request):
         'csrfToken': get_token(request)
     })
 
-
 class LoginView(views.APIView):
     """
     Handles user login.
@@ -73,6 +81,7 @@ class LoginView(views.APIView):
 
         if user and hasattr(user, 'profile'):
             login(request, user)
+            print("Login succesful")
             return Response({
                 'message': 'Login successful',
                 'user': {
@@ -81,7 +90,9 @@ class LoginView(views.APIView):
                     'email': user.email,
                     'role': user.profile.role,
                     'profile_picture_url': user.profile.profile_picture_url
-                }
+                },
+                'csrfToken': get_token(request)  # Add this line
+
             })
         return Response({'error': 'Invalid credentials or user profile is missing.'}, status=status.HTTP_401_UNAUTHORIZED)
 
