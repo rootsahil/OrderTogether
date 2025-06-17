@@ -80,58 +80,63 @@ export async function registerUser(username, email, password, password2, role) {
 
 
 export async function loginUser(username, password) {
-	try {
-		const csrfResponse = await fetch(`${DJANGO_API_URL}/api/auth/get-csrf-token`, {
-			method: 'GET',
-			credentials: 'include',
-		});
-		if (!csrfResponse.ok) {
-			return { success: false, error: 'Failed to fetch CSRF token.' };
-		}
-		const { csrfToken } = await csrfResponse.json();
-		if (!csrfToken) {
-			return { success: false, error: 'Missing security token. Please refresh.' };
-		}
+    try {
+        // Get initial CSRF token
+        const csrfResponse = await fetch(`${DJANGO_API_URL}/api/auth/get-csrf-token`, {
+            method: 'GET',
+            credentials: 'include',
+        });
+        if (!csrfResponse.ok) {
+            return { success: false, error: 'Failed to fetch CSRF token.' };
+        }
+        const { csrfToken } = await csrfResponse.json();
+        if (!csrfToken) {
+            return { success: false, error: 'Missing security token. Please refresh.' };
+        }
 
-		const payload = { username, password };
-		console.log('Login payload:', payload);
-		const res = await fetch(`${DJANGO_API_URL}/api/auth/login/`, {
-			method: 'POST',
-			credentials: 'include',
-			headers: {
-				'Content-Type': 'application/json',
-				'X-CSRFToken': csrfToken,
-			},
-			body: JSON.stringify(payload)
-		});
-		console.log('Login response:', res);
+        const payload = { username, password };
+        console.log('Login payload:', payload);
+        
+        const res = await fetch(`${DJANGO_API_URL}/api/auth/login/`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+            },
+            body: JSON.stringify(payload)
+        });
+        
+        console.log('Login response:', res);
 
-		// If backend redirected, update location immediately.
-		if (res.redirected) {
-			window.location.href = res.url;
-			return { success: true };
-		}
+        // If backend redirected, update location immediately.
+        if (res.redirected) {
+            window.location.href = res.url;
+            return { success: true };
+        }
 
-		const data = await res.json();
-		if (!res.ok) {
-			return { success: false, error: data.error || 'Login failed.' };
-		}
+        const data = await res.json();
+        if (!res.ok) {
+            return { success: false, error: data.error || 'Login failed.' };
+        }
 
-		// If login was successful, update local auth store.
-		auth.set({
-			isAuthenticated: true,
-			user: data.user,
-			csrfToken: data.csrfToken,
-			isLoading: false
-		});
+        // Use the CSRF token from the login response (it may have been rotated)
+        const newCsrfToken = data.csrfToken || csrfToken;
 
-		return { success: true, user: data.user };
-	} catch (err) {
-		console.error('Login request error:', err);
-		return { success: false, error: 'An unexpected error occurred during login.' };
-	}
+        // If login was successful, update local auth store.
+        auth.set({
+            isAuthenticated: true,
+            user: data.user,
+            csrfToken: newCsrfToken,  // Use the token from login response
+            isLoading: false
+        });
+
+        return { success: true, user: data.user, csrfToken: newCsrfToken };
+    } catch (err) {
+        console.error('Login request error:', err);
+        return { success: false, error: 'An unexpected error occurred during login.' };
+    }
 }
-
 
 export async function logoutUser() {
 	try {
