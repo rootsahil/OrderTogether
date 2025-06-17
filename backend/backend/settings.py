@@ -97,7 +97,7 @@ WSGI_APPLICATION = 'backend.wsgi.application'
 # Add your Heroku backend URL to the allowed origins
 CORS_ALLOWED_ORIGINS = [
     "https://drp54.vercel.app",  # Your Vercel frontend
-    "hhttps://drp54-f80fd876ffe7.herokuapp.com",  # Add your Heroku backend URL
+    "https://drp54-f80fd876ffe7.herokuapp.com",  # Add your Heroku backend URL
     'http://localhost:5173',  # Development
     'http://127.0.0.1:5173',  # Development
 ]
