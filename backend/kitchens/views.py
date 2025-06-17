@@ -5,6 +5,9 @@ from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
+from django.contrib.auth import get_user_model
+
+# ...existing imports...
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from datetime import timedelta
@@ -136,26 +139,42 @@ class KitchenInviteAcceptView(views.APIView):
     Allows a logged-in user to accept an invitation.
     """
     permission_classes = []
+    authentication_classes = []
 
     def post(self, request, pk):
+        # Get the User model
+        User = get_user_model()
+
+        # Try to get the authenticated user, otherwise use default user 'tom'
+        if request.user.is_authenticated:
+            user = request.user
+        else:
+            try:
+                user = User.objects.get(username='tom')
+            except User.DoesNotExist:
+                return Response({"error": "Default user 'tom' not found. Please create this user first."},
+                                status=status.HTTP_400_BAD_REQUEST)
+
         try:
             # Find the invitation by its ID (which is the token from the URL)
             invitation = KitchenInvitation.objects.get(pk=pk)
         except KitchenInvitation.DoesNotExist:
-            return Response({"error": "This invitation link is invalid or has expired."}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"error": "This invitation link is invalid or has expired."},
+                            status=status.HTTP_404_NOT_FOUND)
 
         # Check if the invitation has expired
         if not invitation.is_valid():
             invitation.delete()  # Clean up the expired invite from the database
-            return Response({"error": "This invitation has expired."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "This invitation has expired."},
+                            status=status.HTTP_400_BAD_REQUEST)
 
-        user = request.user
         kitchen_to_join = invitation.kitchen
 
         # --- ENFORCE "ONE KITCHEN AT A TIME" RULE ---
         if user.kitchens.exists():
             # In a future iteration, you could add logic here to allow switching kitchens.
-            return Response({"error": f"You are already a member of another kitchen ({user.kitchens.first().name}). Please leave it before joining a new one."}, status=status.HTTP_409_CONFLICT)
+            return Response({"error": f"You are already a member of another kitchen ({user.kitchens.first().name}). Please leave it before joining a new one."},
+                            status=status.HTTP_409_CONFLICT)
 
         # If all checks pass, add the user to the kitchen
         kitchen_to_join.members.add(user)
@@ -163,7 +182,8 @@ class KitchenInviteAcceptView(views.APIView):
         # Delete the invitation so it can't be used again
         # invitation.delete()
 
-        return Response({"message": f"Welcome to {kitchen_to_join.name}!"}, status=status.HTTP_200_OK)
+        return Response({"message": f"Welcome to {kitchen_to_join.name}! (Joined as: {user.username})"},
+                        status=status.HTTP_200_OK)
 
 
 class LeaveKitchenView(views.APIView):
