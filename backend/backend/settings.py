@@ -27,9 +27,10 @@ SECRET_KEY = 'django-insecure-i$ab9&-ghoxndah=ef=407vj_t795!y&61tu^mx5k#xiti6ur*
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-IS_HEROKU_APP = "DYNO" in os.environ and "CI" not in os.environ
+# IS_PRODUCTION = "DYNO" in os.environ and "CI" not in os.environ
+IS_PRODUCTION = True if os.environ.get('ENV') == 'production' else False
 
-if IS_HEROKU_APP:
+if IS_PRODUCTION:
     ALLOWED_HOSTS = ["*"]
     SECURE_SSL_REDIRECT = True  # Redirect all HTTP requests to HTTPS
 else:
@@ -148,7 +149,8 @@ CORS_ALLOW_ALL_ORIGINS = False
 #         }
 #     }
 
-if IS_HEROKU_APP:
+
+if IS_PRODUCTION:
     # --- Production Settings ---
     DATABASES = {
         "default": env.db_url(
@@ -252,7 +254,7 @@ STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Change it to be conditional
-if IS_HEROKU_APP:
+if IS_PRODUCTION:
     django_heroku.settings(locals())
 
 
