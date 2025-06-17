@@ -2,8 +2,6 @@
 import { writable } from 'svelte/store';
 import { baseURL } from './constants';
 
-export const DJANGO_API_URL = baseURL;
-
 const initialAuthState = {
 	isAuthenticated: false,
 	user: null,
@@ -30,7 +28,7 @@ export function initializeAuthStore(sessionData) {
 
 export async function registerUser(username, email, password, password2, role) {
 	try {
-		const csrfResponse = await fetch(`${DJANGO_API_URL}/api/auth/get-csrf-token`, {
+		const csrfResponse = await fetch(`${baseURL}/api/auth/get-csrf-token`, {
 			method: 'GET',
 			credentials: 'include',
 		});
@@ -43,7 +41,7 @@ export async function registerUser(username, email, password, password2, role) {
 		}
 
 		const payload = { username, email, password, password2, role };
-		const res = await fetch(`${DJANGO_API_URL}/api/auth/register/`, {
+		const res = await fetch(`${baseURL}/api/auth/register/`, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
@@ -81,21 +79,24 @@ export async function registerUser(username, email, password, password2, role) {
 
 export async function loginUser(username, password) {
 	try {
-		const csrfResponse = await fetch(`${DJANGO_API_URL}/api/auth/get-csrf-token`, {
+		// Get CSRF token
+		const csrfResponse = await fetch(`${baseURL}/api/auth/get-csrf-token`, {
 			method: 'GET',
 			credentials: 'include',
 		});
+
 		if (!csrfResponse.ok) {
 			return { success: false, error: 'Failed to fetch CSRF token.' };
 		}
+
 		const { csrfToken } = await csrfResponse.json();
 		if (!csrfToken) {
 			return { success: false, error: 'Missing security token. Please refresh.' };
 		}
 
+		// Send login request
 		const payload = { username, password };
-		console.log('Login payload:', payload);
-		const res = await fetch(`${DJANGO_API_URL}/api/auth/login/`, {
+		const res = await fetch(`${baseURL}/api/auth/login/`, {
 			method: 'POST',
 			credentials: 'include',
 			headers: {
@@ -104,31 +105,44 @@ export async function loginUser(username, password) {
 			},
 			body: JSON.stringify(payload)
 		});
-		console.log('Login response:', res);
 
-		// If backend redirected, update location immediately.
-		if (res.redirected) {
-			window.location.href = res.url;
-			return { success: true };
-		}
+		console.log('Login response status:', res.status);
 
+		// Parse response data ONCE
 		const data = await res.json();
+		console.log('Login response data:', data);
+
+		// Handle unsuccessful response
 		if (!res.ok) {
-			return { success: false, error: data.error || 'Login failed.' };
+			return {
+				success: false,
+				error: data.error || data.message || 'Login failed.'
+			};
 		}
 
-		// If login was successful, update local auth store.
+		// Handle successful response
+		console.log('isAuthenticated:', data.isAuthenticated);
+
+		// Update local auth store
 		auth.set({
-			isAuthenticated: true,
+			isAuthenticated: data.isAuthenticated || true, // Use backend value or fallback
 			user: data.user,
-			csrfToken: data.csrfToken,
+			csrfToken: data.csrfToken || csrfToken, // Use new token or keep existing
 			isLoading: false
 		});
 
-		return { success: true, user: data.user };
+		return {
+			isAuthenticated: data.isAuthenticated,
+			user: data.user,
+			success: true,
+		};
+
 	} catch (err) {
 		console.error('Login request error:', err);
-		return { success: false, error: 'An unexpected error occurred during login.' };
+		return {
+			success: false,
+			error: 'An unexpected error occurred during login.'
+		};
 	}
 }
 
@@ -136,7 +150,7 @@ export async function loginUser(username, password) {
 export async function logoutUser() {
 	try {
 		// Step 1: Fetch CSRF token from backend
-		const csrfResponse = await fetch(`${DJANGO_API_URL}/api/auth/get-csrf-token`, {
+		const csrfResponse = await fetch(`${baseURL}/api/auth/get-csrf-token`, {
 			method: 'GET',
 			credentials: 'include',
 		});
@@ -149,7 +163,7 @@ export async function logoutUser() {
 
 		// Step 2: Attempt logout request if token is available
 		if (csrfToken) {
-			const response = await fetch(`${DJANGO_API_URL}/api/auth/logout/`, {
+			const response = await fetch(`${baseURL}/api/auth/logout/`, {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',

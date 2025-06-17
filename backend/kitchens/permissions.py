@@ -2,6 +2,7 @@
 from rest_framework import permissions
 from users.models import Profile
 
+
 class IsKitchenAdmin(permissions.BasePermission):
     """
     Custom permission to only allow users with the KITCHEN_ADMIN role.
@@ -12,15 +13,16 @@ class IsKitchenAdmin(permissions.BasePermission):
         # Assumes the user object has a 'profile' attribute from the users app
         return (
             request.user and
-            request.user.is_authenticated and
             hasattr(request.user, 'profile') and
             request.user.profile.role == Profile.Role.KITCHEN_ADMIN
         )
+
 
 class IsKitchenMember(permissions.BasePermission):
     """
     Custom permission to only allow members of a kitchen to view it.
     The 'obj' passed in by DRF will be a Kitchen instance.
     """
+
     def has_object_permission(self, request, view, obj):
         return request.user in obj.members.all()

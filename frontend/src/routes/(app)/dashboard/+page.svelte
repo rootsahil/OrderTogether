@@ -1,5 +1,5 @@
 <script>
-    import { auth, DJANGO_API_URL } from "$lib/authStore";
+    import { auth } from "$lib/authStore";
     import { page } from "$app/stores";
     import { baseURL } from "$lib/constants";
     import { onMount } from "svelte";
@@ -20,7 +20,7 @@
         isNavigating[kitchenId] = true; // Set loading state for this specific kitchen
         try {
             const res = await fetch(
-                `${DJANGO_API_URL}/api/kitchens/${kitchenId}/active-cart/`,
+                `${baseURL}/api/kitchens/${kitchenId}/active-cart/`,
                 {
                     credentials: "include",
                 },
@@ -133,7 +133,7 @@
         const csrfToken = getCookie("csrftoken");
         try {
             const response = await fetch(
-                `${DJANGO_API_URL}/api/kitchens/${kitchenId}/leave/`,
+                `${baseURL}/api/kitchens/${kitchenId}/leave/`,
                 {
                     method: "POST",
                     headers: { "X-CSRFToken": csrfToken },
@@ -174,8 +174,21 @@
     }
 
     onMount(() => {
-        window.addEventListener("keydown", handleKeydown);
-        return () => window.removeEventListener("keydown", handleKeydown);
+        // Check server-side auth data first, then client-side store
+        if (data.isAuthenticated) {
+            // Update client store with server data
+            auth.set({
+                isAuthenticated: data.isAuthenticated,
+                user: data.user,
+                csrfToken: data.csrfToken,
+                isLoading: false,
+            });
+            window.addEventListener("keydown", handleKeydown);
+            return () => window.removeEventListener("keydown", handleKeydown);
+        } else if (!$auth.isAuthenticated) {
+            // Only redirect if both server and client say not authenticated
+            goto("/login");
+        }
     });
 </script>
 
