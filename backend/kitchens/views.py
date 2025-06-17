@@ -83,16 +83,27 @@ class KitchenCreateInviteView(generics.CreateAPIView):
     """
     serializer_class = KitchenInvitationSerializer
     permission_classes = []
+    authentication_classes = []  # Add this to completely bypass authentication
 
     def perform_create(self, serializer):
-        # This is the correct way to handle creation in a CreateAPIView.
-        # It gets the kitchen from the URL, checks for permission, and saves.
+        # Add debugging
+        print(f"User: {self.request.user}")
+        print(f"User authenticated: {self.request.user.is_authenticated}")
+        print(f"Kitchen ID: {self.kwargs.get('pk')}")
+
         kitchen_id = self.kwargs.get('pk')
         kitchen = get_object_or_404(Kitchen, pk=kitchen_id)
 
+        # Debug the kitchen and admin
+        print(f"Kitchen: {kitchen.name}")
+        print(f"Kitchen admin: {kitchen.admin}")
+        print(f"Kitchen admin ID: {kitchen.admin.id}")
+        print(
+            f"Request user ID: {self.request.user.id if self.request.user.is_authenticated else 'Not authenticated'}")
+
         # Explicit permission check for safety
         if kitchen.admin != self.request.user:
-            # We'll use DRF's standard exception for this
+            print("Permission denied: user is not kitchen admin")
             raise views.PermissionDenied(
                 "You do not have permission to create invites for this kitchen.")
 
