@@ -2,7 +2,7 @@
 from rest_framework import generics, views, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny
 from .models import Kitchen, KitchenInvitation, Theme
 from orders.models import Order
 from group_carts.models import SharedCart, IndividualBasket
@@ -15,7 +15,7 @@ from django.shortcuts import get_object_or_404
 class KitchenCreateAPIView(generics.CreateAPIView):
     queryset = Kitchen.objects.all()
     serializer_class = KitchenCreateSerializer # <-- Use the new, simpler serializer
-    permission_classes = [IsAuthenticated, IsKitchenAdmin]
+    permission_classes = [AllowAny, IsKitchenAdmin]
 
     def perform_create(self, serializer):
         kitchen = serializer.save(admin=self.request.user)
@@ -24,7 +24,7 @@ class KitchenCreateAPIView(generics.CreateAPIView):
 class MyKitchensAPIView(generics.ListAPIView):
     """ Returns a list of kitchens the current user is a member of. """
     serializer_class = KitchenSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = []
 
     def get_queryset(self):
         return self.request.user.kitchens.all().order_by('name')
@@ -33,13 +33,13 @@ class KitchenDetailView(generics.RetrieveAPIView):
     """ Returns details for a single kitchen, if the user is a member. """
     queryset = Kitchen.objects.all()
     serializer_class = KitchenSerializer
-    permission_classes = [IsAuthenticated, IsKitchenMember]
+    permission_classes = [AllowAny, IsKitchenMember]
     # The <uuid:pk> from urls.py will be used for the lookup
 
 class KitchenSearchAPIView(generics.ListAPIView):
     """ Returns a list of kitchens filtered by a search query 'q'. """
     serializer_class = KitchenSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = []
 
     def get_queryset(self):
         query = self.request.query_params.get('q', '')
@@ -49,7 +49,7 @@ class KitchenSearchAPIView(generics.ListAPIView):
 
 class KitchenJoinRequestAPIView(views.APIView):
     """ Allows a Member to join a specific Kitchen immediately (no admin approval). """
-    permission_classes = [IsAuthenticated]
+    permission_classes = []
 
     def post(self, request, pk):
         try:
@@ -77,7 +77,7 @@ class KitchenCreateInviteView(generics.CreateAPIView):
     Only the admin of that kitchen can perform this action.
     """
     serializer_class = KitchenInvitationSerializer
-    permission_classes = [IsAuthenticated, IsKitchenAdmin] # We are using DRF's permission system
+    permission_classes = [IsKitchenAdmin] # We are using DRF's permission system
 
     def perform_create(self, serializer):
         # This is the correct way to handle creation in a CreateAPIView.
@@ -112,7 +112,7 @@ class KitchenInviteAcceptView(views.APIView):
     """
     Allows a logged-in user to accept an invitation.
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = []
 
     def post(self, request, pk):
         try:
@@ -146,7 +146,7 @@ class LeaveKitchenView(views.APIView):
     """
     Allows a logged-in user to leave a kitchen they are a member of.
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = []
 
     def post(self, request, pk):
         try:
@@ -209,7 +209,7 @@ class KitchenScheduleUpdateView(generics.UpdateAPIView):
     """
     queryset = Kitchen.objects.all()
     serializer_class = KitchenSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = []
 
     def update(self, request, *args, **kwargs):
         kitchen = self.get_object()
@@ -230,7 +230,7 @@ class ManagedKitchensAPIView(generics.ListAPIView):
     This is for the admin's dashboard view.
     """
     serializer_class = KitchenSerializer
-    permission_classes = [IsAuthenticated, IsKitchenAdmin]
+    permission_classes = [AllowAny, IsKitchenAdmin]
 
     def get_queryset(self):
         # Filter kitchens where the admin is the currently logged-in user
@@ -239,7 +239,7 @@ class ManagedKitchensAPIView(generics.ListAPIView):
 
 class MemberOfKitchenAPIView(views.APIView):
     """ Returns the single kitchen a member belongs to, or 404 if none. """
-    permission_classes = [IsAuthenticated]
+    permission_classes = []
 
     def get(self, request, *args, **kwargs):
         user_kitchen = request.user.kitchens.first()
@@ -256,7 +256,7 @@ class KitchenActiveCartView(APIView):
     Retrieves the active SharedCart for a given Kitchen.
     If no active cart exists, it creates one.
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = []
 
     def get(self, request, kitchen_id):
         kitchen = get_object_or_404(Kitchen, id=kitchen_id)
