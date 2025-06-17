@@ -119,7 +119,7 @@ export async function loginUser(username, password) {
         if (!res.ok) {
             return { success: false, error: data.error || 'Login failed.' };
         }
-
+		console.log("Login Data: ", data);
         // Use the CSRF token from the login response (it may have been rotated)
         const newCsrfToken = data.csrfToken || csrfToken;
 
