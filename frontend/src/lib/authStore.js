@@ -26,6 +26,41 @@ export function initializeAuthStore(sessionData) {
 }
 
 
+/**
+ * Check if user is still authenticated (for use after page reload)
+ */
+export async function checkAuthStatus() {
+	try {
+		const res = await fetch(`${baseURL}/api/auth/check-status/`, {
+			credentials: 'include',
+		});
+
+		if (res.ok) {
+			const data = await res.json();
+			auth.update(current => ({
+				...current,
+				isAuthenticated: data.isAuthenticated || false,
+				user: data.user || null,
+				csrfToken: data.csrfToken || current.csrfToken,
+				isLoading: false
+			}));
+			return data.isAuthenticated;
+		}
+	} catch (error) {
+		console.error('Auth status check failed:', error);
+	}
+
+	// If check fails, assume not authenticated
+	auth.update(current => ({
+		...current,
+		isAuthenticated: false,
+		user: null,
+		isLoading: false
+	}));
+	return false;
+}
+
+
 export async function registerUser(username, email, password, password2, role) {
 	try {
 		const csrfResponse = await fetch(`${baseURL}/api/auth/get-csrf-token`, {
