@@ -3,14 +3,18 @@ from rest_framework import generics, views, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
-from .models import Kitchen, KitchenInvitation, Theme
-from orders.models import Order
-from group_carts.models import SharedCart, IndividualBasket
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from datetime import timedelta
+
+from orders.models import Order
+from group_carts.models import SharedCart, IndividualBasket
+
+from .models import Kitchen, KitchenInvitation, Theme
 from .serializers import KitchenSerializer, KitchenInvitationSerializer, KitchenCreateSerializer, ThemeSerializer
 from .permissions import IsKitchenAdmin, IsKitchenMember
-from django.shortcuts import get_object_or_404
 
 
 class KitchenCreateAPIView(generics.CreateAPIView):
@@ -126,6 +130,7 @@ class KitchenInviteDetailView(generics.RetrieveAPIView):
 
 
 # --- NEW VIEW 2: Accept an invitation ---
+@method_decorator(csrf_exempt, name='dispatch')
 class KitchenInviteAcceptView(views.APIView):
     """
     Allows a logged-in user to accept an invitation.
