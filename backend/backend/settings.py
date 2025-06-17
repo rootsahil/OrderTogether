@@ -148,7 +148,6 @@ CORS_ALLOW_ALL_ORIGINS = False
 #         }
 #     }
 
-
 if IS_HEROKU_APP:
     # --- Production Settings ---
     DATABASES = {
@@ -177,6 +176,11 @@ if IS_HEROKU_APP:
     
     # Make sure cookies are sent with all requests
     SESSION_SAVE_EVERY_REQUEST = True
+    SESSION_COOKIE_AGE = 86400
+    
+    # Session configuration for production
+    CSRF_USE_SESSIONS = False
+    SESSION_ENGINE = 'django.contrib.sessions.backends.db'
     
 else:
     # --- Development Settings ---
@@ -192,12 +196,17 @@ else:
     CSRF_COOKIE_SECURE = False
     SESSION_COOKIE_SAMESITE = 'Lax'
     CSRF_COOKIE_SAMESITE = 'Lax'
+    SESSION_COOKIE_DOMAIN = None
+    CSRF_COOKIE_DOMAIN = None
+    
+    # Development cookie settings
+    CSRF_COOKIE_HTTPONLY = False 
+    SESSION_COOKIE_HTTPONLY = False
+    CSRF_USE_SESSIONS = False
+    SESSION_ENGINE = 'django.contrib.sessions.backends.db'
+    SESSION_SAVE_EVERY_REQUEST = True
+    SESSION_COOKIE_AGE = 86400
 
-CSRF_COOKIE_HTTPONLY = False 
-CSRF_USE_SESSIONS = False
-SESSION_ENGINE = 'django.contrib.sessions.backends.db'
-SESSION_SAVE_EVERY_REQUEST = True
-SESSION_COOKIE_AGE = 86400
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
