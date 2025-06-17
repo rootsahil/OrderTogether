@@ -3,7 +3,7 @@ from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from .models import Kitchen, KitchenInvitation, Theme
 from orders.models import Order
-from backend.settings import IS_HEROKU_APP
+from backend.settings import IS_PRODUCTION
 
 User = get_user_model()
 
@@ -82,7 +82,7 @@ class KitchenInvitationSerializer(serializers.ModelSerializer):
         read_only_fields = ['kitchen', 'expires_at', 'invite_link']
 
     def get_invite_link(self, obj):
-        if IS_HEROKU_APP:
+        if IS_PRODUCTION:
             frontend_url = "https://drp54.vercel.app"
         else:
             frontend_url = "http://localhost:5173"
