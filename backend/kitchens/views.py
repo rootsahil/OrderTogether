@@ -101,11 +101,11 @@ class KitchenCreateInviteView(generics.CreateAPIView):
         print(
             f"Request user ID: {self.request.user.id if self.request.user.is_authenticated else 'Not authenticated'}")
 
-        # Explicit permission check for safety
-        if kitchen.admin != self.request.user:
-            print("Permission denied: user is not kitchen admin")
-            raise views.PermissionDenied(
-                "You do not have permission to create invites for this kitchen.")
+        # # Explicit permission check for safety
+        # if kitchen.admin != self.request.user:
+        #     print("Permission denied: user is not kitchen admin")
+        #     raise views.PermissionDenied(
+        #         "You do not have permission to create invites for this kitchen.")
 
         # Save the new invitation, associating it with the kitchen and creator
         serializer.save(kitchen=kitchen, created_by=self.request.user)
