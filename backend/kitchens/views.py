@@ -108,7 +108,10 @@ class KitchenCreateInviteView(generics.CreateAPIView):
         #         "You do not have permission to create invites for this kitchen.")
 
         # Save the new invitation, associating it with the kitchen and creator
-        serializer.save(kitchen=kitchen, created_by=self.request.user)
+        serializer.save(
+            kitchen=kitchen,
+            created_by=self.request.user if self.request.user.is_authenticated else kitchen.admin
+        )
 
 
 class KitchenInviteDetailView(generics.RetrieveAPIView):

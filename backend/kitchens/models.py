@@ -60,7 +60,7 @@ class KitchenInvitation(models.Model):
     kitchen = models.ForeignKey(
         Kitchen, on_delete=models.CASCADE, related_name='invitations')
     created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, default=kitchen.admin)
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     expires_at = models.DateTimeField(default=get_expiry_date)
     # We can add a 'uses' counter later if we want to limit it
 
